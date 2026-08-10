@@ -1,8 +1,24 @@
 """BLS OEWS wage provider.
 
 Series IDs are constructed, not searched:
-    OE  U  M  <7-digit area>  000000  <6-digit SOC, no hyphen>  13
+    OE  U  M  <7-digit area>  000000  <6-digit SOC, no hyphen>  03
                                                                 ^^ mean hourly wage
+
+Datatype codes, verified against the live endpoint for SOC 47-2031 in area
+0038900 (the annual figures are the hourly ones x 2080, which is how the
+mapping was confirmed):
+
+    01  employment                    9210
+    03  MEAN HOURLY WAGE             37.47   <- what we want
+    04  mean annual wage            77940    (= 37.47 x 2080)
+    06  hourly 10th percentile       22.81
+    07  hourly 25th percentile       28.53
+    08  hourly median                35.44
+    13  annual median               73710    (= 35.44 x 2080)
+
+Using 13 yields an annual salary where an hourly rate is expected, inflating
+labor cost by roughly 2000x. The check that catches this is
+test_wage_is_an_hourly_rate_not_an_annual_salary.
 
 The `fetch` callable is injected so the default test suite never touches the
 network. `http_fetch` is the only function here that makes a request.
@@ -20,7 +36,7 @@ import httpx
 from engine.models.price import PriceContext, PriceRef
 
 BLS_ENDPOINT = "https://api.bls.gov/publicAPI/v2/timeseries/data/"
-MEAN_HOURLY_WAGE = "13"
+MEAN_HOURLY_WAGE = "03"
 TIMEOUT_SECONDS = 10.0
 
 

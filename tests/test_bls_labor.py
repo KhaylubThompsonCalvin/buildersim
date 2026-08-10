@@ -17,7 +17,7 @@ def _fetch(series_id: str) -> dict:
 
 
 def test_series_id_is_constructed_from_cbsa_and_soc():
-    assert BlsLaborProvider.series_id("0038900", "47-2031") == "OEUM003890000000047203113"
+    assert BlsLaborProvider.series_id("0038900", "47-2031") == "OEUM003890000000047203103"
 
 
 def test_wage_resolves_with_full_provenance():
@@ -59,3 +59,23 @@ def test_live_bls_endpoint_returns_a_wage():
     """Excluded by default. Run with: pytest -m network"""
     payload = http_fetch(BlsLaborProvider.series_id("0038900", "47-2031"))
     assert payload["status"] == "REQUEST_SUCCEEDED"
+
+
+@pytest.mark.network
+def test_wage_is_an_hourly_rate_not_an_annual_salary():
+    """The datatype code decides whether we get $37/hr or $77,940/yr.
+
+    Getting it wrong is silent: the number parses, the confidence is
+    'confirmed', the lineage looks right, and the bid is off by ~2000x. Only a
+    plausibility bound catches it, so this asserts a range no US construction
+    hourly wage falls outside of.
+
+    Excluded by default. Run with: pytest -m network
+    """
+    provider = BlsLaborProvider(fetch=http_fetch, crosswalk={"97201": "0038900"})
+    ref = provider.labor("47-2031", CTX)
+    assert ref is not None
+    assert Decimal("10") < ref.value < Decimal("200"), (
+        f"{ref.value} is not an hourly wage; check the OEWS datatype code "
+        f"(03 = mean hourly, 04 = mean annual)"
+    )
