@@ -1,0 +1,29 @@
+id: framing.wall.interior
+trade: framing
+name: Interior wall — wood stud
+version: 1
+unit: wall
+inputs:
+  - {key: length_ft,  label: Wall length,  unit: ft, type: number, min: 0}
+  - {key: height_ft,  label: Wall height,  unit: ft, type: number, default: 9}
+  - {key: spacing_in, label: Stud spacing, type: choice, choices: [12, 16, 24], default: 16}
+materials:
+  # Bays plus one end stud. Corners and partition backing are picked up by waste.
+  - {sku: 2X4-STUD,  qty: "ceil(length_ft * 12 / spacing_in) + 1", waste_pct: 10, rounding: up}
+  # One bottom plate plus a doubled top plate = 3 x length.
+  - {sku: 2X4-PLATE, qty: "length_ft * 3",                          waste_pct: 10, rounding: none}
+  - {sku: NAILS-16D, qty: "length_ft / 50",                         waste_pct: 0,  rounding: up}
+labor:
+  # 0.045 hr/sf: typical published residential rate for layout, cut, and stand
+  # of a non-bearing interior partition. Tune against your own crew's actuals.
+  - {trade: carpenter, soc: "47-2031", productivity_hr_per: 0.045, quantity: "length_ft * height_ft"}
+steps:
+  - "Confirm the wall location against the plan; check for conflicts with mechanical, electrical, and plumbing runs."
+  - "Snap layout lines for the bottom plate; verify square to adjacent walls and parallel to the reference wall."
+  - "Cut the bottom plate and both top plates to length; crown-mark all studs before layout."
+  - "Mark stud layout at the specified spacing on centre, measuring from the same end on plate and top plate together."
+  - "Lay out and frame any door or window openings with king studs, jack studs, and cripples."
+  - "Assemble the wall flat where space allows; nail through the plate into each stud end with two 16d nails."
+  - "Stand the wall, align to the layout lines, plumb both ends, and brace temporarily."
+  - "Nail the bottom plate to the floor and tie the double top plate into intersecting walls with a lapped splice."
+  - "Verify plumb and straight along the full length before releasing the braces."

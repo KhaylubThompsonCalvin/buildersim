@@ -1,0 +1,27 @@
+id: framing.header
+trade: framing
+name: Opening header — LVL
+version: 1
+unit: header
+inputs:
+  - {key: opening_ft, label: Opening width, unit: ft, type: number, min: 0}
+  - {key: count,      label: Number of openings, type: number, default: 1, min: 0}
+materials:
+  # Two plies, each bearing 6 in each side of the opening.
+  - {sku: LVL-HDR,   qty: "(opening_ft + 1) * 2 * count", waste_pct: 5, rounding: none}
+  # King and jack studs, both sides of each opening.
+  - {sku: 2X4-STUD,  qty: "4 * count",                    waste_pct: 5, rounding: up}
+  - {sku: NAILS-16D, qty: "count / 8",                    waste_pct: 0, rounding: up}
+labor:
+  # 0.85 hr per header: cut, build up, set, and support. Tune to actuals.
+  - {trade: carpenter, soc: "47-2031", productivity_hr_per: 0.85, quantity: "count"}
+steps:
+  - "Verify the header size and bearing requirement against the structural plan for this span."
+  - "Confirm the rough opening dimensions from the door or window schedule."
+  - "Cut the LVL plies to the opening width plus the required bearing each side."
+  - "Build up the header, gluing and nailing the plies per the manufacturer's fastening pattern."
+  - "Cut and install the jack studs to carry the header at the correct height."
+  - "Set the header on the jacks; check it is level and tight to bearing."
+  - "Nail the king studs to the header and plates on both sides."
+  - "Install cripples above the header at the wall stud layout spacing."
+  - "Verify the rough opening dimensions and squareness before moving on."

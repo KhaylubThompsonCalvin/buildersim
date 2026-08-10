@@ -1,0 +1,31 @@
+id: concrete.footing
+trade: concrete
+name: Continuous footing
+version: 1
+unit: footing
+inputs:
+  - {key: length_ft, label: Footing length, unit: ft, type: number, min: 0}
+  - {key: width_in,  label: Footing width,  unit: in, type: number, default: 16, min: 0}
+  - {key: depth_in,  label: Footing depth,  unit: in, type: number, default: 8,  min: 0}
+materials:
+  - {sku: CONC-3000,  qty: "length_ft * width_in / 12 * depth_in / 12 / 27", waste_pct: 10, rounding: quarter}
+  # Two continuous bars, plus 10 percent for laps.
+  - {sku: REBAR-4,    qty: "length_ft * 2 / 20 * 1.1",                       waste_pct: 5,  rounding: up}
+  - {sku: FORM-2X8,   qty: "length_ft * 2",                                  waste_pct: 15, rounding: none}
+  - {sku: FORM-STAKE, qty: "length_ft * 2 / 4",                              waste_pct: 10, rounding: up}
+labor:
+  # 0.20 hr per linear foot: excavate to line, form, set steel, place, and strip.
+  # Tune to actuals.
+  - {trade: cement mason, soc: "47-2051", productivity_hr_per: 0.20, quantity: "length_ft"}
+steps:
+  - "Confirm the footing size, depth, and reinforcement against the structural plan and the local frost depth."
+  - "Establish the building lines from the batter boards; verify diagonals for square."
+  - "Excavate to the required bearing depth; expose undisturbed soil and remove all loose material."
+  - "Confirm the soil bearing capacity is acceptable, and arrange a soils inspection if the plan requires one."
+  - "Set and brace forms to line and grade; check the top of form is level throughout."
+  - "Place continuous rebar on chairs, maintaining 3 in cover from earth and lapping bars per the plan."
+  - "Set any anchor bolts, dowels, or hold-downs to the layout before the pour."
+  - "Confirm the footing inspection is signed off before ordering concrete."
+  - "Place concrete continuously along the run; consolidate and screed level to the top of form."
+  - "Set anchor bolts and dowels to final position while the concrete is still plastic; verify spacing and projection."
+  - "Cure and protect; strip forms once the concrete has gained sufficient strength."

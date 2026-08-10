@@ -1,0 +1,18 @@
+id: generic.unit_item
+trade: generic
+name: Generic unit item
+version: 1
+unit: item
+inputs:
+  - {key: qty,            label: Quantity,       type: number, min: 0}
+  - {key: hours_per_unit, label: Hours per unit, unit: hr, type: number, default: 0, min: 0}
+materials:
+  - {sku: GENERIC-UNIT, qty: "qty", waste_pct: 0, rounding: none}
+labor:
+  # Productivity is 1 because the caller supplies hours directly through
+  # hours_per_unit. This is the escape hatch for work with no assembly.
+  - {trade: general, soc: "47-2061", productivity_hr_per: 1, quantity: "qty * hours_per_unit"}
+steps:
+  - "Describe the scope of this item in the work item name so the bid reads clearly."
+  - "Enter the quantity and the hours per unit from your own record of similar work."
+  - "Price the GENERIC-UNIT line in the price book, or the item will be excluded from the total."

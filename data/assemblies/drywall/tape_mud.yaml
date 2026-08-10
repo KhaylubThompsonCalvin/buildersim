@@ -1,0 +1,25 @@
+id: drywall.tape_mud
+trade: drywall
+name: Drywall — tape and mud only
+version: 1
+unit: area
+inputs:
+  - {key: sheet_count, label: Sheets to finish, type: number, min: 0}
+materials:
+  - {sku: DW-MUD,  qty: "sheet_count / 11", waste_pct: 5, rounding: up}
+  - {sku: DW-TAPE, qty: "sheet_count / 13", waste_pct: 5, rounding: up}
+labor:
+  # 0.95 hr per 4x8 sheet for a three-coat level 4 finish including sanding.
+  # Tune to actuals.
+  - {trade: drywall installer, soc: "47-2081", productivity_hr_per: 0.95, quantity: "sheet_count"}
+steps:
+  - "Walk the hang and mark any sheets needing refastening or edge trimming before starting."
+  - "Verify the space is above the minimum temperature for compound to cure properly."
+  - "Embed tape in all flat joints, pressing out excess compound to avoid a build-up."
+  - "Tape inside corners, finishing one side at a time so the adjacent side is not disturbed."
+  - "Coat all fastener heads and corner bead edges."
+  - "Allow the first coat to dry fully; knock down ridges before recoating."
+  - "Apply the second coat wider than the first, feathering the edges."
+  - "Apply the finish coat and feather well beyond the joint."
+  - "Sand to a level 4 finish; avoid over-sanding through the tape."
+  - "Inspect under raking light and touch up before handing off to paint."

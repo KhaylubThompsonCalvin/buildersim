@@ -1,0 +1,36 @@
+id: concrete.slab
+trade: concrete
+name: Slab on grade
+version: 1
+unit: slab
+inputs:
+  - {key: length_ft,    label: Length,    unit: ft, type: number, min: 0}
+  - {key: width_ft,     label: Width,     unit: ft, type: number, min: 0}
+  - {key: thickness_in, label: Thickness, unit: in, type: choice, choices: [4, 5, 6], default: 4}
+materials:
+  # Cubic yards: sf x thickness in feet, divided by 27.
+  - {sku: CONC-3000,   qty: "length_ft * width_ft * thickness_in / 12 / 27", waste_pct: 8,  rounding: quarter}
+  - {sku: VAPOR-6,     qty: "length_ft * width_ft",                          waste_pct: 10, rounding: up}
+  - {sku: GRAVEL-BASE, qty: "length_ft * width_ft * 4 / 12 / 27",            waste_pct: 10, rounding: quarter}
+  # #4 bar at 24 in on centre both directions.
+  - {sku: REBAR-4,     qty: "ceil(length_ft / 2) + ceil(width_ft / 2)",      waste_pct: 5,  rounding: up}
+  - {sku: FORM-2X8,    qty: "(length_ft + width_ft) * 2",                    waste_pct: 15, rounding: none}
+  - {sku: FORM-STAKE,  qty: "(length_ft + width_ft) * 2 / 4",                waste_pct: 10, rounding: up}
+labor:
+  # 0.035 hr/sf: form, set base and steel, place, finish, and cut joints.
+  # Tune to actuals.
+  - {trade: cement mason, soc: "47-2051", productivity_hr_per: 0.035, quantity: "length_ft * width_ft"}
+steps:
+  - "Confirm layout, string lines, and finished elevation against the site plan; verify setbacks and any required inspections."
+  - "Excavate to subgrade and remove all organic material and soft spots."
+  - "Place and compact 4 in of base rock; verify compaction before proceeding."
+  - "Set and brace forms to the finished elevation; check for square by measuring diagonals and confirm slope to drain."
+  - "Lay 6 mil vapor barrier over the base, lapping seams 6 in and taping; turn up at the perimeter."
+  - "Set #4 rebar at 24 in on centre each way on chairs; tie intersections and maintain cover from the forms."
+  - "Confirm the pre-pour inspection is signed off before ordering concrete."
+  - "Place concrete, working from the far end; consolidate without over-vibrating and screed to grade."
+  - "Bull float immediately after screeding, before bleed water appears; do not work bleed water back into the surface."
+  - "Edge the perimeter, then cut control joints at intervals no greater than 24 to 30 times the slab thickness."
+  - "Float and finish to the specified texture once the surface will support foot traffic."
+  - "Begin curing as soon as the finish will not be marred; cure 7 days and protect from rain, freezing, and rapid drying."
+  - "Strip forms after the concrete has gained sufficient strength; backfill and clean up."

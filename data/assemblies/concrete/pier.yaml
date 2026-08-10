@@ -1,0 +1,31 @@
+id: concrete.pier
+trade: concrete
+name: Drilled pier — sonotube
+version: 1
+unit: pier
+inputs:
+  - {key: diameter_in, label: Pier diameter, unit: in, type: number, default: 12, min: 0}
+  - {key: depth_ft,    label: Pier depth,    unit: ft, type: number, min: 0}
+  - {key: count,       label: Number of piers, type: number, default: 1, min: 0}
+materials:
+  # Volume of a cylinder: pi/4 x d^2 (ft) x depth, over 27 for cubic yards.
+  - {sku: CONC-3000, qty: "0.7854 * diameter_in / 12 * diameter_in / 12 * depth_ft * count / 27", waste_pct: 12, rounding: quarter}
+  - {sku: SONOTUBE,  qty: "depth_ft * count",                                                     waste_pct: 5,  rounding: up}
+  # Four vertical bars per pier, full depth plus projection.
+  - {sku: REBAR-4,   qty: "(depth_ft + 1) * 4 * count / 20",                                      waste_pct: 8,  rounding: up}
+labor:
+  # 1.6 hr per pier: layout, drill or dig, set tube and cage, place, and strip.
+  # Tune to actuals.
+  - {trade: cement mason, soc: "47-2051", productivity_hr_per: 1.6, quantity: "count"}
+steps:
+  - "Confirm pier diameter, depth, and reinforcement against the structural plan and the local frost depth."
+  - "Call for utility locates before any drilling or excavation."
+  - "Lay out pier centres from the building lines; verify spacing and diagonals."
+  - "Drill or dig each hole to the required depth; clean loose spoil from the bottom."
+  - "Confirm bearing at the bottom of the hole; arrange a soils inspection if the plan requires one."
+  - "Cut and set sonotube to the finished elevation; brace plumb and backfill around the tube to hold position."
+  - "Assemble and set the rebar cage on a dobie, maintaining 3 in cover all around; suspend so it stays centred."
+  - "Confirm the inspection is signed off before ordering concrete."
+  - "Place concrete in lifts, consolidating each lift without segregating the mix."
+  - "Set anchor bolts or post bases to layout and elevation while the concrete is still plastic; check plumb and alignment across all piers."
+  - "Cure and protect; strip the exposed tube once the concrete has set."

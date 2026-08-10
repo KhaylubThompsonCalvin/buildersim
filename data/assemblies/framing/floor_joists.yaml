@@ -1,0 +1,31 @@
+id: framing.floor.joists
+trade: framing
+name: Floor joists — dimensional lumber
+version: 1
+unit: floor
+inputs:
+  - {key: span_ft,    label: Joist span,     unit: ft, type: number, min: 0}
+  - {key: width_ft,   label: Floor width,    unit: ft, type: number, min: 0}
+  - {key: spacing_in, label: Joist spacing,  type: choice, choices: [12, 16, 24], default: 16}
+materials:
+  # Joist count across the width, each one span long.
+  - {sku: JOIST-2X10,   qty: "(ceil(width_ft * 12 / spacing_in) + 1) * span_ft", waste_pct: 8, rounding: none}
+  # Rim board down both sides of the floor.
+  - {sku: RIM-2X10,     qty: "width_ft * 2",                                      waste_pct: 8, rounding: none}
+  - {sku: JOIST-HANGER, qty: "(ceil(width_ft * 12 / spacing_in) + 1) * 2",        waste_pct: 5, rounding: up}
+  - {sku: SHEATH-OSB,   qty: "span_ft * width_ft / 32",                           waste_pct: 10, rounding: up}
+  - {sku: NAILS-16D,    qty: "span_ft * width_ft / 400",                          waste_pct: 0,  rounding: up}
+labor:
+  # 0.055 hr/sf: hang joists, set rim, block, and lay subfloor. Tune to actuals.
+  - {trade: carpenter, soc: "47-2031", productivity_hr_per: 0.055, quantity: "span_ft * width_ft"}
+steps:
+  - "Confirm the joist direction, span, and bearing points against the structural plan."
+  - "Check the bearing walls or beams for level; shim or plane as required before layout."
+  - "Snap layout on both rim locations at the specified spacing on centre, working from the same end."
+  - "Set and fasten the rim board on both sides, holding the layout marks."
+  - "Crown-mark every joist and install crown up; hang from the layout marks and fasten with hangers."
+  - "Install blocking or bridging at mid-span where the span requires it."
+  - "Frame any openings with doubled headers and trimmers; hang the tail joists."
+  - "Check the whole field for level and any crowned joists standing proud before sheathing."
+  - "Glue and nail the subfloor, staggering panel end joints and leaving the specified expansion gap."
+  - "Sweep the deck and verify no fastener stands proud of the sheathing surface."
