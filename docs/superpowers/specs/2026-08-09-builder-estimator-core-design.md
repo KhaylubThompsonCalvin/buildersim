@@ -300,6 +300,10 @@ tax           = taxable_basis × rate
 total         = PRICE + tax
 ```
 
+`target_margin_pct` is bounded to `0 <= m < 0.95` at settings construction.
+`price = break_even / (1 - margin)` diverges as margin approaches 1, and a
+validation error naming the bound is far more useful than an overflow.
+
 **Equipment and subcontractor costs in v1** are entered through the `generic`
 assembly and carry `PriceRef`s with `source="book:manual"` and
 `confidence="confirmed"` once the user supplies a figure and a date. They are
