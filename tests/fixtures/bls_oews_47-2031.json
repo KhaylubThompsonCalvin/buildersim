@@ -1,0 +1,13 @@
+{
+  "status": "REQUEST_SUCCEEDED",
+  "Results": {
+    "series": [
+      {
+        "seriesID": "OEUM003890000000047203103",
+        "data": [
+          {"year": "2026", "period": "A01", "value": "32.14", "footnotes": [{}]}
+        ]
+      }
+    ]
+  }
+}

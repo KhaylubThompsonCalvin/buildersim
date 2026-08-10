@@ -300,6 +300,10 @@ tax           = taxable_basis × rate
 total         = PRICE + tax
 ```
 
+`target_margin_pct` is bounded to `0 <= m < 0.95` at settings construction.
+`price = break_even / (1 - margin)` diverges as margin approaches 1, and a
+validation error naming the bound is far more useful than an overflow.
+
 **Equipment and subcontractor costs in v1** are entered through the `generic`
 assembly and carry `PriceRef`s with `source="book:manual"` and
 `confidence="confirmed"` once the user supplies a figure and a date. They are
@@ -365,7 +369,7 @@ inputs:
   - {key: spacing_in, label: Stud spacing, type: choice, choices: [12, 16, 24], default: 16}
 materials:
   - {sku: 2X4-STUD,  qty: "ceil(length_ft * 12 / spacing_in) + 1", waste_pct: 10}
-  - {sku: 2X4-PLATE, qty: "length_ft * 3",                          waste_pct: 10}
+  - {sku: 2X4-PLATE, qty: "length_ft * 3",                          waste_pct: 10, rounding: none}
 labor:
   - trade: carpenter
     soc: "47-2031"
@@ -375,6 +379,11 @@ steps:
   - "Snap layout lines for the bottom plate; verify square to adjacent walls."
   - "Cut plates to length; mark stud layout at {spacing_in}\" on center from the same end."
 ```
+
+`rounding` (`up` | `none` | `quarter`, default `up`) is applied **after** waste.
+Discrete materials round up — you cannot buy 0.6 of a stud. Continuous
+materials measured in linear feet may use `none`. Concrete uses `quarter` to
+match how ready-mix is actually ordered.
 
 A single pack file feeds the takeoff, the material cost, the labor hours, and
 the field instructions. One source, four outputs. This is why the Estimator core

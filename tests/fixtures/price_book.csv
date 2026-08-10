@@ -1,0 +1,5 @@
+sku,item,unit,cost,supplier,quoted_on,confidence
+2X4-STUD,2x4x8 SPF stud,ea,4.28,HomeDepot,2026-08-01,confirmed
+2X4-PLATE,2x4 SPF plate,lf,1.12,HomeDepot,2026-08-01,confirmed
+CONC-B,Concrete 3000psi,cy,,,,seed
+DW-12,1/2" drywall 4x8,sheet,16.95,Local,2026-01-05,confirmed

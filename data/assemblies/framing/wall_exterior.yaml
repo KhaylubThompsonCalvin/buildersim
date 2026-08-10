@@ -1,0 +1,31 @@
+id: framing.wall.exterior
+trade: framing
+name: Exterior wall — wood stud, sheathed
+version: 1
+unit: wall
+inputs:
+  - {key: length_ft,  label: Wall length,  unit: ft, type: number, min: 0}
+  - {key: height_ft,  label: Wall height,  unit: ft, type: number, default: 9}
+  - {key: spacing_in, label: Stud spacing, type: choice, choices: [12, 16, 24], default: 16}
+materials:
+  - {sku: 2X6-STUD,   qty: "ceil(length_ft * 12 / spacing_in) + 1", waste_pct: 10, rounding: up}
+  - {sku: 2X6-PLATE,  qty: "length_ft * 3",                          waste_pct: 10, rounding: none}
+  # 4x8 sheets covering the wall face.
+  - {sku: SHEATH-OSB, qty: "length_ft * height_ft / 32",             waste_pct: 12, rounding: up}
+  - {sku: HOUSEWRAP,  qty: "length_ft * height_ft",                  waste_pct: 15, rounding: up}
+  - {sku: NAILS-16D,  qty: "length_ft / 35",                         waste_pct: 0,  rounding: up}
+labor:
+  # 0.058 hr/sf: interior wall rate plus sheathing, housewrap, and the added
+  # handling of 2x6 stock. Tune against your own crew's actuals.
+  - {trade: carpenter, soc: "47-2031", productivity_hr_per: 0.058, quantity: "length_ft * height_ft"}
+steps:
+  - "Verify the wall line against the foundation or deck edge; confirm the anchor bolt or hold-down layout."
+  - "Snap the bottom plate line; check the deck for square and note any out-of-level to be shimmed."
+  - "Cut plates to length and mark stud layout at the specified spacing on centre."
+  - "Frame all openings with king studs, jack studs, headers, and cripples per the plan."
+  - "Assemble the wall flat, checking diagonals for square before sheathing."
+  - "Apply OSB sheathing while the wall is flat; nail per the shear schedule, staggering panel joints."
+  - "Stand and brace the wall; plumb both ends and straighten the top plate."
+  - "Anchor the bottom plate; install hold-downs and shear connections per the structural plan."
+  - "Lap and fasten housewrap, shingle-style from the bottom up, taping all seams and openings."
+  - "Verify plumb, straight, and square before releasing the temporary bracing."

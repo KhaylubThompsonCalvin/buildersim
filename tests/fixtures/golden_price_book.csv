@@ -1,0 +1,10 @@
+sku,item,unit,cost,supplier,quoted_on,confidence
+2X4-STUD,2x4x8 SPF stud,ea,4.00,Golden,2026-08-01,confirmed
+2X4-PLATE,2x4 SPF plate,lf,1.00,Golden,2026-08-01,confirmed
+NAILS-16D,16d framing nails,box,60.00,Golden,2026-08-01,confirmed
+CONC-3000,Ready mix 3000 psi,cy,180.00,Golden,2026-08-01,confirmed
+VAPOR-6,6 mil vapor barrier,sf,0.20,Golden,2026-08-01,confirmed
+GRAVEL-BASE,Crushed base rock,cy,45.00,Golden,2026-08-01,confirmed
+REBAR-4,#4 rebar 20 ft,ea,12.00,Golden,2026-08-01,confirmed
+FORM-2X8,2x8 form lumber,lf,1.50,Golden,2026-08-01,confirmed
+FORM-STAKE,Form stakes,ea,2.00,Golden,2026-08-01,confirmed

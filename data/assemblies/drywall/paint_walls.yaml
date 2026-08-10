@@ -1,0 +1,27 @@
+id: paint.walls
+trade: paint
+name: Paint — interior walls
+version: 1
+unit: room
+inputs:
+  - {key: wall_sf, label: Wall area, unit: sf, type: number, min: 0}
+  - {key: coats,   label: Finish coats, type: choice, choices: [1, 2, 3], default: 2}
+materials:
+  # 350 sf per gallon spread rate on primed drywall.
+  - {sku: PAINT-PRIME,  qty: "wall_sf / 350",         waste_pct: 5, rounding: up}
+  - {sku: PAINT-FINISH, qty: "wall_sf * coats / 350", waste_pct: 5, rounding: up}
+labor:
+  # 0.011 hr/sf per coat-equivalent including cut-in, rolling, and cleanup.
+  # Tune to actuals.
+  - {trade: painter, soc: "47-2141", productivity_hr_per: 0.011, quantity: "wall_sf * (coats + 1)"}
+steps:
+  - "Confirm the drywall finish is sanded, dust-free, and accepted before starting."
+  - "Mask floors, trim, and adjacent finishes; protect fixtures and hardware."
+  - "Spot-prime any patches or repairs so they do not flash through the finish."
+  - "Apply primer to all surfaces; cut in edges first, then roll the field."
+  - "Inspect under raking light once primer is dry; fill and sand any defects the primer revealed."
+  - "Apply the first finish coat, maintaining a wet edge and rolling back into the cut-in."
+  - "Allow full recoat time per the manufacturer's data sheet before the next coat."
+  - "Apply the remaining finish coats to the specified count."
+  - "Remove masking while the paint is still slightly soft to avoid tearing the film."
+  - "Walk the room under raking light and touch up holidays, roller lap marks, and cut-in lines."

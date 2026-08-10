@@ -1,0 +1,29 @@
+sku,item,unit,cost,supplier,quoted_on,confidence
+2X4-STUD,2x4x8 SPF stud,ea,,,,seed
+2X4-PLATE,2x4 SPF plate,lf,,,,seed
+2X6-STUD,2x6x8 SPF stud,ea,,,,seed
+2X6-PLATE,2x6 SPF plate,lf,,,,seed
+LVL-HDR,LVL header 1.75x9.5,lf,,,,seed
+JOIST-2X10,2x10 SPF joist,lf,,,,seed
+RIM-2X10,2x10 SPF rim board,lf,,,,seed
+JOIST-HANGER,Joist hanger 2x10,ea,,,,seed
+SHEATH-OSB,7/16 OSB sheathing 4x8,sheet,,,,seed
+HOUSEWRAP,Housewrap,sf,,,,seed
+NAILS-16D,16d framing nails,box,,,,seed
+DW-12,1/2 in drywall 4x8,sheet,,,,seed
+DW-58,5/8 in type X drywall 4x8,sheet,,,,seed
+DW-MUD,All purpose joint compound,box,,,,seed
+DW-TAPE,Paper joint tape,roll,,,,seed
+DW-SCREW,Drywall screws 1-1/4,box,,,,seed
+DW-CORNER,Metal corner bead,ea,,,,seed
+PAINT-PRIME,Interior primer,gal,,,,seed
+PAINT-FINISH,Interior latex finish,gal,,,,seed
+PAINT-CEIL,Ceiling flat paint,gal,,,,seed
+CONC-3000,Ready mix 3000 psi,cy,,,,seed
+REBAR-4,#4 rebar 20 ft,ea,,,,seed
+FORM-2X8,2x8 form lumber,lf,,,,seed
+FORM-STAKE,Form stakes,ea,,,,seed
+VAPOR-6,6 mil vapor barrier,sf,,,,seed
+GRAVEL-BASE,Crushed base rock,cy,,,,seed
+SONOTUBE,Sonotube form,lf,,,,seed
+GENERIC-UNIT,User defined item,ea,,,,seed

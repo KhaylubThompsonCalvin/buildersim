@@ -1,0 +1,26 @@
+id: paint.ceilings
+trade: paint
+name: Paint — interior ceilings
+version: 1
+unit: room
+inputs:
+  - {key: ceiling_sf, label: Ceiling area, unit: sf, type: number, min: 0}
+  - {key: coats,      label: Finish coats, type: choice, choices: [1, 2, 3], default: 2}
+materials:
+  - {sku: PAINT-PRIME, qty: "ceiling_sf / 350",         waste_pct: 5, rounding: up}
+  - {sku: PAINT-CEIL,  qty: "ceiling_sf * coats / 350", waste_pct: 5, rounding: up}
+labor:
+  # 0.014 hr/sf per coat-equivalent. Overhead work is slower than wall work.
+  # Tune to actuals.
+  - {trade: painter, soc: "47-2141", productivity_hr_per: 0.014, quantity: "ceiling_sf * (coats + 1)"}
+steps:
+  - "Confirm the ceiling finish is sanded and dust-free; check for fastener pops along the joists."
+  - "Mask and drape the full floor area and any wall surfaces already finished."
+  - "Set up staging or planks so the whole run can be cut and rolled without repositioning mid-wet-edge."
+  - "Spot-prime patches and repairs to prevent flashing."
+  - "Prime the full ceiling, cutting the perimeter first then rolling in one direction."
+  - "Inspect under raking light; fill and sand any defects revealed by the primer."
+  - "Apply the first finish coat, rolling perpendicular to the primer direction and keeping a wet edge."
+  - "Allow full recoat time before the next coat."
+  - "Apply the remaining coats to the specified count."
+  - "Remove masking, then inspect from multiple angles for roller lap marks and missed cut-in at the wall line."

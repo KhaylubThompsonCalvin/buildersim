@@ -1,0 +1,31 @@
+id: concrete.flatwork
+trade: concrete
+name: Flatwork — walk, patio, or drive
+version: 1
+unit: area
+inputs:
+  - {key: area_sf,      label: Area,      unit: sf, type: number, min: 0}
+  - {key: thickness_in, label: Thickness, unit: in, type: choice, choices: [4, 5, 6], default: 4}
+materials:
+  - {sku: CONC-3000,   qty: "area_sf * thickness_in / 12 / 27", waste_pct: 8,  rounding: quarter}
+  - {sku: GRAVEL-BASE, qty: "area_sf * 4 / 12 / 27",            waste_pct: 10, rounding: quarter}
+  - {sku: REBAR-4,     qty: "area_sf / 40",                     waste_pct: 5,  rounding: up}
+  # Perimeter approximated from area for a roughly rectangular pour.
+  - {sku: FORM-2X8,    qty: "sqrt(area_sf) * 4",                waste_pct: 15, rounding: none}
+  - {sku: FORM-STAKE,  qty: "sqrt(area_sf)",                    waste_pct: 10, rounding: up}
+labor:
+  # 0.040 hr/sf: flatwork carries more finishing time per square foot than a
+  # plain slab because of edging, jointing, and broom finish. Tune to actuals.
+  - {trade: cement mason, soc: "47-2051", productivity_hr_per: 0.040, quantity: "area_sf"}
+steps:
+  - "Confirm the layout, finished elevation, and drainage slope; flatwork must shed water away from structures."
+  - "Excavate to subgrade, removing organic material; check for and address any soft spots."
+  - "Place and compact 4 in of base rock to a uniform thickness."
+  - "Set and brace forms to line and grade, holding a minimum slope of 1/4 in per foot for drainage."
+  - "Verify the form layout for square and confirm the slope with a level before placing steel."
+  - "Set reinforcement on chairs at mid-depth; keep steel back from the edges for cover."
+  - "Place concrete, screed to the forms, and bull float before bleed water appears."
+  - "Edge all perimeters and cut control joints at intervals no greater than 24 to 30 times the thickness."
+  - "Float, then apply the specified finish; broom perpendicular to the direction of travel for slip resistance."
+  - "Cure a minimum of 7 days; protect from rain, freezing, and traffic."
+  - "Strip forms, backfill the edges, and clean adjacent surfaces of any splatter."

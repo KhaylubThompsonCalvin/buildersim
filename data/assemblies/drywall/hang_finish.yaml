@@ -1,0 +1,30 @@
+id: drywall.hang_finish
+trade: drywall
+name: Drywall — hang and finish
+version: 1
+unit: room
+inputs:
+  - {key: wall_sf,    label: Wall area,    unit: sf, type: number, min: 0}
+  - {key: ceiling_sf, label: Ceiling area, unit: sf, type: number, default: 0, min: 0}
+materials:
+  # 4x8 sheets = 32 sf each.
+  - {sku: DW-12,     qty: "(wall_sf + ceiling_sf) / 32", waste_pct: 12, rounding: up}
+  - {sku: DW-SCREW,  qty: "(wall_sf + ceiling_sf) / 500", waste_pct: 0, rounding: up}
+  - {sku: DW-MUD,    qty: "(wall_sf + ceiling_sf) / 350", waste_pct: 5, rounding: up}
+  - {sku: DW-TAPE,   qty: "(wall_sf + ceiling_sf) / 400", waste_pct: 5, rounding: up}
+  - {sku: DW-CORNER, qty: "wall_sf / 120",                waste_pct: 8, rounding: up}
+labor:
+  # 0.028 hr/sf hanging and 0.030 hr/sf finishing to a level 4 finish, combined
+  # to 0.058 hr/sf across three coats with sanding. Tune to actuals.
+  - {trade: drywall installer, soc: "47-2081", productivity_hr_per: 0.058, quantity: "wall_sf + ceiling_sf"}
+steps:
+  - "Confirm framing is straight, plumb, and free of protruding fasteners; verify all blocking is in place."
+  - "Check that rough electrical, plumbing, and insulation inspections have been signed off."
+  - "Hang ceilings first, running sheets perpendicular to the joists with joints staggered."
+  - "Hang walls horizontally, tight to the ceiling, cutting openings for boxes as you go."
+  - "Fasten at the specified screw spacing; set screw heads just below the surface without breaking paper."
+  - "Install corner bead on all outside corners, checking for straight and true."
+  - "Tape all joints and inside corners; embed the tape fully and wipe out excess compound."
+  - "Apply the second coat wider than the first; feather the edges."
+  - "Apply the finish coat, feathering well beyond the joint, then sand to a level 4 finish."
+  - "Inspect under raking light for ridges, pinholes, and fastener pops; touch up before priming."

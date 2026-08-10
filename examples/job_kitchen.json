@@ -1,0 +1,25 @@
+{
+  "name": "Kitchen remodel - Smith",
+  "client": "Smith",
+  "site_zip": "97201",
+  "settings": {
+    "overhead_method": "per_labor_hour",
+    "annual_overhead": "60000",
+    "annual_billable_hours": "1500",
+    "contingency_pct": "0.05",
+    "target_margin_pct": "0.25",
+    "material_tax_rate": "0",
+    "labor_taxable": false,
+    "staleness_days": 90
+  },
+  "burden": {
+    "fica": "0.0765", "futa_suta": "0.019", "workers_comp": "0.12",
+    "general_liability": "0.024", "benefits": "0.05"
+  },
+  "work_items": [
+    {"name": "North wall", "assembly_id": "framing.wall.interior",
+     "inputs": {"length_ft": 20, "height_ft": 9, "spacing_in": 16}},
+    {"name": "Slab patch", "assembly_id": "concrete.slab",
+     "inputs": {"length_ft": 10, "width_ft": 20, "thickness_in": 4}}
+  ]
+}
