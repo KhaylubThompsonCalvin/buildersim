@@ -8,12 +8,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from decimal import Decimal
 
+from engine.money import to_cents
 from engine.models.job import LaborLine
 from engine.models.price import BurdenStack, PriceContext
 from engine.providers.base import ProviderChain
 from engine.takeoff import LaborQty
-
-CENTS = Decimal("0.01")
 
 
 def price_labor(
@@ -30,8 +29,8 @@ def price_labor(
         burdened_rate: Decimal | None = None
         extended: Decimal | None = None
         if wage.included and burden.included:
-            burdened_rate = (wage.value * burden.multiplier).quantize(CENTS)
-            extended = (burdened_rate * qty.hours).quantize(CENTS)
+            burdened_rate = to_cents(wage.value * burden.multiplier)
+            extended = to_cents(burdened_rate * qty.hours)
 
         lines.append(
             LaborLine(

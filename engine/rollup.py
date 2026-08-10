@@ -10,10 +10,9 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from engine.money import to_cents
 from engine.models.job import Job
 from engine.models.rollup import Rollup
-
-CENTS = Decimal("0.01")
 
 
 def _sum_extended(lines) -> Decimal:
@@ -51,9 +50,9 @@ def rollup(job: Job) -> Rollup:
             Decimal(0),
         )
 
-    material_cost = material_cost.quantize(CENTS)
-    labor_cost = labor_cost.quantize(CENTS)
-    direct_cost = (material_cost + labor_cost).quantize(CENTS)
+    material_cost = to_cents(material_cost)
+    labor_cost = to_cents(labor_cost)
+    direct_cost = to_cents(material_cost + labor_cost)
 
     rate, reason = _overhead_rate(job)
     if rate is None:
@@ -74,20 +73,21 @@ def rollup(job: Job) -> Rollup:
     overhead = (
         (total_hours * rate) if s.overhead_method == "per_labor_hour"
         else (direct_cost * rate)
-    ).quantize(CENTS)
-    contingency = ((direct_cost + overhead) * s.contingency_pct).quantize(CENTS)
-    break_even = (direct_cost + overhead + contingency).quantize(CENTS)
-    price = (break_even / (Decimal(1) - s.target_margin_pct)).quantize(CENTS)
+    )
+    overhead = to_cents(overhead)
+    contingency = to_cents((direct_cost + overhead) * s.contingency_pct)
+    break_even = to_cents(direct_cost + overhead + contingency)
+    price = to_cents(break_even / (Decimal(1) - s.target_margin_pct))
     markup = (price - break_even) / break_even if break_even else Decimal(0)
 
     taxable = material_cost + (labor_cost if s.labor_taxable else Decimal(0))
-    tax = (taxable * s.material_tax_rate).quantize(CENTS)
+    tax = to_cents(taxable * s.material_tax_rate)
 
     return Rollup(
         material_cost=material_cost, labor_cost=labor_cost, direct_cost=direct_cost,
         total_labor_hours=total_hours, overhead_rate=rate, overhead=overhead,
         contingency=contingency, break_even=break_even,
         margin_pct=s.target_margin_pct, price=price,
-        equivalent_markup_pct=markup, tax=tax, total=(price + tax).quantize(CENTS),
+        equivalent_markup_pct=markup, tax=tax, total=to_cents(price + tax),
         cost_only=False, cost_only_reason=None,
     )

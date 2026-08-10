@@ -1,0 +1,14 @@
+{
+  "status": "REQUEST_SUCCEEDED",
+  "Results": {
+    "series": [
+      {
+        "seriesID": "WPU081",
+        "data": [
+          {"year": "2026", "period": "M07", "value": "220.0"},
+          {"year": "2026", "period": "M01", "value": "200.0"}
+        ]
+      }
+    ]
+  }
+}

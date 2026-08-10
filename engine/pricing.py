@@ -7,12 +7,11 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from engine.money import to_cents
 from engine.models.job import MaterialLine
 from engine.models.price import PriceContext
 from engine.providers.base import ProviderChain
 from engine.takeoff import MaterialQty
-
-CENTS = Decimal("0.01")
 
 
 def price_materials(
@@ -25,7 +24,7 @@ def price_materials(
         ref = chain.material(qty.sku, ctx)
         extended = None
         if ref.included:
-            extended = (qty.qty_with_waste * ref.value).quantize(CENTS)
+            extended = to_cents(qty.qty_with_waste * ref.value)
         lines.append(
             MaterialLine(
                 sku=qty.sku,
