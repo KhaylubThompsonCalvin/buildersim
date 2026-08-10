@@ -1,0 +1,16 @@
+id: framing.wall.bad
+trade: framing
+name: Bad formula wall
+version: 1
+unit: wall
+inputs:
+  - {key: length_ft,  label: Wall length,  unit: ft, type: number, min: 0}
+  - {key: height_ft,  label: Wall height,  unit: ft, type: number, default: 9}
+  - {key: spacing_in, label: Stud spacing, type: choice, choices: [12, 16, 24], default: 16}
+materials:
+  - {sku: 2X4-STUD,  qty: "ceil(width_ft * 12 / spacing_in)", waste_pct: 10}
+  - {sku: 2X4-PLATE, qty: "length_ft * 3",                    waste_pct: 10, rounding: none}
+labor:
+  - {trade: carpenter, soc: "47-2031", productivity_hr_per: 0.045, quantity: "length_ft * height_ft"}
+steps:
+  - "Snap layout lines for the bottom plate; verify square to adjacent walls."
