@@ -1,0 +1,51 @@
+{% from "components/macros.html" import measurement_card %}
+<div>
+  <div class="row" style="margin-bottom: 10px">
+    <h2 style="margin:0">Review measurements</h2>
+    <span class="spacer"></span>
+    <span class="badge badge-sim">SIMULATED</span>
+  </div>
+
+  {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+
+  {% if j.measurements %}
+  <div class="stack">
+    {% for m in j.measurements %}
+      {{ measurement_card(j, m) }}
+    {% endfor %}
+  </div>
+
+  <div class="card flat" style="margin-top: 14px">
+    <p class="muted" style="margin: 0 0 10px">
+      Only confirmed or corrected values can feed the estimate — an unverified
+      camera guess is a gap with a name, not an input.
+    </p>
+    <div class="btn-row">
+      {% set usable = j.measurements | selectattr('usable') | list %}
+      <form method="post" action="{{ url_for('measure.apply', slug=j.slug) }}">
+        <button class="btn btn-primary" type="submit"
+                {% if not usable %}disabled{% endif %}>
+          Add confirmed to estimate →</button>
+      </form>
+      <button class="btn"
+              hx-get="{{ url_for('measure.state', slug=j.slug, state='scanning') }}"
+              hx-target="#stage" hx-swap="innerHTML">Rescan</button>
+      <button class="btn"
+              hx-get="{{ url_for('measure.state', slug=j.slug, state='manual') }}"
+              hx-target="#stage" hx-swap="innerHTML">Add by hand</button>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty">
+    <p><strong>No measurements yet.</strong></p>
+    <div class="btn-row" style="justify-content: center">
+      <button class="btn btn-primary"
+              hx-get="{{ url_for('measure.state', slug=j.slug, state='capability') }}"
+              hx-target="#stage" hx-swap="innerHTML">Scan the room</button>
+      <button class="btn"
+              hx-get="{{ url_for('measure.state', slug=j.slug, state='manual') }}"
+              hx-target="#stage" hx-swap="innerHTML">Enter by hand</button>
+    </div>
+  </div>
+  {% endif %}
+</div>

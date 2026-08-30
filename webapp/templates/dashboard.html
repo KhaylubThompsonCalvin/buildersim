@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import job_card, money, gap_badge %}
+{% set active_tab = 'dashboard' %}
+{% block title %}Today{% endblock %}
+{% block content %}
+
+<h1>Today</h1>
+<p class="muted">{{ jobs | length }} active job{{ 's' if jobs | length != 1 }} ·
+  {{ open_gaps }} number{{ 's' if open_gaps != 1 }} still need{{ '' if open_gaps != 1 else 's' }} a source</p>
+
+{% if needs_attention %}
+<section class="card flat" style="border-color: var(--gap)">
+  <div class="eyebrow" style="color: var(--gap)">Needs attention</div>
+  <div class="stack">
+    {% for j in needs_attention %}
+      <div class="row">
+        <a href="{{ url_for('jobs.estimate', slug=j.slug) }}"><strong>{{ j.name }}</strong></a>
+        <span class="spacer"></span>
+        {% if j.rollup.cost_only %}
+          <span class="gap-slot">COST ONLY</span>
+        {% else %}
+          {{ gap_badge(j.report.gaps | selectattr('kind', 'in', ['unresolved', 'seed', 'setting']) | list | length) }}
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section>
+  <div class="row" style="margin-bottom: 10px">
+    <h2 style="margin:0">Recent jobs</h2>
+    <span class="spacer"></span>
+    <a class="btn btn-primary" href="{{ url_for('jobs.new_job') }}">+ New job</a>
+  </div>
+  <div class="joblist">
+    {% for j in recent %}{{ job_card(j) }}{% endfor %}
+  </div>
+</section>
+
+{% endblock %}

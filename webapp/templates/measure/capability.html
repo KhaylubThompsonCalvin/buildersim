@@ -1,0 +1,16 @@
+<div class="stage">
+  <div class="eyebrow" style="color:#7E93A3">Step 1 · Device check</div>
+  <h2>Can this device scan the room?</h2>
+  <p class="muted">On a real device this checks for LiDAR (Apple RoomPlan),
+    depth sensing (ARCore), or a camera. Here you choose the outcome to
+    preview each path.</p>
+  <div class="viewfinder">device capability check — simulated</div>
+  <div class="btn-row">
+    <button class="btn btn-primary"
+            hx-get="{{ url_for('measure.state', slug=j.slug, state='permission') }}"
+            hx-target="#stage" hx-swap="innerHTML">Simulate: scanning supported</button>
+    <button class="btn"
+            hx-get="{{ url_for('measure.state', slug=j.slug, state='unsupported') }}"
+            hx-target="#stage" hx-swap="innerHTML">Simulate: no scan hardware</button>
+  </div>
+</div>

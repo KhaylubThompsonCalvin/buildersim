@@ -1,0 +1,101 @@
+{# Shared components. Every number wears its source — that is the house style. #}
+
+{% macro money(value, cls='') -%}
+  {%- if value is none -%}
+    <span class="gap-slot">no sourced value</span>
+  {%- else -%}
+    <span class="money {{ cls }}">${{ '{:,.2f}'.format(value) }}</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro confidence_badge(confidence) -%}
+  <span class="badge badge-{{ confidence }}"><span class="tick"></span>{{ confidence }}</span>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+  <span class="badge badge-status-{{ status }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro gap_badge(count) -%}
+  {% if count %}<span class="badge badge-gap"><span class="tick"></span>{{ count }} gap{{ 's' if count != 1 }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro sim_badge() -%}
+  <span class="badge badge-sim">SIMULATED</span>
+{%- endmacro %}
+
+{# The provenance chip: value + source, inseparable. #}
+{% macro provenance(ref) -%}
+  <div class="row" style="gap:6px">
+    {{ confidence_badge(ref.confidence) }}
+    <span class="src">{{ ref.source }}{% if ref.as_of %} · {{ ref.as_of.isoformat() }}{% endif %}</span>
+  </div>
+{%- endmacro %}
+
+{% macro quality_meter(report) -%}
+  {% set pct = (report.score * 100) | round(0) | int %}
+  <div class="quality {{ 'poor' if pct < 60 }}" role="meter" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="Data quality">
+    <div class="bar"><div class="fill" style="width: {{ pct }}%"></div></div>
+    <span class="pct">{{ pct }}%</span>
+    <span class="muted">{{ report.resolved_lines }}/{{ report.total_lines }} sourced</span>
+  </div>
+{%- endmacro %}
+
+{% macro job_card(j) -%}
+  <a class="joblink" href="{{ url_for('jobs.estimate', slug=j.slug) }}">
+    <div class="card">
+      <div class="row">
+        <h2 style="margin:0">{{ j.name }}</h2>
+        <span class="spacer"></span>
+        {{ status_badge(j.status) }}
+      </div>
+      <div class="row" style="margin-top:8px">
+        {% if j.rollup.cost_only %}
+          <span class="gap-slot">COST ONLY — not a price</span>
+        {% elif j.report.resolved_lines == 0 %}
+          <span class="gap-slot">nothing sourced yet</span>
+        {% else %}
+          {{ money(j.rollup.total) }}
+        {% endif %}
+        {{ gap_badge(j.report.gaps | selectattr('kind', 'in', ['unresolved', 'seed', 'setting']) | list | length) }}
+        <span class="spacer"></span>
+        <span class="muted">priced {{ j.priced_on.isoformat() }} · rev {{ j.revision_number }}</span>
+      </div>
+    </div>
+  </a>
+{%- endmacro %}
+
+{% macro measurement_card(j, m) -%}
+  <div class="measurement {{ 'warn' if m.needs_attention }}">
+    <div class="row">
+      <div>
+        <div class="eyebrow">{{ m.label }}</div>
+        <span class="value">{{ m.value }} {{ m.unit }}</span>
+      </div>
+      <span class="spacer"></span>
+      <div class="stack" style="text-align:right">
+        <span class="badge badge-{{ m.confidence }}"><span class="tick"></span>{{ m.confidence }} confidence</span>
+      </div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span class="src">{{ m.method_label }} · {{ m.source }} · {{ m.captured_at.strftime('%Y-%m-%d %H:%M') }}</span>
+    </div>
+    {% if m.needs_attention %}
+      <p class="muted" style="color:var(--gap); font-weight:600; margin:8px 0 0">
+        Camera estimate with low confidence — confirm or correct it before it can be used.
+      </p>
+    {% endif %}
+    <div class="btn-row" style="margin-top:10px">
+      {% if m.usable %}
+        <span class="badge badge-confirmed"><span class="tick"></span>{{ m.verification_status }}</span>
+      {% else %}
+        <button class="btn btn-primary"
+                hx-post="{{ url_for('measure.confirm', slug=j.slug, key=m.key) }}"
+                hx-target="#stage" hx-swap="innerHTML">Confirm</button>
+      {% endif %}
+      <button class="btn"
+              hx-get="{{ url_for('measure.edit', slug=j.slug, key=m.key) }}"
+              hx-target="#stage" hx-swap="innerHTML">Edit manually</button>
+    </div>
+  </div>
+{%- endmacro %}

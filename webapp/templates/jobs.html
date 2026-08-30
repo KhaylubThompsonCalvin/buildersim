@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import job_card %}
+{% set active_tab = 'jobs' %}
+{% block title %}Jobs{% endblock %}
+{% block content %}
+
+<div class="row" style="margin-bottom: 12px">
+  <h1 style="margin:0">Jobs</h1>
+  <span class="spacer"></span>
+  <a class="btn btn-primary" href="{{ url_for('jobs.new_job') }}">+ New job</a>
+</div>
+
+<form method="get" class="row" style="margin-bottom: 16px">
+  <input type="text" name="q" value="{{ q }}" placeholder="Search jobs or customers"
+         style="flex: 2; min-width: 160px" aria-label="Search jobs">
+  <select name="status" aria-label="Filter by status" style="flex: 1; min-width: 110px; width:auto">
+    <option value="">All statuses</option>
+    {% for s in ['draft', 'bid', 'won'] %}
+      <option value="{{ s }}" {{ 'selected' if status == s }}>{{ s }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn" type="submit">Filter</button>
+</form>
+
+{% if jobs %}
+  <div class="joblist">
+    {% for j in jobs %}{{ job_card(j) }}{% endfor %}
+  </div>
+{% else %}
+  <div class="empty">
+    <p><strong>No jobs match.</strong></p>
+    <p>Clear the filter, or start a new job to begin an estimate.</p>
+    <a class="btn btn-primary" href="{{ url_for('jobs.new_job') }}">+ New job</a>
+  </div>
+{% endif %}
+
+{% endblock %}

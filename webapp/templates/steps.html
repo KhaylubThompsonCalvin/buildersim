@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% set active_tab = 'jobs' %}
+{% block title %}Field steps · {{ j.name }}{% endblock %}
+{% block content %}
+
+<h1>Field steps</h1>
+<p class="muted">{{ j.name }}. Instructions come from the same assembly packs
+  that priced the work — one source, four outputs.</p>
+
+{% for item, assembly in items %}
+<section class="card">
+  <div class="row">
+    <h2 style="margin:0">{{ item.name }}</h2>
+    <span class="spacer"></span>
+    <span class="src">{{ assembly.id }} v{{ assembly.version }}</span>
+  </div>
+  <div style="margin-top: 8px">
+    {% for step in assembly.steps %}
+    <div class="step">
+      <span class="n">{{ loop.index }}</span>
+      <span>{{ step }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% else %}
+<div class="empty">
+  <p><strong>No work items yet</strong> — steps appear once the estimate has scope.</p>
+</div>
+{% endfor %}
+
+<a class="btn" href="{{ url_for('jobs.estimate', slug=j.slug) }}">← Back to estimate</a>
+
+{% endblock %}
