@@ -3,7 +3,7 @@ type: project
 status: planning
 tags: [buildersim, estimating, construction, python, flask]
 created: 2026-08-09
-updated: 2026-08-09
+updated: 2026-08-30
 ---
 
 # BuilderSim — Estimator Core (Design Spec)
@@ -160,9 +160,16 @@ Confidence semantics — these are enforced in `rollup.py`, not by convention:
 | `seed` | Template placeholder shipped with the app | **Excluded**, listed as gap |
 | `unresolved` | No provider returned a value | **Excluded**, listed as gap |
 
-Staleness is orthogonal to confidence. A `confirmed` price older than the
-configured window (default 90 days) is included in the math but flagged
-**STALE** and lowers the data-quality score.
+Staleness is orthogonal to confidence. A `confirmed` price older than its
+staleness window is included in the math but flagged **STALE** and lowers the
+data-quality score.
+
+> **Revised 2026-08-30 (Plan 2).** The window is per source, not global: a
+> mapping from `source`-string prefix to days (longest prefix wins, `"default"`
+> fallback of 90). A single global window is incompatible with annual OEWS
+> publication — it would flag every current BLS wage as stale forever. See the
+> [Plan 2 spec](2026-08-30-persistence-web-surface-design.md) §11 for the
+> design and window rationale.
 
 ### Core entities
 
@@ -240,7 +247,9 @@ class JobSettings(BaseModel):
     target_margin_pct: Decimal
     material_tax_rate: Decimal
     labor_taxable: bool                        # state-dependent, configured
-    staleness_days: int = 90
+    # Revised 2026-08-30 (Plan 2): was `staleness_days: int = 90`.
+    # Per-source windows, longest-prefix match on PriceRef.source:
+    staleness_windows: dict[str, int] = {"default": 90, "bls:oews": 730, "bls:ppi": 90}
 ```
 
 `annual_overhead` and `annual_billable_hours` have **no defaults and no
@@ -441,7 +450,7 @@ class PriceProvider(Protocol):
 ```
 
 `PriceContext` carries `site_zip`, resolved metro/CBSA, `as_of` date, and the
-staleness window. A provider returns `None` when it cannot answer. `None` from
+staleness windows (per source since the 2026-08-30 revision). A provider returns `None` when it cannot answer. `None` from
 every provider yields `confidence="unresolved"`.
 
 ### Resolution order (configurable)
