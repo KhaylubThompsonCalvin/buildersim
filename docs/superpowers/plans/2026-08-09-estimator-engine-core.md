@@ -1,8 +1,8 @@
-# BuilderSim Estimator Engine Core — Implementation Plan (Plan 1 of 2)
+# BuilderSim Estimator Engine Core - Implementation Plan (Plan 1 of 2)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build the pure-Python estimating engine and CLI that turns measurements into a fully traceable priced bid — materials, burdened labor, overhead, margin, price — with every number carrying its source, date, and confidence.
+**Goal:** Build the pure-Python estimating engine and CLI that turns measurements into a fully traceable priced bid - materials, burdened labor, overhead, margin, price - with every number carrying its source, date, and confidence.
 
 **Architecture:** A dependency-free domain engine (`engine/`) with no web framework and no ORM. Trade math lives in YAML assembly packs evaluated by a whitelist AST evaluator, never `eval()`. Prices resolve through an ordered chain of `PriceProvider` adapters and are frozen onto the job. Values that cannot be sourced are excluded from arithmetic and reported as gaps rather than defaulted.
 
@@ -22,7 +22,7 @@ Every task's requirements implicitly include these. They are copied verbatim fro
 - **Confidence `seed` and `unresolved` are excluded from all math**, never averaged, defaulted, or zero-filled. A missing number is a visible hole with a name.
 - **Staleness is orthogonal to confidence.** A `confirmed` price older than `staleness_days` (default 90) is still included, but flagged STALE and lowers the quality score.
 - **Price is computed by division from margin**, never markup multiplication: `price = break_even / (1 - margin)`.
-- **`annual_overhead` and `annual_billable_hours` have no defaults and no fallbacks.** Blank means the roll-up halts at `direct_cost` and renders "COST ONLY — not a price".
+- **`annual_overhead` and `annual_billable_hours` have no defaults and no fallbacks.** Blank means the roll-up halts at `direct_cost` and renders "COST ONLY - not a price".
 - **No network access in the default test suite.** Provider tests use recorded fixtures.
 - Python 3.13. Line length 100. Type hints on all public functions.
 
@@ -120,7 +120,7 @@ def test_engine_package_is_importable():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_architecture.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'engine'`
+Expected: FAIL - `ModuleNotFoundError: No module named 'engine'`
 
 - [ ] **Step 3: Write minimal implementation**
 
@@ -243,7 +243,7 @@ def test_division_by_zero_is_expression_error():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_expr.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'engine.expr'`
+Expected: FAIL - `ModuleNotFoundError: No module named 'engine.expr'`
 
 - [ ] **Step 3: Write minimal implementation**
 
@@ -404,7 +404,7 @@ git commit -m "feat: add whitelist AST expression evaluator for pack formulas"
 
 ---
 
-### Task 3: PriceRef — the traceability atom
+### Task 3: PriceRef - the traceability atom
 
 **Files:**
 - Create: `engine/models/price.py`
@@ -413,7 +413,7 @@ git commit -m "feat: add whitelist AST expression evaluator for pack formulas"
 **Interfaces:**
 - Consumes: nothing.
 - Produces:
-  - `PriceRef(value, unit, source, as_of, confidence, rule)` — frozen, with `.included: bool` and `.is_stale(today, window_days) -> bool`
+  - `PriceRef(value, unit, source, as_of, confidence, rule)` - frozen, with `.included: bool` and `.is_stale(today, window_days) -> bool`
   - `PriceRef.unresolved(unit, source, rule) -> PriceRef` classmethod
   - `BurdenStack` with `.multiplier: Decimal` and `.included: bool`
   - `PriceContext(site_zip, metro, as_of, staleness_days)`
@@ -492,7 +492,7 @@ def test_burden_with_unresolved_component_is_excluded():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_price_ref.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'engine.models.price'`
+Expected: FAIL - `ModuleNotFoundError: No module named 'engine.models.price'`
 
 - [ ] **Step 3: Write minimal implementation**
 
@@ -646,7 +646,7 @@ git commit -m "feat: add PriceRef traceability atom and burden stack"
 ```yaml
 id: framing.wall.interior
 trade: framing
-name: Interior wall — wood stud
+name: Interior wall - wood stud
 version: 1
 unit: wall
 inputs:
@@ -662,7 +662,7 @@ steps:
   - "Snap layout lines for the bottom plate; verify square to adjacent walls."
 ```
 
-`tests/fixtures/packs/bad_formula.yaml` — identical to the above but with the first material qty set to `"ceil(width_ft * 12 / spacing_in)"` (`width_ft` is not a declared input).
+`tests/fixtures/packs/bad_formula.yaml` - identical to the above but with the first material qty set to `"ceil(width_ft * 12 / spacing_in)"` (`width_ft` is not a declared input).
 
 `tests/test_packs.py`:
 
@@ -736,7 +736,7 @@ def test_empty_steps_rejected(tmp_path):
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_packs.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'engine.packs'`
+Expected: FAIL - `ModuleNotFoundError: No module named 'engine.packs'`
 
 - [ ] **Step 3: Write minimal implementation**
 
@@ -897,7 +897,7 @@ git commit -m "feat: add assembly models and validating pack loader"
 
 ---
 
-### Task 5: Takeoff — inputs to quantities
+### Task 5: Takeoff - inputs to quantities
 
 **Files:**
 - Create: `engine/takeoff.py`
@@ -985,7 +985,7 @@ def test_waste_override_replaces_pack_waste(wall):
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_takeoff.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'engine.takeoff'`
+Expected: FAIL - `ModuleNotFoundError: No module named 'engine.takeoff'`
 
 - [ ] **Step 3: Write minimal implementation**
 
@@ -1127,7 +1127,7 @@ In `docs/superpowers/specs/2026-08-09-builder-estimator-core-design.md` §6, add
 
 ```markdown
 `rounding` (`up` | `none` | `quarter`, default `up`) is applied **after** waste.
-Discrete materials round up — you cannot buy 0.6 of a stud. Continuous
+Discrete materials round up - you cannot buy 0.6 of a stud. Continuous
 materials measured in linear feet may use `none`. Concrete uses `quarter` to
 match how ready-mix is actually ordered.
 ```
@@ -1240,7 +1240,7 @@ def test_chain_returns_first_non_none():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_local_book.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'engine.providers.base'`
+Expected: FAIL - `ModuleNotFoundError: No module named 'engine.providers.base'`
 
 - [ ] **Step 3: Write minimal implementation**
 
@@ -1378,7 +1378,7 @@ class LocalBookProvider:
         return None
 ```
 
-`data/price_book.template.csv` — every row ships as a seed:
+`data/price_book.template.csv` - every row ships as a seed:
 
 ```csv
 sku,item,unit,cost,supplier,quoted_on,confidence
@@ -1484,11 +1484,11 @@ def test_extended_is_decimal_not_float():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_pricing.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'engine.pricing'`
+Expected: FAIL - `ModuleNotFoundError: No module named 'engine.pricing'`
 
 - [ ] **Step 3: Write minimal implementation**
 
-`engine/models/job.py` (first slice — extended in Tasks 8 and 9):
+`engine/models/job.py` (first slice - extended in Tasks 8 and 9):
 
 ```python
 from __future__ import annotations
@@ -1532,7 +1532,7 @@ class LaborLine(BaseModel):
 """Resolve material quantities into costed lines.
 
 A quantity whose price is not includable produces extended=None. It is never
-zero-filled — see engine.quality for how the gap surfaces.
+zero-filled - see engine.quality for how the gap surfaces.
 """
 from __future__ import annotations
 
@@ -1692,7 +1692,7 @@ def test_unresolved_burden_component_blocks_the_line():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_labor.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'engine.labor'`
+Expected: FAIL - `ModuleNotFoundError: No module named 'engine.labor'`
 
 - [ ] **Step 3: Write minimal implementation**
 
@@ -1899,7 +1899,7 @@ def test_tax_applies_to_materials_only_when_labor_not_taxable():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_rollup.py -v`
-Expected: FAIL — `ImportError: cannot import name 'JobSettings'`
+Expected: FAIL - `ImportError: cannot import name 'JobSettings'`
 
 - [ ] **Step 3: Write minimal implementation**
 
@@ -2125,7 +2125,7 @@ git commit -m "feat: add roll-up economics, honesty gate, and exclusion invarian
 
 ---
 
-### Task 10: Quality — gaps, staleness, degraded, score
+### Task 10: Quality - gaps, staleness, degraded, score
 
 **Files:**
 - Create: `engine/quality.py`
@@ -2231,7 +2231,7 @@ def test_degraded_is_derived_from_source_strings():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_quality.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'engine.quality'`
+Expected: FAIL - `ModuleNotFoundError: No module named 'engine.quality'`
 
 - [ ] **Step 3: Write minimal implementation**
 
@@ -2383,11 +2383,11 @@ git commit -m "feat: add gap report, staleness flags, and computed quality score
   - `load_crosswalk(path) -> dict[str, str]`
   - `http_fetch(series_id, api_key) -> dict` (the only network-touching function)
 
-**Background the implementer needs:** BLS publishes OEWS wages through the Public Data API v2 as time series. The series ID is built from an area code and an occupation code, and datatype `13` is the mean hourly wage. Series IDs are constructed, not searched. The default suite must never hit the network — `fetch` is injected so tests pass a fixture reader.
+**Background the implementer needs:** BLS publishes OEWS wages through the Public Data API v2 as time series. The series ID is built from an area code and an occupation code, and datatype `13` is the mean hourly wage. Series IDs are constructed, not searched. The default suite must never hit the network - `fetch` is injected so tests pass a fixture reader.
 
 - [ ] **Step 1: Write the failing test**
 
-`tests/fixtures/bls_oews_47-2031.json` — a trimmed but structurally faithful BLS API response:
+`tests/fixtures/bls_oews_47-2031.json` - a trimmed but structurally faithful BLS API response:
 
 ```json
 {
@@ -2465,7 +2465,7 @@ def test_resolve_metro_uses_crosswalk():
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_bls_labor.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'engine.providers.bls_labor'`
+Expected: FAIL - `ModuleNotFoundError: No module named 'engine.providers.bls_labor'`
 
 - [ ] **Step 3: Write minimal implementation**
 
@@ -2575,7 +2575,7 @@ class BlsLaborProvider:
         )
 ```
 
-`data/zip_cbsa.csv` — starter rows. The full crosswalk is published by HUD (ZIP–CBSA); document that in a header comment and let the user extend it. Unlisted ZIPs resolve to `None` and the user selects a metro manually, per spec §10.
+`data/zip_cbsa.csv` - starter rows. The full crosswalk is published by HUD (ZIP–CBSA); document that in a header comment and let the user extend it. Unlisted ZIPs resolve to `None` and the user selects a metro manually, per spec §10.
 
 ```csv
 zip,cbsa
@@ -2633,8 +2633,8 @@ git commit -m "feat: add BLS OEWS labor provider with offline fixtures"
 **Interfaces:**
 - Consumes: `LocalBookProvider`, `PriceRef`.
 - Produces:
-  - `BlsPpiEscalator(book: LocalBookProvider, fetch, series_for_sku: dict[str, str])` — wraps a book provider and returns `confidence="escalated"` refs
-  - `OneBuildProvider(api_key: str | None = None)` — returns `None` from both methods when no key is configured
+  - `BlsPpiEscalator(book: LocalBookProvider, fetch, series_for_sku: dict[str, str])` - wraps a book provider and returns `confidence="escalated"` refs
+  - `OneBuildProvider(api_key: str | None = None)` - returns `None` from both methods when no key is configured
 
 - [ ] **Step 1: Write the failing test**
 
@@ -2735,7 +2735,7 @@ def test_stub_satisfies_the_provider_protocol():
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `pytest tests/test_bls_ppi.py tests/test_onebuild.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'engine.providers.bls_ppi'`
+Expected: FAIL - `ModuleNotFoundError: No module named 'engine.providers.bls_ppi'`
 
 - [ ] **Step 3: Write minimal implementation**
 
@@ -2954,7 +2954,7 @@ Add `GENERIC-UNIT,User defined item,ea,,,,seed` to `data/price_book.template.csv
 
 - [ ] **Step 1: Write the failing test**
 
-`tests/fixtures/golden_price_book.csv` — fixed costs so goldens never move:
+`tests/fixtures/golden_price_book.csv` - fixed costs so goldens never move:
 
 ```csv
 sku,item,unit,cost,supplier,quoted_on,confidence
@@ -3040,18 +3040,18 @@ def test_golden_slab_on_grade(packs):
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `pytest tests/test_golden_assemblies.py -v`
-Expected: FAIL — `data/assemblies` does not exist
+Expected: FAIL - `data/assemblies` does not exist
 
 - [ ] **Step 3: Author the 13 packs**
 
-Write each YAML file per the table above, following the `concrete.slab` and `generic.unit_item` shapes. Every pack must declare `id, trade, name, version, unit, inputs, materials, labor, steps`. Every declared input must appear in at least one formula — `_validate` rejects unused inputs. Steps are real trade sequence, not filler: a crew lead must be able to follow them.
+Write each YAML file per the table above, following the `concrete.slab` and `generic.unit_item` shapes. Every pack must declare `id, trade, name, version, unit, inputs, materials, labor, steps`. Every declared input must appear in at least one formula - `_validate` rejects unused inputs. Steps are real trade sequence, not filler: a crew lead must be able to follow them.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
 Run: `pytest tests/test_golden_assemblies.py -v`
 Expected: 5 passed
 
-If `test_golden_interior_wall` fails on the stud count, verify the formula is `ceil(length_ft * 12 / spacing_in) + 1` — 20 ft at 16 in OC is 15 bays plus 1, then +10% waste rounds 17.6 up to 18.
+If `test_golden_interior_wall` fails on the stud count, verify the formula is `ceil(length_ft * 12 / spacing_in) + 1` - 20 ft at 16 in OC is 15 bays plus 1, then +10% waste rounds 17.6 up to 18.
 
 - [ ] **Step 5: Commit**
 
@@ -3062,7 +3062,7 @@ git commit -m "feat: ship framing, drywall, concrete, and generic assembly packs
 
 ---
 
-### Task 14: The CLI — validate packs and produce a bid
+### Task 14: The CLI - validate packs and produce a bid
 
 **Files:**
 - Create: `cli/validate_packs.py`, `cli/estimate.py`, `engine/assemble.py`, `examples/job_kitchen.json`
@@ -3071,7 +3071,7 @@ git commit -m "feat: ship framing, drywall, concrete, and generic assembly packs
 **Interfaces:**
 - Consumes: everything above.
 - Produces:
-  - `build_job(spec: dict, packs, chain, burden_for_soc, ctx) -> Job` in `engine/assemble.py` — the composition root that turns a job spec into a fully priced `Job`, catching `TakeoffError` per work item and marking that item `valid=False` with the failing expression
+  - `build_job(spec: dict, packs, chain, burden_for_soc, ctx) -> Job` in `engine/assemble.py` - the composition root that turns a job spec into a fully priced `Job`, catching `TakeoffError` per work item and marking that item `valid=False` with the failing expression
   - `python -m cli.validate_packs [--dir data/assemblies]` → exit 0 or 1
   - `python -m cli.estimate <job.json>` → bid table, gap report, lineage table
 
@@ -3217,7 +3217,7 @@ def test_estimate_without_overhead_settings_prints_cost_only(tmp_path):
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `pytest tests/test_assemble.py tests/test_cli.py -v`
-Expected: FAIL — `ModuleNotFoundError: No module named 'engine.assemble'`
+Expected: FAIL - `ModuleNotFoundError: No module named 'engine.assemble'`
 
 - [ ] **Step 3: Write minimal implementation**
 

@@ -6,7 +6,7 @@ created: 2026-08-30
 updated: 2026-08-30
 ---
 
-# BuilderSim — Frontend Experience (Design Spec)
+# BuilderSim - Frontend Experience (Design Spec)
 
 **Sequencing note.** The owner has explicitly chosen a frontend-first
 sequence: build the contractor experience before SQLAlchemy persistence. This
@@ -20,15 +20,15 @@ calls the "demo-data era" ends when its repos/services replace `webapp/demo.py`.
 
 A solo contractor or small trade company goes from **customer → measurements →
 scope → materials + labor → estimate → review → client proposal** without
-understanding the machinery. The complicated part — provenance, confidence,
-gaps — is always one tap away, never in the way. The contractor can always
+understanding the machinery. The complicated part - provenance, confidence,
+gaps - is always one tap away, never in the way. The contractor can always
 answer: *where did this number come from?*
 
 ## 2. Architecture (frontend phase)
 
 ```
 webapp/
-├─ __init__.py      Flask app factory — no DB, no persistence
+├─ __init__.py      Flask app factory - no DB, no persistence
 ├─ demo.py          DemoStore: in-memory jobs priced through the REAL engine
 ├─ viewmodels.py    MeasurementRef contract · ClientProposal allowlist serializer
 ├─ routes/          pages.py (dashboard, price book, settings)
@@ -42,7 +42,7 @@ webapp/
   no bundler, no CDN (offline is a core-spec hard requirement).
 - `engine/` untouched and pure; `tests/test_architecture.py` still authoritative.
 - **Demo data honesty:** every number on screen is engine output from labeled
-  sample sources — the golden fixture price book, a June sample variant, and
+  sample sources - the golden fixture price book, a June sample variant, and
   a recorded real BLS response (carpenter, Portland). Anything unsourced stays
   `unresolved` and renders as a named gap. Simulated scan values are labeled
   SIMULATED and cannot reach the engine until a person confirms them. A demo
@@ -71,18 +71,18 @@ Price book · Settings**.
 | Settings | `/settings` | overhead, burden, staleness policy (read-only until persistence) |
 
 Unbuilt capabilities (Reprice, CSV import, settings editing) appear as
-disabled controls labeled "not built yet" — visible in the design, honest
+disabled controls labeled "not built yet" - visible in the design, honest
 about their state, never fake-functional.
 
-## 4. Design system — "field ledger"
+## 4. Design system - "field ledger"
 
 Job-sheet paper (`#FAF9F6`) + graphite ink (`#22303A`) + chalk-line blue
 (`#2456A6`) for actions. Monospace carries all provenance (SKUs, SOC codes,
 source strings, dates). **Safety orange (`#BC4318`) is reserved exclusively
-for gaps and low confidence** — attention color always means "unsourced."
+for gaps and low confidence** - attention color always means "unsourced."
 A gap renders as a dashed empty slot ("no sourced value"), never a zero; a
 job with zero sourced lines shows "nothing sourced yet," never `$0.00`.
-Signature element: the provenance chip — value and confidence tick travel
+Signature element: the provenance chip - value and confidence tick travel
 together everywhere a number appears. 44px touch targets, tabular numerals,
 `prefers-reduced-motion` respected, visible focus states.
 
@@ -117,7 +117,7 @@ unsupported fallback, low-confidence warning, save/continue).
 
 Rules the flow enforces (tested):
 
-- An **unverified value never feeds the engine** — `apply` refuses until Wall
+- An **unverified value never feeds the engine** - `apply` refuses until Wall
   A's measurements are confirmed or corrected.
 - A low-confidence camera estimate is visually flagged and demands explicit
   confirmation or correction; it never silently becomes trusted input.
@@ -127,7 +127,7 @@ Rules the flow enforces (tested):
 
 ## 6. Measurement provenance contract (frontend-only)
 
-`webapp/viewmodels.MeasurementRef` — the conceptual twin of `PriceRef`,
+`webapp/viewmodels.MeasurementRef` - the conceptual twin of `PriceRef`,
 extending "never invent a number" from prices to physical dimensions:
 
 ```
@@ -138,7 +138,7 @@ verification_status ∈ unverified | confirmed | corrected
 usable  = verification_status ∈ {confirmed, corrected}
 ```
 
-This is **not** the durable domain model — that is designed later, around
+This is **not** the durable domain model - that is designed later, around
 this UX. The future provider boundary the frontend assumes:
 
 ```
@@ -151,7 +151,7 @@ contractor confirms / corrects / rescans   (the trust gate)
 structured BuilderSim inputs (assembly input keys)
 ```
 
-The frontend never cares which provider produced a measurement — only its
+The frontend never cares which provider produced a measurement - only its
 provenance fields. `METHODS_REQUIRING_CONFIRMATION` marks camera-derived
 methods whose raw output is never trusted regardless of reported confidence.
 
@@ -159,13 +159,13 @@ methods whose raw output is never trusted regardless of reported confidence.
 
 Preferred sensor-backed paths: **Apple RoomPlan + LiDAR** on supported Apple
 hardware; **ARCore Depth** on supported Android hardware. Potential RGB-only
-research path: an open-source metric depth model — **Depth Anything V2
+research path: an open-source metric depth model - **Depth Anything V2
 Small** is a candidate for later evaluation. No models downloaded, no
 PyTorch, no CV code, no training in this phase.
 
 **Calibration research hypothesis (future, recorded here on purpose):**
 ordinary regression is not the primary mechanism for deriving dimensions from
-arbitrary RGB images — but once verified field observations accumulate
+arbitrary RGB images - but once verified field observations accumulate
 (`predicted_dimension`, `true_laser_dimension`, `device_type`,
 `capture_distance`, `angle`, `lighting`, `measurement_method`, room/material
 characteristics), statistical or ML calibration could learn systematic error
@@ -177,7 +177,7 @@ what will generate that dataset. This is future research, not current scope.
 `ClientProposal` is built by allowlist, field by explicit field; it never
 receives engine objects, so a template cannot reach internals by attribute
 access. It contains: business identity, client, site, date, proposal number,
-scope lines (name · work · physical dimensions — no dollar figures, no
+scope lines (name · work · physical dimensions - no dollar figures, no
 hours), exclusions (gaps reworded for a client: "priced separately"), single
 price, tax, total, terms. A cost-only job **refuses** to produce a proposal.
 Tests enforce: exact recursive key allowlist, forbidden-substring scan

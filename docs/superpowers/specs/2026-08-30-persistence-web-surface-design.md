@@ -6,7 +6,7 @@ created: 2026-08-30
 updated: 2026-08-30
 ---
 
-# BuilderSim — Persistence + Web Surface (Design Spec)
+# BuilderSim - Persistence + Web Surface (Design Spec)
 
 **Sub-project 1, Plan 2 of 2.** Plan 1 delivered the pure estimating engine and
 CLI. This spec designs what wraps it: SQLite persistence, immutable bid
@@ -21,12 +21,12 @@ Its gate is acceptance criteria 6, 7, and 8 of the
 ## 1. Purpose
 
 A bid is a promise. Once a contractor hands a number to a client, that number
-must be recoverable exactly — next week, next quarter, after lumber moves 30%,
+must be recoverable exactly - next week, next quarter, after lumber moves 30%,
 after the framing pack gets a better waste formula. Plan 2 makes bids durable
 without making them mutable: **the database remembers what was promised; only
 an explicit, visible action produces a new number.**
 
-Everything else — the web pages, the price cache, the actuals log — exists to
+Everything else - the web pages, the price cache, the actuals log - exists to
 serve or protect that guarantee.
 
 ## 2. Invariants
@@ -35,7 +35,7 @@ Carried forward from Plan 1, extended through persistence. These are enforced
 by tests, not convention.
 
 1. **Never invent a number.** `seed` and `unresolved` values stay excluded
-   from arithmetic and appear as named gaps — through serialization, through
+   from arithmetic and appear as named gaps - through serialization, through
    the database, through every template. Persistence must round-trip a `None`
    `extended` as `None`, never as `0`. The Plan 1 enforcement test
    (`tests/test_rollup.py::test_seed_line_does_not_change_the_total`) gains a
@@ -49,7 +49,7 @@ by tests, not convention.
 4. **Reads never write.** Opening, viewing, listing, or printing a bid never
    resolves a price, touches a provider, or mutates state. Repricing is a POST.
 5. **All money is `Decimal`**, serialized as strings in JSON snapshots and
-   stored as TEXT in SQLite — never floats, never REAL columns.
+   stored as TEXT in SQLite - never floats, never REAL columns.
 6. **Nothing fails silently.** A snapshot that cannot be read is an error with
    a name, never a re-derivation from today's prices.
 
@@ -57,12 +57,12 @@ by tests, not convention.
 
 ```
 buildersim/
-├─ engine/                  UNCHANGED PURITY — see §3.1 for the two touches
+├─ engine/                  UNCHANGED PURITY - see §3.1 for the two touches
 ├─ webapp/
 │  ├─ __init__.py           app factory; runs migrations (after backup) at startup
 │  ├─ config.py             instance path, DB URL, thresholds
 │  ├─ db.py                 SQLAlchemy 2.0 engine/session setup
-│  ├─ orm.py                ORM table classes (§5) — the ONLY module defining tables
+│  ├─ orm.py                ORM table classes (§5) - the ONLY module defining tables
 │  ├─ migrations/           ordered, numbered migration scripts (§10)
 │  ├─ safety.py             timestamped DB backup before import/migration (§10)
 │  ├─ repos.py              persistence operations: draft CRUD, seal, load revision
@@ -77,7 +77,7 @@ buildersim/
 ```
 
 Dependency direction: `webapp → engine`, never the reverse. `cli/` continues
-to work with no database — the JSON-file path from Plan 1 is not removed.
+to work with no database - the JSON-file path from Plan 1 is not removed.
 
 ### 3.1 The only engine touches Plan 2 makes
 
@@ -105,14 +105,14 @@ happens to live in `webapp/`:
   Cache hits carry the **original** `as_of`, never the cache-write time.
 - A `CachingChain` wrapper records every live provider answer into
   `price_cache` after resolution.
-- `cli/` and tests keep injecting plain `ProviderChain` — the engine never
+- `cli/` and tests keep injecting plain `ProviderChain` - the engine never
   knows the cache exists.
 
-## 4. Persistence boundary — what is a row, what is a document
+## 4. Persistence boundary - what is a row, what is a document
 
 The engine's priced `Job` is a tree of **frozen pydantic models**. Flattening
 that tree into fully normalized line tables would mean maintaining a parallel
-ORM schema of every engine model — a second schema that can drift from the
+ORM schema of every engine model - a second schema that can drift from the
 first, with JOINs reassembling what pydantic already serializes losslessly.
 
 So the boundary is: **relational where the app queries, document where the
@@ -162,14 +162,14 @@ schema_version          single row; migration bookkeeping (§10)
 
 Notes:
 
-- `draft_items.inputs_json` stores raw inputs only — no prices. A draft has no
+- `draft_items.inputs_json` stores raw inputs only - no prices. A draft has no
   promised numbers; the editor prices it live through the chain.
 - `job_revisions.snapshot_json` embeds the work items **with their frozen
   `PriceRef`s**, the sealed `Rollup`, and the bid-time `GapReport`. The
   denormalized columns exist so `/jobs` and the dashboard never parse
   snapshots; they are written once at INSERT and are provably derivable from
   the snapshot (tested).
-- `actuals` references `work_item_id` from the sealed snapshot — stable only
+- `actuals` references `work_item_id` from the sealed snapshot - stable only
   because of the caller-supplied-identity change in §3.1.
 
 ### Job lifecycle
@@ -184,7 +184,7 @@ draft ──(seal: "mark as bid")──► revision 1 ──(reprice)──► r
 
 `jobs.status` continues to use the Plan 1 vocabulary
 (`draft | bid | won | lost | complete`). Sealing sets `bid` and writes
-revision 1. Won/lost/complete are header-only transitions — no new revision,
+revision 1. Won/lost/complete are header-only transitions - no new revision,
 no repricing.
 
 ## 6. Snapshot & reproducibility strategy (criterion 6)
@@ -194,7 +194,7 @@ no repricing.
 The snapshot stores the complete priced `Job` (every `PriceRef` frozen, every
 `pack_hash` recorded) **and** the sealed `Rollup`. On reopening a revision:
 
-1. Deserialize the snapshot. Display the **sealed** totals — they are the
+1. Deserialize the snapshot. Display the **sealed** totals - they are the
    record of what was promised.
 2. Recompute `rollup(job)` from the deserialized tree and compare to the
    sealed `Rollup`.
@@ -210,7 +210,7 @@ Why both, when the rollup is a pure function of the snapshot?
 - Persisting only outputs loses the lineage tree that `/lineage` and reprice
   need.
 - Persisting both costs a few KB and turns engine drift from an invisible
-  hazard into a visible, named condition — the same honesty posture as the
+  hazard into a visible, named condition - the same honesty posture as the
   gap report.
 
 Reproducibility therefore does **not** depend on today's price book, today's
@@ -220,7 +220,7 @@ them after sealing and asserts the reopened totals are byte-identical.
 The bid-time `GapReport` is sealed with the snapshot as the record of what was
 known then. Staleness, however, is a property of *now*: the UI additionally
 shows a freshness assessment computed against the viewing date, labeled as
-such, alongside — never instead of — the sealed report.
+such, alongside - never instead of - the sealed report.
 
 **Snapshot versioning.** Each revision records `engine_schema_version`. The
 snapshot loader must read every historical version, verified by committed
@@ -234,7 +234,7 @@ Reprice is a **POST-only, explicit action** from a sealed revision:
 
 1. Load the parent revision's snapshot.
 2. Hold the physical scope fixed: same work items, same inputs, same takeoff
-   quantities, same hours, same `pack_hash` — the quantities come from the
+   quantities, same hours, same `pack_hash` - the quantities come from the
    snapshot, not from re-running takeoff against today's packs.
 3. Re-resolve every `PriceRef` (materials and wages) through the current
    chain. Values that resolve to `seed`/`unresolved` today are excluded and
@@ -243,15 +243,15 @@ Reprice is a **POST-only, explicit action** from a sealed revision:
    `revision_number = parent + 1`, `parent_revision_id` set,
    `reason = "repriced"`.
 5. Render the delta view: old price, new price, absolute and percent change,
-   and a per-line delta table sorted by impact — "what lumber did to the
+   and a per-line delta table sorted by impact - "what lumber did to the
    margin," line by line.
 
 Holding quantities fixed is deliberate: it isolates **market movement** from
 **scope change**, which is the only way the delta is meaningful. If the pack
 on disk has changed since sealing (`pack_hash` mismatch), the reprice view
-flags **"assembly revised since this bid — review"** but does not apply the
+flags **"assembly revised since this bid - review"** but does not apply the
 new math. Adopting revised pack math is an *edit*: reopen to draft, rebuild,
-seal — a new revision whose delta is understood to include scope change.
+seal - a new revision whose delta is understood to include scope change.
 
 **Never on read:** no GET route resolves prices. The criterion-7 test suite
 includes a spy-provider test asserting that opening and viewing a sealed
@@ -264,9 +264,9 @@ Two audiences, enforced by construction, not by template discipline.
 `webapp/serializers.py` defines two view models built from a revision
 snapshot:
 
-- **`InternalBidView`** — everything: lines, costs, burden, overhead,
+- **`InternalBidView`** - everything: lines, costs, burden, overhead,
   contingency, margin + equivalent markup, gaps, lineage, quality.
-- **`ClientProposal`** — built by **allowlist**: each field is explicitly
+- **`ClientProposal`** - built by **allowlist**: each field is explicitly
   copied, field by field. It never receives, wraps, or passes through the
   `Job`/`Rollup` objects, so a template cannot reach internals via attribute
   access on a shared context object.
@@ -276,7 +276,7 @@ snapshot:
 ```
 business identity · client · site · date · proposal number (job + revision)
 scope lines: name · description · quantity · unit        (no dollar figures)
-exclusions & allowances (from named gaps, reworded — see below)
+exclusions & allowances (from named gaps, reworded - see below)
 PRICE (single figure) · tax · total
 terms text (from app settings)
 ```
@@ -286,7 +286,7 @@ Decisions against indirect leaks:
 - **No per-line dollar amounts.** A line's `extended` is internal cost, not
   client price; showing it invites back-computing margin. v1 shows one price.
   (Per-line *pricing* would require distributing overhead and margin across
-  lines — a real feature, out of scope here.)
+  lines - a real feature, out of scope here.)
 - **No hours, no rates.** Hours × any published wage table reverse-engineers
   labor cost. Scope lines carry physical quantities only (sf, lf, ea).
 - **Gaps are reworded, not exposed.** An unresolved wage line surfaces to the
@@ -300,7 +300,7 @@ Decisions against indirect leaks:
 **The enforcement test** (criterion 8), on the serialized proposal output:
 
 1. **Exact allowlist:** the set of keys, recursively, equals the documented
-   allowlist — nothing more. New fields require a test change, on purpose.
+   allowlist - nothing more. New fields require a test change, on purpose.
 2. **Blocklist scan, defense in depth:** no key at any depth contains any of
    `cost`, `direct`, `burden`, `wage`, `rate`, `overhead`, `margin`,
    `markup`, `break_even`, `contingency`, `hours`, `confidence`, `source`.
@@ -333,7 +333,7 @@ Thin Flask + Jinja + HTMX, per the core spec §9. Blueprints:
 
 Conventions:
 
-- Draft editing prices through `/jobs/<id>/price` as an HTMX POST — the "live
+- Draft editing prices through `/jobs/<id>/price` as an HTMX POST - the "live
   roll-up while typing" experience is a sequence of explicit POSTs, keeping
   invariant 4 (reads never write) exact rather than approximate.
 - Forms are generated from pack `inputs`, as specified in the core spec.
@@ -342,7 +342,7 @@ Conventions:
   from `ClientProposal`; no template receives a raw engine object.
 
 New dependencies: `flask`, `sqlalchemy` (2.0), `jinja2` (with Flask). HTMX is
-a single vendored static file — no node, no bundler. Nothing else.
+a single vendored static file - no node, no bundler. Nothing else.
 
 ## 10. Database backup & migration safety
 
@@ -350,20 +350,20 @@ Summit's rule, made structural:
 
 - `webapp/safety.py::backup_before(db_path, label)` copies the SQLite file to
   `instance/Backups/buildersim-<YYYYMMDD-HHMMSS>-<label>.sqlite` and returns
-  the path. It is called by exactly two code paths — price-book import and
-  the migration runner — and both **fail closed**: if the backup cannot be
+  the path. It is called by exactly two code paths - price-book import and
+  the migration runner - and both **fail closed**: if the backup cannot be
   written, the operation does not run.
 - Migrations are ordered, numbered scripts in `webapp/migrations/`
   (`0001_initial.py`, …), each an idempotence-checked `upgrade(connection)`.
   A one-row `schema_version` table records the applied number. The app
-  factory applies pending migrations at startup — backup first when the DB
+  factory applies pending migrations at startup - backup first when the DB
   file already exists.
 - **No Alembic in v1.** For a single-file, single-user SQLite with a full
   copy taken before every migration, Alembic's machinery (env scripts,
   autogenerate, version graph) is weight without payoff, and autogenerate in
   particular invites unreviewed schema drift. The numbered-script runner is
   ~40 lines and fully testable. If the schema ever needs branching or
-  downgrades, adopting Alembic then is a contained swap — recorded as the
+  downgrades, adopting Alembic then is a contained swap - recorded as the
   designated exit, not a rewrite.
 - Tested with `tmp_path` databases: backup exists and is byte-identical
   before mutation; failed backup aborts the import/migration; migration
@@ -394,7 +394,7 @@ class JobSettings(BaseModel):
 
 - `quality.py` resolves each ref's window by longest matching key prefix,
   falling back to `"default"`. `PriceRef.is_stale(today, window_days)` is
-  unchanged — the policy chooses the window, the ref applies it.
+  unchanged - the policy chooses the window, the ref applies it.
 - `PriceContext` carries the same mapping (providers may consult it when
   deciding whether cached data is servable).
 - The mapping is editable in `/settings` and snapshots with the job like
@@ -402,7 +402,7 @@ class JobSettings(BaseModel):
 
 **Why 730 for `bls:oews`.** The correct question is "should a newer vintage
 exist?" A May-Y reference figure is published around April Y+1 and remains
-the newest available until roughly April Y+2 — up to ~23 months old while
+the newest available until roughly April Y+2 - up to ~23 months old while
 still being the best data on earth for that wage. 730 days is the smallest
 round window that never flags a current vintage; a wage older than that means
 a release was missed and the flag is meaningful. This is a tunable default
@@ -412,11 +412,11 @@ with a documented basis, not an invented precision.
 §4 (PriceRef staleness paragraph and `JobSettings.staleness_days`). Those
 passages are revised in the same commit as this document, with a dated note,
 so the source of truth never disagrees with this design. The staleness
-*semantics* — orthogonal to confidence, included in math, flagged, lowers the
-score — are unchanged.
+*semantics* - orthogonal to confidence, included in math, flagged, lowers the
+score - are unchanged.
 
 **Compatibility.** `staleness_days` is removed rather than kept as a
-deprecated alias — nothing persisted exists yet, Plan 1's JSON job files are
+deprecated alias - nothing persisted exists yet, Plan 1's JSON job files are
 test fixtures under our control, and a silently-honored legacy field is how
 two sources of truth happen.
 
@@ -429,8 +429,7 @@ and nothing else.
   snapshot), `soc_code`, `actual_hours` (Decimal), `recorded_on`, `note`.
 - Written from `/jobs/<id>/steps` (the field surface) and `/jobs/<id>/actuals`.
 - **The engine never reads actuals.** No estimate, roll-up, or quality score
-  consumes them. No variance view, no productivity feedback, no analytics —
-  that is sub-project 3, which will read these rows.
+  consumes them. No variance view, no productivity feedback, no analytics - that is sub-project 3, which will read these rows.
 - Unknown hours are absent rows, never zeros. A crew that didn't log is a
   gap, not a 0-hour miracle. (The same rule as everywhere else.)
 - Productivity-rate tuning against these actuals remains explicitly out of
@@ -438,16 +437,16 @@ and nothing else.
 
 ## 13. Failure modes
 
-Extending the core spec's table — nothing fails silently, nothing fails to
+Extending the core spec's table - nothing fails silently, nothing fails to
 zero:
 
 | Failure | Behaviour |
 |---|---|
-| Snapshot fails to parse (corruption, unknown schema version) | Revision page shows a named error with the revision id and stored `engine_schema_version`. Denormalized header totals still display, labeled "from header — snapshot unreadable." **Never** re-derived from current prices. |
+| Snapshot fails to parse (corruption, unknown schema version) | Revision page shows a named error with the revision id and stored `engine_schema_version`. Denormalized header totals still display, labeled "from header - snapshot unreadable." **Never** re-derived from current prices. |
 | Recomputed rollup ≠ sealed rollup | Sealed numbers display; loud **ENGINE DRIFT** banner shows both values and the engine versions. Nothing is overwritten. |
-| Reprice attempted on a draft | Refused — there is no promised number to delta against. Seal first. |
+| Reprice attempted on a draft | Refused - there is no promised number to delta against. Seal first. |
 | Proposal requested for `cost_only` / price `None` revision | Refused with the blocking gaps named (internal view only). |
-| Pack file changed since sealing (`pack_hash` mismatch) | Sealed views render from the snapshot regardless. Reprice and reopen-to-draft flag "assembly revised — review." |
+| Pack file changed since sealing (`pack_hash` mismatch) | Sealed views render from the snapshot regardless. Reprice and reopen-to-draft flag "assembly revised: review." |
 | Pack file *deleted* since sealing | Sealed views still render (snapshot is self-contained). `/steps` for that item reports the pack unavailable rather than showing wrong-version steps. |
 | Backup write fails | Import/migration does not run. Error names the backup path attempted. |
 | Migration script raises | `schema_version` unadvanced; startup halts with the restore path. Better down than wrong. |
@@ -461,24 +460,24 @@ never touches the network.
 
 **The trust tests (map to criteria in §15):**
 
-- **Round-trip exclusion** — seal a bid containing a `seed` line; reload from
+- **Round-trip exclusion** - seal a bid containing a `seed` line; reload from
   DB; total identical to the sealed total and to the same bid minus that
   line. The Plan 1 exclusion test, proven through persistence.
-- **Reproducibility golden** — build and seal a bid; then mutate the price
+- **Reproducibility golden** - build and seal a bid; then mutate the price
   book, edit a pack file (changing its hash *and* its math), and swap the
   provider chain for one returning different wages; reopen. Sealed totals,
   lines, and `PriceRef`s are exactly the originals.
-- **No silent reprice** — a spy provider chain wired into the app; GET every
+- **No silent reprice** - a spy provider chain wired into the app; GET every
   read route for a sealed revision; assert zero provider calls and zero DB
   writes.
-- **Reprice lifecycle** — seal at book A, reprice under book B: parent
+- **Reprice lifecycle** - seal at book A, reprice under book B: parent
   revision intact and byte-identical, child has `parent_revision_id`,
   `reason="repriced"`, delta equals the hand-computed difference; quantities
   and hours identical across both revisions.
-- **Proposal safety** — the three-layer test of §8 (exact allowlist ·
+- **Proposal safety** - the three-layer test of §8 (exact allowlist ·
   blocklist scan · internal-value scan on rendered output), plus refusal on
   `cost_only`.
-- **Immutability** — `repos.py` exposes no update/delete for revisions;
+- **Immutability** - `repos.py` exposes no update/delete for revisions;
   a direct-SQL tamper attempt is out of scope (single-user local file), but
   the repository API is asserted append-only.
 
@@ -504,9 +503,9 @@ hand-verified once and locked, per Plan 1 discipline.
 
 | Core spec §12 | Satisfied by | Proven by |
 |---|---|---|
-| 6 — reopen reproduces original total after book **and** packs change | Snapshot-of-record (§6): sealed revision embeds frozen `PriceRef`s, quantities, `Rollup`; reads never re-resolve | Reproducibility golden; no-silent-reprice spy test |
-| 7 — reprice is explicit, creates a revision, shows a delta | Reprice lifecycle (§7): POST-only, parent preserved, `reason="repriced"`, delta view | Reprice lifecycle test; delta golden fixture |
-| 8 — proposal contains no cost/burden/overhead/margin | Allowlist `ClientProposal` serializer (§8); no raw engine objects in templates; cost-only refusal | Three-layer proposal safety test |
+| 6 - reopen reproduces original total after book **and** packs change | Snapshot-of-record (§6): sealed revision embeds frozen `PriceRef`s, quantities, `Rollup`; reads never re-resolve | Reproducibility golden; no-silent-reprice spy test |
+| 7 - reprice is explicit, creates a revision, shows a delta | Reprice lifecycle (§7): POST-only, parent preserved, `reason="repriced"`, delta view | Reprice lifecycle test; delta golden fixture |
+| 8 - proposal contains no cost/burden/overhead/margin | Allowlist `ClientProposal` serializer (§8); no raw engine objects in templates; cost-only refusal | Three-layer proposal safety test |
 
 Criteria 1–5, 9, 10 (already met in Plan 1) are regression-guarded: the
 existing 84-test suite must remain green, and the round-trip exclusion test
@@ -516,14 +515,14 @@ extends criterion 4 through the database.
 
 Explicitly not in Plan 2:
 
-- Implementing any of this — this is the design spec; the implementation plan
+- Implementing any of this - this is the design spec; the implementation plan
   is a separate, subsequent deliverable.
 - 1build integration (sub-project 5); the stub stays a stub.
 - Completing the HUD ZIP→CBSA crosswalk.
 - Tuning productivity rates against actuals; any analytics over actuals
   (sub-project 3).
 - Per-line client pricing (distributing overhead/margin across lines).
-- PDF generation for the proposal — v1 is a print-styled HTML page.
+- PDF generation for the proposal - v1 is a print-styled HTML page.
 - Multi-user, auth, roles, cloud deployment (core spec non-goals).
 - Scheduler/crew features (sub-project 2).
 - Any change to the Manors.ai governance freeze.
@@ -536,7 +535,7 @@ Explicitly not in Plan 2:
 2. **Proposal scope-line quantities.** v1 shows physical quantities on scope
    lines. If the owner prefers a pure narrative scope (some contractors do,
    precisely to avoid unit-price shopping), that is a template variant, not a
-   serializer change — decide when the first real proposal is rendered.
+   serializer change - decide when the first real proposal is rendered.
 3. **Draft autosave cadence.** HTMX per-field POST vs explicit save button
    for `draft_items`. UX preference with no correctness stakes; default plan
    is per-field POST with the optimistic-concurrency check.
