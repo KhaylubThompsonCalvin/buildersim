@@ -1,4 +1,4 @@
-{# Shared components. Every number wears its source — that is the house style. #}
+{# Shared components. Every number wears its source - that is the house style. #}
 
 {% macro money(value, cls='') -%}
   {%- if value is none -%}
@@ -51,7 +51,7 @@
       </div>
       <div class="row" style="margin-top:8px">
         {% if j.rollup.cost_only %}
-          <span class="gap-slot">COST ONLY — not a price</span>
+          <span class="gap-slot">COST ONLY - not a price</span>
         {% elif j.report.resolved_lines == 0 %}
           <span class="gap-slot">nothing sourced yet</span>
         {% else %}
@@ -82,7 +82,7 @@
     </div>
     {% if m.needs_attention %}
       <p class="muted" style="color:var(--gap); font-weight:600; margin:8px 0 0">
-        Camera estimate with low confidence — confirm or correct it before it can be used.
+        Camera estimate with low confidence: confirm or correct it before it can be used.
       </p>
     {% endif %}
     <div class="btn-row" style="margin-top:10px">
@@ -91,7 +91,8 @@
       {% else %}
         <button class="btn btn-primary"
                 hx-post="{{ url_for('measure.confirm', slug=j.slug, key=m.key) }}"
-                hx-target="#stage" hx-swap="innerHTML">Confirm</button>
+                hx-target="#stage" hx-swap="innerHTML"
+                hx-disabled-elt="this">Confirm</button>
       {% endif %}
       <button class="btn"
               hx-get="{{ url_for('measure.edit', slug=j.slug, key=m.key) }}"

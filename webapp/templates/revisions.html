@@ -5,7 +5,7 @@
 {% block content %}
 
 <h1>Revisions</h1>
-<p class="muted">{{ j.name }}. Opening a revision never reprices it — a sealed
+<p class="muted">{{ j.name }}. Opening a revision never reprices it - a sealed
   estimate shows the numbers it was promised with. Repricing is always an
   explicit action that creates a new revision.</p>
 
@@ -22,7 +22,7 @@
       Priced {{ rev.priced_on.isoformat() }} · {{ rev.book_label }}</p>
     <div class="rollup">
       {% if rev.rollup.cost_only %}
-        <div class="cost-only">COST ONLY — not a price</div>
+        <div class="cost-only">COST ONLY - not a price</div>
       {% else %}
         <div class="line"><span class="label">Direct cost</span>{{ money(rev.rollup.direct_cost) }}</div>
         <div class="line total"><span class="label">Price</span>{{ money(rev.rollup.price) }}</div>

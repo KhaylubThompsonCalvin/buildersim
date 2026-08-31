@@ -1,4 +1,4 @@
-/* BuilderSim / Manors.ai — "field ledger" design system.
+/* BuilderSim / Manors.ai - "field ledger" design system.
    Paper + graphite ink + chalk-line blue. Monospace carries provenance.
    Safety orange is reserved for gaps and low confidence: attention color
    always means "unsourced". */
@@ -127,6 +127,10 @@ main.content { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding:
 }
 .grid-2 { display: grid; gap: 14px; }
 @media (min-width: 720px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+/* grid children default to min-width:auto and refuse to shrink below their
+   content, which let the ledger force whole-page horizontal panning on
+   phones; the scroll belongs inside .table-scroll */
+.grid-2 > * { min-width: 0; }
 
 .joblink { display: block; color: inherit; text-decoration: none; }
 .joblink:hover { text-decoration: none; }
@@ -176,7 +180,7 @@ main.content { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding:
 .ledger .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .table-scroll { overflow-x: auto; }
 
-/* a gap is a visible hole with a name — never a zero */
+/* a gap is a visible hole with a name - never a zero */
 .gap-slot {
   border: 1.5px dashed var(--gap); border-radius: 6px;
   color: var(--gap); background: var(--gap-soft);

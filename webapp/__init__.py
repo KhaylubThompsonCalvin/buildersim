@@ -23,6 +23,10 @@ def create_app(store: DemoStore | None = None) -> Flask:
     app.register_blueprint(jobs.bp)
     app.register_blueprint(measure.bp)
 
+    @app.get("/favicon.ico")
+    def favicon():
+        return app.send_static_file("favicon.svg")
+
     @app.context_processor
     def _globals() -> dict:
         return {

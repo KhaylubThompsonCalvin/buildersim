@@ -1,6 +1,6 @@
 id: paint.walls
 trade: paint
-name: Paint — interior walls
+name: Paint - interior walls
 version: 1
 unit: room
 inputs:

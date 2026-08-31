@@ -68,12 +68,97 @@ def test_unknown_job_is_404(client):
     assert client.get("/jobs/nope").status_code == 404
 
 
+HTMX = {"HX-Request": "true"}
+
+MEASURE_STATES = ("capability", "permission", "ready", "scanning",
+                  "detected", "review", "unsupported", "manual")
+
+
 def test_measure_states_render(client):
-    for state in ("capability", "permission", "ready", "scanning",
-                  "detected", "review", "unsupported", "manual"):
-        response = client.get(f"/jobs/kitchen-smith/measure/state/{state}")
+    for state in MEASURE_STATES:
+        response = client.get(
+            f"/jobs/kitchen-smith/measure/state/{state}", headers=HTMX)
         assert response.status_code == 200, state
-    assert client.get("/jobs/kitchen-smith/measure/state/bogus").status_code == 404
+    assert client.get(
+        "/jobs/kitchen-smith/measure/state/bogus", headers=HTMX,
+    ).status_code == 404
+
+
+def test_non_htmx_state_request_gets_full_page_not_a_fragment(client):
+    """A plain browser hitting a fragment URL is redirected to the full
+    measure page: the user is never stranded without the app shell."""
+    response = client.get("/jobs/kitchen-smith/measure/state/capability")
+    assert response.status_code == 302
+    followed = client.get(
+        "/jobs/kitchen-smith/measure/state/capability", follow_redirects=True)
+    html = followed.get_data(as_text=True)
+    assert "Demo workspace" in html          # the shell's ribbon is present
+    assert 'class="tabbar"' in html
+
+
+def test_get_routes_never_mutate_measurements(client, store):
+    """Regression for the audit finding: a GET sweep must not alter scan
+    state. Mutation belongs to POST actions only."""
+    demo_job = store.create_job("Get sweep", "QA", "97201")
+    store.simulate_scan(demo_job)
+    before = list(demo_job.measurements)
+    for state in MEASURE_STATES:
+        client.get(f"/jobs/{demo_job.slug}/measure/state/{state}", headers=HTMX)
+        client.get(f"/jobs/{demo_job.slug}/measure/state/{state}")
+    client.get(f"/jobs/{demo_job.slug}/measure/")
+    assert demo_job.measurements == before
+
+
+def test_rescan_preserves_human_verified_measurements(store):
+    """Regression for the audit finding: a rescan refreshes provisional
+    values only; confirmed and corrected measurements survive."""
+    demo_job = store.create_job("Rescan safety", "QA", "97201")
+    store.simulate_scan(demo_job)
+    store.confirm_measurement(demo_job, "wall_a.length")
+    store.confirm_measurement(
+        demo_job, "wall_b.length", corrected_value=Decimal("10.75"))
+    store.simulate_scan(demo_job)
+    by_key = {m.key: m for m in demo_job.measurements}
+    assert by_key["wall_a.length"].verification_status == "confirmed"
+    assert by_key["wall_b.length"].verification_status == "corrected"
+    assert by_key["wall_b.length"].value == Decimal("10.75")
+    # The unconfirmed one was refreshed as provisional.
+    assert by_key["wall_a.height"].verification_status == "unverified"
+
+
+def test_corrected_measurement_confidence_is_high(store):
+    """A human correction is the value of record; it does not keep wearing
+    the camera's low-confidence badge."""
+    demo_job = store.create_job("Correction confidence", "QA", "97201")
+    store.simulate_scan(demo_job)
+    store.confirm_measurement(
+        demo_job, "wall_b.length", corrected_value=Decimal("11"))
+    m = next(m for m in demo_job.measurements if m.key == "wall_b.length")
+    assert m.confidence == "high"
+    assert m.method == "manual"
+
+
+def test_scan_is_a_post_action(client, store):
+    demo_job = store.create_job("Scan post", "QA", "97201")
+    assert demo_job.measurements == []
+    response = client.post(f"/jobs/{demo_job.slug}/measure/scan", headers=HTMX)
+    assert response.status_code == 200
+    assert len(demo_job.measurements) == 3
+
+
+def test_non_htmx_confirm_redirects_to_full_page(client, store):
+    demo_job = store.create_job("Fallback confirm", "QA", "97201")
+    store.simulate_scan(demo_job)
+    response = client.post(
+        f"/jobs/{demo_job.slug}/measure/confirm/wall_a.length")
+    assert response.status_code == 302
+    m = next(m for m in demo_job.measurements if m.key == "wall_a.length")
+    assert m.verification_status == "confirmed"
+
+
+def test_favicon_is_served(client):
+    assert client.get("/favicon.ico").status_code == 200
+    assert client.get("/static/favicon.svg").status_code == 200
 
 
 # --- the demo adapter stays honest ------------------------------------------
@@ -122,7 +207,7 @@ def test_revisions_show_delta_between_sample_books(store):
 def test_unverified_measurement_is_not_usable():
     from datetime import datetime
     m = MeasurementRef(
-        key="w.l", label="Wall — length", value=Decimal("10.4"), unit="ft",
+        key="w.l", label="Wall - length", value=Decimal("10.4"), unit="ft",
         source="sim:rgb-depth:demo", method="rgb_metric_depth",
         captured_at=datetime(2026, 8, 30, 9, 30),
         confidence="low", verification_status="unverified",
@@ -132,13 +217,17 @@ def test_unverified_measurement_is_not_usable():
 
 
 def test_apply_refuses_unconfirmed_measurements(client, store):
-    """A fresh scan's values must not reach the engine before confirmation."""
+    """A fresh scan's values must not reach the engine before confirmation.
+    The refusal redirects to the full measure page (shell intact) with the
+    reason displayed."""
     demo_job = store.create_job("Trust check", "QA", "97201")
     store.simulate_scan(demo_job)
     items_before = len(demo_job.spec["work_items"])
-    response = client.post(f"/jobs/{demo_job.slug}/measure/apply")
-    assert response.status_code == 200  # re-renders review with the refusal
-    assert "never feed the estimate" in response.get_data(as_text=True)
+    response = client.post(
+        f"/jobs/{demo_job.slug}/measure/apply", follow_redirects=True)
+    html = response.get_data(as_text=True)
+    assert "never feed the estimate" in html
+    assert 'class="tabbar"' in html          # full page, not a bare fragment
     assert len(demo_job.spec["work_items"]) == items_before
 
 

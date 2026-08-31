@@ -1,6 +1,6 @@
 id: framing.wall.interior
 trade: framing
-name: Interior wall — wood stud
+name: Interior wall - wood stud
 version: 1
 unit: wall
 inputs:

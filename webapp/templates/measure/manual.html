@@ -1,13 +1,14 @@
 <div class="card">
   <h2>Enter a measurement by hand</h2>
-  <p class="muted">Manual entry is fully working — you are the source, and the
+  <p class="muted">Manual entry is fully working - you are the source, and the
     lineage records it that way.</p>
   {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
   <form hx-post="{{ url_for('measure.manual_add', slug=j.slug) }}"
-        hx-target="#stage" hx-swap="innerHTML">
+        hx-target="#stage" hx-swap="innerHTML"
+        hx-disabled-elt="find button[type='submit']">
     <label class="field">
       <span class="name">What did you measure?</span>
-      <input type="text" name="label" required placeholder="Wall A — length">
+      <input type="text" name="label" required placeholder="Wall A - length">
     </label>
     <div class="row">
       <label class="field" style="flex: 2">

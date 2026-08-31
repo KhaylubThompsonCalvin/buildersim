@@ -6,8 +6,6 @@
     <span class="badge badge-sim">SIMULATED</span>
   </div>
 
-  {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
-
   {% if j.measurements %}
   <div class="stack">
     {% for m in j.measurements %}
@@ -17,7 +15,7 @@
 
   <div class="card flat" style="margin-top: 14px">
     <p class="muted" style="margin: 0 0 10px">
-      Only confirmed or corrected values can feed the estimate — an unverified
+      Only confirmed or corrected values can feed the estimate - an unverified
       camera guess is a gap with a name, not an input.
     </p>
     <div class="btn-row">

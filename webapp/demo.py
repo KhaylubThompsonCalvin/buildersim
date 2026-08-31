@@ -1,4 +1,4 @@
-"""Demo data adapter — SAMPLE DATA priced through the REAL engine.
+"""Demo data adapter - SAMPLE DATA priced through the REAL engine.
 
 This module is the stand-in for the future persistence layer. Every number it
 shows is genuinely computed by ``engine`` from labeled fixture sources:
@@ -6,10 +6,9 @@ shows is genuinely computed by ``engine`` from labeled fixture sources:
 - material prices: the demo price books in ``webapp/demo_data/`` (the golden
   fixture book and a June sample variant, both clearly sample suppliers)
 - carpenter wages: a RECORDED real BLS OEWS response (SOC 47-2031, Portland
-  metro) replayed offline — sourced data, not an invention
+  metro) replayed offline - sourced data, not an invention
 - everything unsourced (drywall SKUs, mason/drywall wages): stays
-  ``unresolved``, excluded from arithmetic, and surfaces as named gaps —
-  exactly as in production
+  ``unresolved``, excluded from arithmetic, and surfaces as named gaps - exactly as in production
 
 Nothing here persists. The store is in-process memory, lost on restart, and
 the UI says so on every page. When SQLAlchemy persistence lands (Plan 2 spec),
@@ -41,7 +40,7 @@ from webapp.viewmodels import MeasurementRef
 DEMO_DATA = pathlib.Path(__file__).parent / "demo_data"
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-DEMO_NOTICE = "Demo workspace — sample data throughout. Nothing is saved."
+DEMO_NOTICE = "Demo workspace: sample data throughout. Nothing is saved."
 
 #: The one recorded BLS series available offline (carpenter, Portland metro).
 _RECORDED_SERIES = "OEUM003890000000047203103"
@@ -142,8 +141,8 @@ class DemoStore:
         self.packs: dict[str, Assembly] = load_all(REPO_ROOT / "data" / "assemblies")
         self._crosswalk = load_crosswalk(REPO_ROOT / "data" / "zip_cbsa.csv")
         self._books = {
-            "june": (DEMO_DATA / "demo_price_book_june.csv", "Sample book — June"),
-            "august": (DEMO_DATA / "demo_price_book.csv", "Sample book — August"),
+            "june": (DEMO_DATA / "demo_price_book_june.csv", "Sample book - June"),
+            "august": (DEMO_DATA / "demo_price_book.csv", "Sample book - August"),
         }
         self.jobs: dict[str, DemoJob] = {}
         self._seed()
@@ -224,6 +223,7 @@ class DemoStore:
                     "verification_status": "corrected",
                     "method": "manual",
                     "source": "manual:web-form",
+                    "confidence": "high",
                 }))
             else:
                 updated.append(m.model_copy(update={"verification_status": "confirmed"}))
@@ -234,30 +234,39 @@ class DemoStore:
 
         These are sample values from a pretend RoomPlan pass, labeled as such
         end to end. They cannot feed the engine until a person confirms them.
+
+        A rescan refreshes PROVISIONAL values only: anything a person has
+        confirmed, corrected, or entered by hand is kept. Human-verified
+        information never disappears silently.
         """
         stamp = datetime(2026, 8, 30, 9, 30)
-        demo_job.measurements = [
+        kept = [m for m in demo_job.measurements if m.usable]
+        kept_keys = {m.key for m in kept}
+        fresh = [
             MeasurementRef(
-                key="wall_a.length", label="Wall A — length",
+                key="wall_a.length", label="Wall A - length",
                 value=Decimal("12.06"), unit="ft",
                 source="sim:roomplan:demo-device", method="lidar_roomplan",
                 captured_at=stamp, confidence="high",
                 verification_status="unverified",
             ),
             MeasurementRef(
-                key="wall_a.height", label="Wall A — height",
+                key="wall_a.height", label="Wall A - height",
                 value=Decimal("9.0"), unit="ft",
                 source="sim:roomplan:demo-device", method="lidar_roomplan",
                 captured_at=stamp, confidence="high",
                 verification_status="unverified",
             ),
             MeasurementRef(
-                key="wall_b.length", label="Wall B — length",
+                key="wall_b.length", label="Wall B - length",
                 value=Decimal("10.4"), unit="ft",
                 source="sim:rgb-depth:demo-device", method="rgb_metric_depth",
                 captured_at=stamp, confidence="low",
                 verification_status="unverified",
             ),
+        ]
+        demo_job.measurements = kept + [
+            m for m in fresh if m.key not in kept_keys
         ]
 
     # -- helpers used by templates / serializers ------------------------------
@@ -287,7 +296,7 @@ class DemoStore:
         kitchen = DemoJob(
             slug="kitchen-smith",
             spec={
-                "name": "Kitchen remodel — Smith", "client": "Smith",
+                "name": "Kitchen remodel - Smith", "client": "Smith",
                 "site_zip": "97201",
                 "settings": dict(DEMO_SETTINGS), "burden": dict(DEMO_BURDEN),
                 "work_items": [
@@ -300,23 +309,23 @@ class DemoStore:
             status="bid",
         )
         self.add_revision(kitchen, "june", date(2026, 6, 20), "Original estimate")
-        self.add_revision(kitchen, "august", date(2026, 8, 20), "Revision 2 — repriced")
+        self.add_revision(kitchen, "august", date(2026, 8, 20), "Revision 2 - repriced")
         stamp = datetime(2026, 6, 18, 14, 5)
         kitchen.measurements = [
             MeasurementRef(
-                key="north_wall.length", label="North wall — length",
+                key="north_wall.length", label="North wall - length",
                 value=Decimal("20.0"), unit="ft", source="laser:demo-glm50",
                 method="laser", captured_at=stamp, confidence="high",
                 verification_status="confirmed",
             ),
             MeasurementRef(
-                key="north_wall.height", label="North wall — height",
+                key="north_wall.height", label="North wall - height",
                 value=Decimal("9.0"), unit="ft", source="laser:demo-glm50",
                 method="laser", captured_at=stamp, confidence="high",
                 verification_status="confirmed",
             ),
             MeasurementRef(
-                key="slab.length", label="Slab patch — length",
+                key="slab.length", label="Slab patch - length",
                 value=Decimal("10.0"), unit="ft", source="manual:web-form",
                 method="manual", captured_at=stamp, confidence="high",
                 verification_status="confirmed",
@@ -326,7 +335,7 @@ class DemoStore:
         drywall = DemoJob(
             slug="basement-chen",
             spec={
-                "name": "Basement drywall — Chen", "client": "Chen",
+                "name": "Basement drywall - Chen", "client": "Chen",
                 "site_zip": "97201",
                 "settings": dict(DEMO_SETTINGS), "burden": dict(DEMO_BURDEN),
                 "work_items": [
@@ -341,7 +350,7 @@ class DemoStore:
         deck = DemoJob(
             slug="deck-ngo",
             spec={
-                "name": "Deck repair — Ngo", "client": "Ngo",
+                "name": "Deck repair - Ngo", "client": "Ngo",
                 "site_zip": "97201",
                 "settings": {**DEMO_SETTINGS,
                              "annual_overhead": None,

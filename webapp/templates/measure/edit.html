@@ -5,7 +5,8 @@
     record, marked <strong>corrected · manual</strong> in the lineage.</p>
   {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
   <form hx-post="{{ url_for('measure.correct', slug=j.slug, key=m.key) }}"
-        hx-target="#stage" hx-swap="innerHTML">
+        hx-target="#stage" hx-swap="innerHTML"
+        hx-disabled-elt="find button[type='submit']">
     <label class="field">
       <span class="name">Measured value ({{ m.unit }})</span>
       <input type="number" name="value" step="0.01" min="0.01" required

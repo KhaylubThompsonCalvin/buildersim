@@ -32,7 +32,7 @@
         <span class="src">{{ item.assembly_id }}</span>
       </div>
       {% if not item.valid %}
-        <div class="cost-only" style="margin-top:10px">Excluded — {{ item.error }}</div>
+        <div class="cost-only" style="margin-top:10px">Excluded - {{ item.error }}</div>
       {% else %}
       <p class="muted" style="margin: 4px 0 10px">{{ scope_quantity(store, item) }}</p>
       <div class="table-scroll">
@@ -70,12 +70,12 @@
 
     {% if j.report.gaps %}
     <section class="card flat" style="border-color: var(--gap)">
-      <div class="eyebrow" style="color: var(--gap)">Gaps — excluded from the totals, never guessed</div>
+      <div class="eyebrow" style="color: var(--gap)">Gaps: excluded from the totals, never guessed</div>
       <div class="stack">
         {% for gap in j.report.gaps %}
         <div class="row" style="align-items: baseline">
           <span class="badge badge-{{ 'stale' if gap.kind == 'stale' else 'gap' }}"><span class="tick"></span>{{ gap.kind }}</span>
-          <span style="font-size: .85rem"><strong>{{ gap.where }}</strong> — {{ gap.detail }}</span>
+          <span style="font-size: .85rem"><strong>{{ gap.where }}</strong> - {{ gap.detail }}</span>
         </div>
         {% endfor %}
       </div>
@@ -86,14 +86,20 @@
   {# ---- right: the roll-up (internal economics) ---- #}
   <div>
     <section class="card">
-      <div class="eyebrow">Internal — never shown to the client</div>
+      <div class="eyebrow">Internal: never shown to the client</div>
+      {% if not j.rollup.cost_only and j.report.resolved_lines == 0 %}
+      <div class="cost-only" style="margin-bottom: 10px">
+        Nothing sourced yet: every line is an open gap, so these totals are
+        empty arithmetic, not a price.
+      </div>
+      {% endif %}
       <div class="rollup">
         <div class="line"><span class="label">Materials</span>{{ money(j.rollup.material_cost) }}</div>
         <div class="line"><span class="label">Labor (burdened)</span>{{ money(j.rollup.labor_cost) }}</div>
         <div class="line"><span class="label">Direct cost</span>{{ money(j.rollup.direct_cost) }}</div>
         {% if j.rollup.cost_only %}
           <div class="cost-only" style="margin-top: 12px">
-            COST ONLY — not a price<br>
+            COST ONLY - not a price<br>
             <span style="font-weight: 400; font-size: .85rem">{{ j.rollup.cost_only_reason }}</span>
           </div>
           <p class="muted" style="margin-top:8px">No industry average is substituted.

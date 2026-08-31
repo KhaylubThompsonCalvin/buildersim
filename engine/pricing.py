@@ -1,7 +1,7 @@
 """Resolve material quantities into costed lines.
 
 A quantity whose price is not includable produces extended=None. It is never
-zero-filled — see engine.quality for how the gap surfaces.
+zero-filled - see engine.quality for how the gap surfaces.
 """
 from __future__ import annotations
 

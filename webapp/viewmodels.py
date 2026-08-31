@@ -2,14 +2,14 @@
 
 Two contracts live here:
 
-1. ``MeasurementRef`` — the frontend contract for measurement provenance.
+1. ``MeasurementRef`` - the frontend contract for measurement provenance.
    It is the conceptual twin of the engine's ``PriceRef``: a physical
    dimension is never just a number, it is a number plus where it came from,
    how it was captured, when, with what confidence, and whether a human has
-   verified it. This is a FRONTEND contract only — the durable domain model
+   verified it. This is a FRONTEND contract only - the durable domain model
    is designed later, around the UX this contract shapes.
 
-2. ``client_proposal`` — the allowlist serializer for the client-facing
+2. ``client_proposal`` - the allowlist serializer for the client-facing
    proposal. It builds its output field by explicit field and never receives
    or passes through engine objects, so internal economics cannot leak into a
    client document via a shared template context. Enforced by
@@ -64,7 +64,7 @@ class MeasurementRef(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     key: str                       # "wall_a.length"
-    label: str                     # "Wall A — length"
+    label: str                     # "Wall A - length"
     value: Decimal
     unit: str                      # "ft", "in", "sf"
     source: str                    # "sim:roomplan:demo-device" / "manual:web-form"
@@ -154,8 +154,7 @@ def _fmt_money(value: Decimal) -> str:
 def client_proposal(demo_job, store, business_name: str, terms: str) -> ClientProposal:
     """Build the client proposal by allowlist from a priced demo job.
 
-    Refuses (ProposalBlocked) when the job is cost-only or has no price —
-    a cost-only figure handed to a client is an invented price.
+    Refuses (ProposalBlocked) when the job is cost-only or has no price - a cost-only figure handed to a client is an invented price.
     """
     from webapp.demo import scope_quantity
 

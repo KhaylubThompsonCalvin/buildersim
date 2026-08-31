@@ -19,8 +19,8 @@
         <td class="src">{{ row.sku }}</td>
         <td>{{ row.item }}</td>
         <td class="num">{% if row.cost %}<span class="money">${{ row.cost }}</span>/{{ row.unit }}{% else %}<span class="gap-slot">no cost</span>{% endif %}</td>
-        <td>{{ row.supplier or '—' }}</td>
-        <td class="src">{{ row.quoted_on or '—' }}</td>
+        <td>{{ row.supplier or ' - ' }}</td>
+        <td class="src">{{ row.quoted_on or ' - ' }}</td>
         <td>{{ confidence_badge(row.confidence) }}</td>
       </tr>
       {% endfor %}
@@ -33,7 +33,7 @@
   <div class="row">
     <div>
       <h3 style="margin:0">Import prices</h3>
-      <p class="muted" style="margin:2px 0 0">CSV import with a timestamped backup first — arrives with persistence.</p>
+      <p class="muted" style="margin:2px 0 0">CSV import with a timestamped backup first - arrives with persistence.</p>
     </div>
     <span class="spacer"></span>
     <button class="btn disabled" disabled>Import CSV <span class="badge badge-neutral">not built yet</span></button>

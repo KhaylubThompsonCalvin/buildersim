@@ -1,6 +1,6 @@
 id: drywall.tape_mud
 trade: drywall
-name: Drywall — tape and mud only
+name: Drywall - tape and mud only
 version: 1
 unit: area
 inputs:
