@@ -394,6 +394,37 @@ class Tour:
         say("writes one automatically before any migration, and")
         say("'flask db-backup' makes one on demand; see Lab 7.")
 
+    @section(15, "Scheduling and crews")
+    def s15(self) -> None:
+        self.login_admin()
+        say("Adding a crew member, then planning a work block:")
+        self.goto("/admin/crews")
+        self.page.fill("input[name=name]", "Tour Carpenter")
+        self.page.fill("input[name=trade]", "carpenter")
+        self.page.fill("input[name=soc_code]", "47-2031")
+        self.page.click("button:has-text('Add')")
+        self.page.wait_for_load_state()
+        slug = self._need_job()
+        self.goto(f"/jobs/{slug}/schedule")
+        self.page.fill("input[name=work_date]", "2026-09-22")
+        self.page.fill("input[name=start_time]", "08:00")
+        self.page.fill("input[name=end_time]", "16:00")
+        self.page.check("input[name=crew]")
+        self.page.fill("input[name=notes]", "tour work block")
+        self.page.click("button:has-text('Schedule block')")
+        self.page.wait_for_load_state()
+        assert "tour work block" in self.page.content()
+        say("Planned. Starting and completing records ACTUAL timestamps")
+        say("while the plan stays untouched; actual labor hours only exist")
+        say("when you record them on the Actuals page yourself.")
+        self.page.click("button:has-text('Start work')")
+        self.page.wait_for_load_state()
+        self.page.click("button:has-text('Mark completed')")
+        self.page.wait_for_load_state()
+        assert "actually started" in self.page.content()
+        self.goto("/schedule?week=2026-09-22")
+        say("And the week view shows the whole calendar.")
+
     # -- utilities ------------------------------------------------------------
 
     def _need_job(self) -> str:

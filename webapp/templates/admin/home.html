@@ -26,6 +26,11 @@
     <p class="muted">Health, migration revision, tables, row counts,
       read-only browsing, backups.</p>
   </div></a>
+  <a class="joblink" href="{{ url_for('schedule.week_view') }}"><div class="card">
+    <h2>Schedule &amp; crews</h2>
+    <p class="muted">Week view of planned work, crew members, conflicts
+      named, planned time kept separate from actual time.</p>
+  </div></a>
   <a class="joblink" href="{{ url_for('admin.devices') }}"><div class="card">
     <h2>Device credentials</h2>
     <p class="muted">Register capture clients (future RoomPlan/ARCore/laser

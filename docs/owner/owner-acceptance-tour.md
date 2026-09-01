@@ -18,12 +18,12 @@ Options:
 
 ```
 --pause          stop after each section until you press Enter
---section 9      run just one section (1 through 14)
+--section 9      run just one section (1 through 15)
 --slow-mo 900    slow the browser actions further (milliseconds)
 --headless       no visible browser (this is what the test suite runs)
 ```
 
-## The 14 sections
+## The 15 sections
 
 1. Admin login and the application shell
 2. Database administration (migration current vs head, tables, browsing)
@@ -40,6 +40,7 @@ Options:
 12. Analytics: definitions and honest UNAVAILABLE states
 13. End-user portal and the security walls (live 403 demonstration)
 14. Backups and migrations, safely
+15. Scheduling and crews (plan, start, complete, week view)
 
 ## Three different things, never confused
 

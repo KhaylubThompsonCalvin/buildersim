@@ -525,6 +525,83 @@ class Actual(Base):
         DateTime, nullable=False, default=utcnow)
 
 
+# --- scheduling --------------------------------------------------------------
+
+BLOCK_STATUSES = ("planned", "started", "completed", "cancelled")
+
+
+class CrewMember(Base):
+    __tablename__ = "crew_members"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    trade: Mapped[str] = mapped_column(String(64), nullable=False)
+    soc_code: Mapped[str | None] = mapped_column(String(16))
+    notes: Mapped[str | None] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="1")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
+class ScheduleBlock(Base):
+    """One unit of PLANNED work. Actual timestamps are separate columns:
+    marking started/completed never rewrites the plan, and actual labor
+    HOURS only exist when a human records them in actuals."""
+
+    __tablename__ = "schedule_blocks"
+    __table_args__ = (
+        CheckConstraint(f"status IN {BLOCK_STATUSES!r}",
+                        name="schedule_blocks_status"),
+        CheckConstraint(
+            "(start_time IS NULL AND end_time IS NULL) OR "
+            "(start_time IS NOT NULL AND end_time IS NOT NULL "
+            "AND start_time < end_time)",
+            name="schedule_blocks_times"),
+        Index("ix_schedule_blocks_date", "work_date"),
+        Index("ix_schedule_blocks_job", "job_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    work_item_uuid: Mapped[str | None] = mapped_column(String(36))
+    work_date: Mapped[date] = mapped_column(Date, nullable=False)
+    start_time: Mapped[str | None] = mapped_column(String(5))   # "08:00"
+    end_time: Mapped[str | None] = mapped_column(String(5))
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="planned")
+    notes: Mapped[str | None] = mapped_column(Text)
+    actual_started_at: Mapped[datetime | None] = mapped_column(DateTime)
+    actual_completed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+    assignments: Mapped[list[ScheduleAssignment]] = relationship(
+        back_populates="block", cascade="all, delete-orphan")
+
+
+class ScheduleAssignment(Base):
+    __tablename__ = "schedule_assignments"
+    __table_args__ = (
+        UniqueConstraint("block_id", "crew_member_id",
+                         name="uq_schedule_assignment"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    block_id: Mapped[int] = mapped_column(
+        ForeignKey("schedule_blocks.id", ondelete="CASCADE"), nullable=False)
+    crew_member_id: Mapped[int] = mapped_column(
+        ForeignKey("crew_members.id", ondelete="CASCADE"), nullable=False)
+
+    block: Mapped[ScheduleBlock] = relationship(back_populates="assignments")
+    crew_member: Mapped[CrewMember] = relationship()
+
+
 # --- device credentials ------------------------------------------------------
 
 DEVICE_SCOPES = ("measurements:ingest",)

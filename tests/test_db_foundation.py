@@ -19,7 +19,8 @@ EXPECTED_TABLES = {
     "users", "auth_tokens", "messages", "email_events", "jobs",
     "job_settings", "measurements", "work_items", "bid_revisions",
     "price_book", "price_book_history", "price_cache", "actuals",
-    "capture_sessions", "device_credentials", "app_settings",
+    "capture_sessions", "device_credentials", "crew_members",
+    "schedule_blocks", "schedule_assignments", "app_settings",
     "alembic_version",
 }
 

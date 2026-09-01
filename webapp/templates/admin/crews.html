@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% set active_tab = 'admin' %}
+{% block title %}Crews{% endblock %}
+{% block content %}
+<h1>Crew members</h1>
+<p class="muted">The people you schedule. A SOC code lets completed work be
+  recorded against the same labor codes the estimate used. Deactivating
+  hides someone from new assignments without erasing their history.</p>
+
+{% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+
+<form method="post" action="{{ url_for('schedule.crew_create') }}" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="eyebrow">Add a crew member</div>
+  <div class="row">
+    <label class="field" style="flex:2; margin:0"><span class="name">Name</span>
+      <input type="text" name="name" required></label>
+    <label class="field" style="flex:1; margin:0"><span class="name">Trade</span>
+      <input type="text" name="trade" required placeholder="carpenter"></label>
+    <label class="field" style="flex:1; margin:0"><span class="name">SOC code (optional)</span>
+      <input type="text" name="soc_code" placeholder="47-2031"></label>
+    <button class="btn btn-primary" type="submit" style="align-self:flex-end">Add</button>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>Name</th><th>Trade</th><th>SOC</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for m in rows %}
+      <tr>
+        <td>{{ m.name }}</td>
+        <td>{{ m.trade }}</td>
+        <td class="src">{{ m.soc_code or '' }}</td>
+        <td>{% if m.active %}<span class="badge badge-confirmed"><span class="tick"></span>active</span>
+            {% else %}<span class="badge badge-unresolved"><span class="tick"></span>inactive</span>{% endif %}</td>
+        <td><form method="post" action="{{ url_for('schedule.crew_toggle', public_id=m.public_id) }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn btn-quiet" type="submit">{{ 'Deactivate' if m.active else 'Reactivate' }}</button>
+        </form></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No crew members yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+<a class="btn" href="{{ url_for('schedule.week_view') }}" style="margin-top:12px">Week schedule →</a>
+{% endblock %}

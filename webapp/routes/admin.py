@@ -38,6 +38,9 @@ TABLE_DOCS = {
     "price_cache": "Provider response cache.",
     "actuals": "Field actuals boundary (append-only, future analytics).",
     "device_credentials": "Capture-client bearer credentials (digests only).",
+    "crew_members": "The people you schedule.",
+    "schedule_blocks": "Planned work blocks; actual timestamps separate.",
+    "schedule_assignments": "Which crew members a block is assigned to.",
     "app_settings": "Application-level settings.",
     "alembic_version": "Alembic migration bookkeeping.",
 }
