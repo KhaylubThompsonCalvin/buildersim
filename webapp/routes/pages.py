@@ -1,10 +1,15 @@
-"""Dashboard, price book, and settings surfaces (admin only)."""
+"""Dashboard, operational price book, and operational settings (admin)."""
 from __future__ import annotations
 
-from flask import Blueprint, g, redirect, render_template, url_for
+from flask import (
+    Blueprint, abort, g, redirect, render_template, request, url_for,
+)
 
+from webapp.db import utcnow
+from webapp.models import PriceBookEntry
 from webapp.security import admin_required
-from webapp.services.jobs import DEFAULT_BURDEN, DEFAULT_SETTINGS
+from webapp.services import pricebook as pb
+from webapp.services import settings as settings_service
 
 bp = Blueprint("pages", __name__)
 
@@ -33,15 +38,165 @@ def dashboard():
     )
 
 
+# --- price book (operational) ------------------------------------------------
+
+def _book_context(q: str = "", flt: str = "", error: str | None = None,
+                  form: dict | None = None):
+    entries = g.db.query(PriceBookEntry).order_by(PriceBookEntry.sku).all()
+    if q:
+        needle = q.lower()
+        entries = [e for e in entries
+                   if needle in e.sku.lower() or needle in e.item.lower()
+                   or needle in (e.supplier or "").lower()]
+    windows = settings_service.get_group(g.db, "staleness_windows")
+    today = utcnow().date()
+    rows = [(e, pb.entry_status(e, today=today, windows=windows))
+            for e in entries]
+    if flt == "eligible":
+        rows = [r for r in rows if r[1]["eligible"]]
+    elif flt == "gaps":
+        rows = [r for r in rows if not r[1]["eligible"]]
+    elif flt == "stale":
+        rows = [r for r in rows if r[1]["stale"]]
+    return dict(rows=rows, q=q, flt=flt, error=error, form=form or {})
+
+
 @bp.get("/price-book")
 @admin_required
 def price_book():
-    return render_template("pricebook.html", rows=g.store.price_book_rows())
+    return render_template("pricebook.html", **_book_context(
+        q=(request.args.get("q") or "").strip(),
+        flt=request.args.get("filter", "")))
+
+
+@bp.post("/price-book/new")
+@admin_required
+def price_book_new():
+    try:
+        entry = pb.create_entry(
+            g.db, sku=request.form.get("sku", ""),
+            item=request.form.get("item", ""),
+            unit=request.form.get("unit", ""),
+            cost=request.form.get("cost", ""),
+            supplier=request.form.get("supplier", ""),
+            quoted_on=request.form.get("quoted_on", ""),
+            confidence=request.form.get("confidence", "seed"),
+            user=g.current_user)
+    except pb.PriceBookError as exc:
+        return render_template(
+            "pricebook.html",
+            **_book_context(error=str(exc), form=request.form)), 400
+    return redirect(url_for("pages.price_book_entry", sku=entry.sku))
+
+
+@bp.get("/price-book/<sku>")
+@admin_required
+def price_book_entry(sku: str):
+    entry = g.db.query(PriceBookEntry).filter_by(sku=sku).one_or_none()
+    if entry is None:
+        abort(404)
+    windows = settings_service.get_group(g.db, "staleness_windows")
+    status = pb.entry_status(entry, today=utcnow().date(), windows=windows)
+    history = pb.history_for(g.db, sku)
+    return render_template("pricebook_entry.html", e=entry, status=status,
+                           history=history,
+                           error=request.args.get("error"))
+
+
+@bp.post("/price-book/<sku>/update")
+@admin_required
+def price_book_update(sku: str):
+    try:
+        pb.update_entry(
+            g.db, sku,
+            item=request.form.get("item", ""),
+            unit=request.form.get("unit", ""),
+            cost=request.form.get("cost", ""),
+            supplier=request.form.get("supplier", ""),
+            quoted_on=request.form.get("quoted_on", ""),
+            confidence=request.form.get("confidence", "seed"),
+            note=request.form.get("note", ""),
+            user=g.current_user)
+    except pb.PriceBookError as exc:
+        return redirect(url_for("pages.price_book_entry", sku=sku,
+                                error=str(exc)))
+    return redirect(url_for("pages.price_book_entry", sku=sku))
+
+
+@bp.post("/price-book/<sku>/deactivate")
+@admin_required
+def price_book_deactivate(sku: str):
+    try:
+        pb.set_active(g.db, sku, False, user=g.current_user,
+                      note=request.form.get("note", ""))
+    except pb.PriceBookError:
+        abort(404)
+    return redirect(url_for("pages.price_book_entry", sku=sku))
+
+
+@bp.post("/price-book/<sku>/reactivate")
+@admin_required
+def price_book_reactivate(sku: str):
+    try:
+        pb.set_active(g.db, sku, True, user=g.current_user,
+                      note=request.form.get("note", ""))
+    except pb.PriceBookError:
+        abort(404)
+    return redirect(url_for("pages.price_book_entry", sku=sku))
+
+
+# --- settings (operational) --------------------------------------------------
+
+def _settings_context(error: str | None = None, saved: str | None = None):
+    return dict(
+        business=settings_service.get_group(g.db, "business"),
+        estimating=settings_service.get_group(g.db, "estimating_defaults"),
+        burden=settings_service.get_group(g.db, "burden_defaults"),
+        windows=settings_service.get_group(g.db, "staleness_windows"),
+        error=error, saved=saved,
+    )
 
 
 @bp.get("/settings")
 @admin_required
 def settings():
-    return render_template(
-        "settings.html", settings=DEFAULT_SETTINGS, burden=DEFAULT_BURDEN,
-    )
+    return render_template("settings.html", **_settings_context(
+        saved=request.args.get("saved")))
+
+
+def _save(group: str, saver):
+    try:
+        saver()
+    except settings_service.SettingsError as exc:
+        return render_template("settings.html",
+                               **_settings_context(error=str(exc))), 400
+    return redirect(url_for("pages.settings", saved=group))
+
+
+@bp.post("/settings/business")
+@admin_required
+def settings_business():
+    return _save("business", lambda: settings_service.save_business(
+        g.db, name=request.form.get("name", ""),
+        proposal_terms=request.form.get("proposal_terms", "")))
+
+
+@bp.post("/settings/estimating")
+@admin_required
+def settings_estimating():
+    return _save("estimating", lambda:
+                 settings_service.save_estimating_defaults(g.db, request.form))
+
+
+@bp.post("/settings/burden")
+@admin_required
+def settings_burden():
+    return _save("burden", lambda:
+                 settings_service.save_burden_defaults(g.db, request.form))
+
+
+@bp.post("/settings/staleness")
+@admin_required
+def settings_staleness():
+    return _save("staleness", lambda:
+                 settings_service.save_staleness_windows(g.db, request.form))

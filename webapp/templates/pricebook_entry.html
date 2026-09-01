@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import confidence_badge %}
+{% set active_tab = 'pricebook' %}
+{% block title %}{{ e.sku }}{% endblock %}
+{% block content %}
+
+<div class="row">
+  <h1 style="margin:0"><span class="mono">{{ e.sku }}</span></h1>
+  <span class="spacer"></span>
+  {{ confidence_badge(e.confidence) }}
+  {% if not e.active %}<span class="badge badge-unresolved"><span class="tick"></span>inactive</span>{% endif %}
+  {% if status.stale %}<span class="badge badge-stale"><span class="tick"></span>stale</span>{% endif %}
+</div>
+<p class="muted">{{ e.item }} · {{ status.reason }} ·
+  source <span class="src">{{ status.source }}</span> ·
+  staleness window {{ status.window }} days</p>
+
+{% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="eyebrow">Update this price</div>
+    <p class="muted" style="margin:0 0 10px">Prior values are kept in the
+      history below. Sealed revisions are never touched; the change applies
+      to new pricing and explicit Reprice only.</p>
+    <form method="post" action="{{ url_for('pages.price_book_update', sku=e.sku) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label class="field"><span class="name">Item</span>
+        <input type="text" name="item" required value="{{ e.item }}"></label>
+      <div class="row">
+        <label class="field" style="flex:1; margin:0"><span class="name">Cost</span>
+          <input type="text" name="cost" inputmode="decimal" value="{{ e.cost or '' }}"></label>
+        <label class="field" style="flex:0 0 90px; margin:0"><span class="name">Unit</span>
+          <input type="text" name="unit" required value="{{ e.unit }}"></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="field" style="flex:1; margin:0"><span class="name">Supplier</span>
+          <input type="text" name="supplier" value="{{ e.supplier or '' }}"></label>
+        <label class="field" style="flex:1; margin:0"><span class="name">Quoted on</span>
+          <input type="date" name="quoted_on" value="{{ e.quoted_on.isoformat() if e.quoted_on else '' }}"></label>
+        <label class="field" style="flex:1; margin:0"><span class="name">Confidence</span>
+          <select name="confidence">
+            <option value="confirmed" {{ 'selected' if e.confidence == 'confirmed' }}>confirmed</option>
+            <option value="seed" {{ 'selected' if e.confidence == 'seed' }}>seed</option>
+          </select></label>
+      </div>
+      <label class="field" style="margin-top:8px"><span class="name">Change note (optional)</span>
+        <input type="text" name="note" placeholder="new supplier quote"></label>
+      <div class="btn-row">
+        <button class="btn btn-primary" type="submit">Save price</button>
+      </div>
+    </form>
+    <div class="btn-row" style="margin-top:12px">
+      {% if e.active %}
+      <form method="post" action="{{ url_for('pages.price_book_deactivate', sku=e.sku) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-danger-quiet" type="submit">Deactivate (resolves unresolved)</button>
+      </form>
+      {% else %}
+      <form method="post" action="{{ url_for('pages.price_book_reactivate', sku=e.sku) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn" type="submit">Reactivate</button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="eyebrow">History (prior values)</div>
+    {% for h in history %}
+    <div style="padding:8px 0; border-bottom:1px solid var(--line)">
+      <div class="row">
+        <span class="badge badge-neutral">{{ h.change }}</span>
+        <span class="money">{% if h.cost %}${{ h.cost }}{% else %}no cost{% endif %}</span>
+        {{ confidence_badge(h.confidence) }}
+        <span class="spacer"></span>
+        <span class="src">{{ h.changed_at.strftime('%Y-%m-%d %H:%M') }}</span>
+      </div>
+      <div class="src">{{ h.supplier or 'no supplier' }} ·
+        quoted {{ h.quoted_on.isoformat() if h.quoted_on else 'never' }}
+        {% if h.note %} · {{ h.note }}{% endif %}</div>
+    </div>
+    {% else %}
+    <p class="muted">No changes yet; this row is as first created.</p>
+    {% endfor %}
+  </section>
+</div>
+
+<a class="btn" href="{{ url_for('pages.price_book') }}" style="margin-top:12px">← Price book</a>
+{% endblock %}

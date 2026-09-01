@@ -106,6 +106,16 @@ def create_app(config: dict | None = None) -> Flask:
     app.extensions["crosswalk"] = crosswalk
     app.extensions["email_provider"] = _email_provider(app)
 
+    # Settings groups exist from startup so reads never lazily create rows.
+    db = app.extensions["session_factory"]()
+    try:
+        from webapp.services.settings import SEED_DEFAULTS, get_group
+        for group in SEED_DEFAULTS:
+            get_group(db, group)
+        db.commit()
+    finally:
+        db.close()
+
     if app.config["SEED_DEMO"]:
         db = app.extensions["session_factory"]()
         try:

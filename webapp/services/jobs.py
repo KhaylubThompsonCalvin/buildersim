@@ -219,8 +219,9 @@ class DbStore:
     # -- pricing infrastructure ----------------------------------------------
 
     def _book_rows(self) -> dict[str, BookRow]:
+        """Active rows only: a deactivated sku resolves unresolved."""
         rows: dict[str, BookRow] = {}
-        for e in self.db.query(PriceBookEntry).all():
+        for e in self.db.query(PriceBookEntry).filter_by(active=True).all():
             rows[e.sku] = BookRow(
                 sku=e.sku, item=e.item, unit=e.unit,
                 cost=Decimal(e.cost) if e.cost else None,
@@ -391,17 +392,20 @@ class DbStore:
         )
         self.db.add(row)
         self.db.flush()
-        s = DEFAULT_SETTINGS
+        # New jobs copy the CURRENT persisted defaults; existing jobs keep
+        # their own settings and sealed revisions stay frozen regardless.
+        from webapp.services.settings import new_job_settings
+        s, burden = new_job_settings(self.db)
         row.settings = JobSettingsRow(
             overhead_method=s["overhead_method"],
             annual_overhead=s["annual_overhead"],
             annual_billable_hours=s["annual_billable_hours"],
-            overhead_pct=None,
+            overhead_pct=s.get("overhead_pct"),
             contingency_pct=s["contingency_pct"],
             target_margin_pct=s["target_margin_pct"],
             material_tax_rate=s["material_tax_rate"],
             labor_taxable=s["labor_taxable"],
-            burden_json=json.dumps(DEFAULT_BURDEN),
+            burden_json=json.dumps(burden),
             staleness_windows_json=json.dumps(s["staleness_windows"]),
         )
         self.price_and_append(

@@ -15,9 +15,11 @@ from webapp.viewmodels import ProposalBlocked, client_proposal
 
 bp = Blueprint("portal", __name__, url_prefix="/portal")
 
-BUSINESS_NAME = "Manors.ai BuilderSim"
-PROPOSAL_TERMS = (
-    "Proposal valid 30 days. Work scheduled on acceptance.")
+
+def _biz() -> dict:
+    from webapp.services.settings import get_group
+    return get_group(g.db, "business")
+
 
 
 def _require_end_user():
@@ -52,7 +54,7 @@ def job(slug: str):
     row = _own_job_or_404(slug)
     view = g.store.view(row)
     try:
-        proposal = client_proposal(view, g.store, BUSINESS_NAME, PROPOSAL_TERMS)
+        proposal = client_proposal(view, g.store, _biz()["name"], _biz()["proposal_terms"])
     except ProposalBlocked:
         proposal = None
     messages = (g.db.query(Message)

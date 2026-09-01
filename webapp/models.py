@@ -366,6 +366,11 @@ PRICE_CONFIDENCES = ("confirmed", "escalated", "seed", "unresolved")
 
 
 class PriceBookEntry(Base):
+    """The CURRENT price book row per sku. Every change snapshots the prior
+    values into price_book_history first, so lineage is never lost. Bid
+    reproducibility does not depend on this table at all: revisions carry
+    frozen snapshots."""
+
     __tablename__ = "price_book"
     __table_args__ = (
         CheckConstraint(
@@ -380,6 +385,44 @@ class PriceBookEntry(Base):
     supplier: Mapped[str | None] = mapped_column(String(128))
     quoted_on: Mapped[date | None] = mapped_column(Date)
     confidence: Mapped[str] = mapped_column(String(16), nullable=False)
+    #: Inactive rows never reach the pricing chain (they resolve unresolved).
+    active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="1")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+
+
+class PriceBookHistory(Base):
+    """Append-only lineage of price book changes: prior values, who, when."""
+
+    __tablename__ = "price_book_history"
+    __table_args__ = (
+        CheckConstraint(
+            f"confidence IN {PRICE_CONFIDENCES!r}",
+            name="price_book_history_confidence"),
+        CheckConstraint(
+            "change IN ('updated', 'deactivated', 'reactivated')",
+            name="price_book_history_change"),
+        Index("ix_price_book_history_sku", "sku"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entry_id: Mapped[int] = mapped_column(
+        ForeignKey("price_book.id", ondelete="CASCADE"), nullable=False)
+    sku: Mapped[str] = mapped_column(String(64), nullable=False)
+    item: Mapped[str] = mapped_column(String(255), nullable=False)
+    unit: Mapped[str] = mapped_column(String(16), nullable=False)
+    cost: Mapped[str | None] = mapped_column(String(32))
+    supplier: Mapped[str | None] = mapped_column(String(128))
+    quoted_on: Mapped[date | None] = mapped_column(Date)
+    confidence: Mapped[str] = mapped_column(String(16), nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    change: Mapped[str] = mapped_column(String(16), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    changed_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    changed_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
 
 
 class PriceCacheEntry(Base):

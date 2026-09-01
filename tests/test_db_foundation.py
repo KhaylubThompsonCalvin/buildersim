@@ -18,8 +18,8 @@ from webapp.services.jobs import DbStore, backup_database
 EXPECTED_TABLES = {
     "users", "auth_tokens", "messages", "email_events", "jobs",
     "job_settings", "measurements", "work_items", "bid_revisions",
-    "price_book", "price_cache", "actuals", "app_settings",
-    "alembic_version",
+    "price_book", "price_book_history", "price_cache", "actuals",
+    "app_settings", "alembic_version",
 }
 
 

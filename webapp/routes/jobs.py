@@ -12,8 +12,11 @@ from webapp.viewmodels import ProposalBlocked, client_proposal
 
 bp = Blueprint("jobs", __name__, url_prefix="/jobs")
 
-BUSINESS_NAME = "Manors.ai BuilderSim"
-PROPOSAL_TERMS = "Proposal valid 30 days. Work scheduled on acceptance."
+
+def _biz() -> dict:
+    from webapp.services.settings import get_group
+    return get_group(g.db, "business")
+
 
 
 def _job_or_404(slug: str):
@@ -96,7 +99,7 @@ def reprice(slug: str):
 def proposal(slug: str):
     view = _job_or_404(slug)
     try:
-        p = client_proposal(view, g.store, BUSINESS_NAME, PROPOSAL_TERMS)
+        p = client_proposal(view, g.store, _biz()["name"], _biz()["proposal_terms"])
     except ProposalBlocked as blocked:
         return render_template(
             "proposal_blocked.html", j=view, reasons=blocked.reasons,
