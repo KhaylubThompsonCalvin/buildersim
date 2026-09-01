@@ -1,0 +1,67 @@
+# Manors.ai v1 Owner Acceptance
+
+Status: READY FOR OWNER. Every software-only v1 phase is built and
+machine-accepted (305+ automated tests, a 30-check full Playwright
+acceptance plus an 8-check restart pass, five viewports). What remains is
+YOU: the human acceptance below, plus the two categories nothing can
+substitute for (your devices, your credentials).
+
+Work through this in order when you return. Steps 1 to 7 are setup and
+safety; 8 onward is the product walkthrough. Check items off as you go.
+
+1. **Start the app**: `.venv\Scripts\python -m flask --app webapp run`
+   then open http://127.0.0.1:5000. (Production serving uses
+   `flask serve`; see docs/owner/production-deployment.md.)
+2. **Create or reset your admin**:
+   `.venv\Scripts\python -m flask --app webapp admin-create` (or
+   `admin-reset-password`). Real terminal window; hidden prompts.
+3. **Open the database**: run through
+   docs/owner/database-training.md Labs 1 to 6 (locate, db-status,
+   /admin/database, sqlite3, SELECTs, follow a job across tables).
+4. **Watch the Owner Tour**:
+   `.venv\Scripts\python scripts\owner_tour.py --pause`
+   All 15 sections, at your pace, against isolated demo data.
+5. **Run the automated tests yourself**:
+   `.venv\Scripts\python -m pytest` (expect 305+ passed) and
+   `.venv\Scripts\python -m cli.validate_packs` (13 assemblies). The
+   test-to-demo map (docs/owner/owner-tour-test-map.md) tells you what
+   each protection is called and where it lives.
+6. **Inspect a test report**: run
+   `.venv\Scripts\python -m pytest -v tests/test_estimating_persistence.py`
+   and read the test names as sentences; they are the product's promises.
+7. **Create a backup and verify it**:
+   `.venv\Scripts\python -m flask --app webapp db-backup`, then confirm
+   the file in `instance\Backups\`.
+8. **Create a test customer**: Admin, Users, invite an address you
+   control; open the link from the dev outbox; set a password.
+9. **Create a job** and assign it to that customer.
+10. **Measure**: manual entry, the simulated scan, and a JSON import;
+    watch everything land unverified; confirm and correct.
+11. **Estimate**: read the roll-up, the gaps, and the quality score.
+12. **Reprice**: change a price, Reprice, read the delta, and reopen the
+    first revision to see it unchanged.
+13. **Inspect lineage**: every number's source, date, confidence, rule.
+14. **Send the proposal message**: from the user page, send "Proposal
+    available"; view the proposal as the customer; confirm no internal
+    economics appear anywhere.
+15. **Record an actual** (labor hours for the SOC you estimated) and
+    read the estimate-vs-actual panel and its named gaps.
+16. **Inspect analytics**: find one UNAVAILABLE metric and say why zero
+    would be wrong.
+17. **Schedule crew**: add a crew member, plan a block, double-book to
+    see the named conflict, start and complete it, and note that hours
+    still only exist when you record them.
+18. **Verify end-user permissions yourself**: as the customer, try
+    /admin, another job's URL, and the price book; watch the denials.
+19. **What remains OWNER DEVICE REQUIRED**: real capture (RoomPlan on a
+    LiDAR iPhone, ARCore, Bluetooth laser, RGB depth). The device API,
+    credentials, and contract are live and tested; a native client needs
+    your hardware and toolchains
+    (docs/superpowers/specs/2026-09-01-measurement-hardware-research.md).
+20. **What remains OWNER CREDENTIAL REQUIRED**: going live (host, domain,
+    HTTPS) and real email (SMTP account); both fully prepared in
+    docs/owner/production-deployment.md. Also OWNER DECISION REQUIRED:
+    whether to trial 1build for live material pricing
+    (docs/superpowers/specs/2026-09-01-material-price-intelligence.md).
+
+When all boxes are checked, v1 human acceptance is yours to declare.
