@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% set active_tab = 'admin' %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<h1>Admin</h1>
+<p class="muted">{{ counts.users }} users · {{ counts.jobs }} jobs ·
+  {{ counts.messages }} messages · {{ counts.emails }} emails</p>
+<div class="grid-2">
+  <a class="joblink" href="{{ url_for('admin.users') }}"><div class="card">
+    <h2>Users &amp; invitations</h2>
+    <p class="muted">Invite end users, resend or revoke invitations,
+      disable and reactivate accounts, assign jobs, send messages.</p>
+  </div></a>
+  <a class="joblink" href="{{ url_for('jobs.job_list') }}"><div class="card">
+    <h2>Jobs</h2>
+    <p class="muted">The estimating workspace: measurements, estimates,
+      lineage, revisions, proposals.</p>
+  </div></a>
+  <a class="joblink" href="{{ url_for('admin.communications') }}"><div class="card">
+    <h2>Communications</h2>
+    <p class="muted">Every admin-originated message and its honest email
+      delivery status.</p>
+  </div></a>
+  <a class="joblink" href="{{ url_for('admin.database') }}"><div class="card">
+    <h2>Database</h2>
+    <p class="muted">Health, migration revision, tables, row counts,
+      read-only browsing, backups.</p>
+  </div></a>
+  <a class="joblink" href="{{ url_for('pages.price_book') }}"><div class="card">
+    <h2>Price book</h2>
+    <p class="muted">Material prices with supplier, date, and confidence.</p>
+  </div></a>
+  {% if not config.PRODUCTION %}
+  <a class="joblink" href="{{ url_for('admin.outbox') }}"><div class="card">
+    <h2>Dev email outbox <span class="badge badge-sim">DEVELOPMENT ONLY</span></h2>
+    <p class="muted">Inspect generated invitations, verification links, and
+      messages without a real email provider.</p>
+  </div></a>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Link not valid{% endblock %}
+{% block content %}
+<div style="max-width: 420px; margin: 8vh auto 0" class="card">
+  <h1>This link is not valid</h1>
+  <p>It may have expired, already been used, or been replaced by a newer
+    one. Ask your administrator to send a fresh link, or request a new
+    password reset.</p>
+  <div class="btn-row">
+    <a class="btn" href="{{ url_for('auth.forgot') }}">Request a reset</a>
+    <a class="btn" href="{{ url_for('auth.login') }}">Log in</a>
+  </div>
+</div>
+{% endblock %}

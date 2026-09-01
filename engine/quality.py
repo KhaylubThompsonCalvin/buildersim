@@ -10,6 +10,7 @@ from datetime import date
 from decimal import Decimal
 
 from engine.models.job import Job
+from engine.models.price import staleness_window_for
 from engine.models.rollup import Gap, GapReport
 
 STALE_PENALTY = Decimal("0.5")
@@ -22,7 +23,7 @@ def assess(job: Job, today: date) -> GapReport:
     total = 0
     stale = 0
     degraded = False
-    window = job.settings.staleness_days
+    windows = job.settings.staleness_windows
 
     for item in job.work_items:
         if not item.valid:
@@ -39,13 +40,14 @@ def assess(job: Job, today: date) -> GapReport:
                 degraded = True
             if ref.included:
                 resolved += 1
+                window = staleness_window_for(ref.source, windows)
                 if ref.is_stale(today, window):
                     stale += 1
                     gaps.append(Gap(
                         kind="stale", where=f"{item.name}",
                         detail=(
                             f"{ref.source} priced {ref.as_of.isoformat()}, "
-                            f"older than {window} days"
+                            f"older than {window} days for this source"
                         ),
                     ))
             elif ref.confidence == "seed":

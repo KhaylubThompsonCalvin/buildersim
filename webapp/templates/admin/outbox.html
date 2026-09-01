@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% set active_tab = 'admin' %}
+{% block title %}Dev outbox{% endblock %}
+{% block content %}
+<div class="row">
+  <h1 style="margin:0">Development email outbox</h1>
+  <span class="badge badge-sim">DEVELOPMENT ONLY</span>
+</div>
+<p class="muted">No external email leaves this machine in development. Every
+  generated message lands here so invitation, verification, and reset flows
+  are testable without a provider. This page does not exist in production.</p>
+
+{% for e in events %}
+<section class="card">
+  <div class="row">
+    <strong>{{ e.subject }}</strong>
+    <span class="spacer"></span>
+    <span class="badge badge-neutral">{{ e.template }}</span>
+    <span class="badge badge-{{ 'confirmed' if e.status == 'sent' else 'unresolved' if e.status == 'failed' else 'medium' }}"><span class="tick"></span>{{ e.status }}</span>
+  </div>
+  <div class="src">to {{ e.to_email }} · {{ e.created_at.strftime('%Y-%m-%d %H:%M:%S') }} · provider {{ e.provider }}</div>
+  {% if e.provider_error %}<div class="form-error" style="margin-top:8px">{{ e.provider_error }}</div>{% endif %}
+  <pre style="white-space:pre-wrap; font:.82rem var(--mono); background:var(--seed-soft); border-radius:8px; padding:10px 12px; overflow-x:auto">{{ e.body }}</pre>
+</section>
+{% else %}
+<div class="empty"><p><strong>No emails yet.</strong></p>
+  <p>Invite a user and the invitation lands here.</p></div>
+{% endfor %}
+{% endblock %}

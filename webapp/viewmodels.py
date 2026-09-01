@@ -156,7 +156,7 @@ def client_proposal(demo_job, store, business_name: str, terms: str) -> ClientPr
 
     Refuses (ProposalBlocked) when the job is cost-only or has no price - a cost-only figure handed to a client is an invented price.
     """
-    from webapp.demo import scope_quantity
+    from webapp.services.jobs import scope_quantity
 
     r = demo_job.rollup
     if r.cost_only or r.price is None or r.total is None or r.tax is None:

@@ -9,7 +9,7 @@ from engine.models.price import PriceContext
 from engine.providers.bls_labor import BlsLaborProvider, http_fetch, resolve_metro
 
 FIXTURES = pathlib.Path(__file__).parent / "fixtures"
-CTX = PriceContext(site_zip="97201", metro="0038900", as_of=date(2026, 8, 9), staleness_days=90)
+CTX = PriceContext(site_zip="97201", metro="0038900", as_of=date(2026, 8, 9), staleness_windows={"default": 90})
 
 
 def _fetch(series_id: str) -> dict:
@@ -31,7 +31,7 @@ def test_wage_resolves_with_full_provenance():
 
 
 def test_returns_none_when_metro_unknown_so_chain_continues():
-    ctx = PriceContext(site_zip="00000", metro=None, as_of=date(2026, 8, 9), staleness_days=90)
+    ctx = PriceContext(site_zip="00000", metro=None, as_of=date(2026, 8, 9), staleness_windows={"default": 90})
     provider = BlsLaborProvider(fetch=_fetch, crosswalk={})
     assert provider.labor("47-2031", ctx) is None
 

@@ -1,0 +1,439 @@
+"""The complete application schema.
+
+Design rules:
+
+- Money and other exact decimals are stored as TEXT (stringified Decimal),
+  never REAL; the engine's Decimal discipline survives the database.
+- Enumerations are CHECK-constrained at the database boundary, not only in
+  Python.
+- Rows that may be exposed externally carry random public identifiers
+  (uuid4 hex) alongside their internal integer keys.
+- Secrets never land in a column: passwords are Argon2id hashes; one-time
+  tokens are stored only as SHA-256 digests.
+- bid_revisions and actuals are append-only by service-layer contract; no
+  update or delete path exists for them in the application.
+
+The authoritative human documentation is docs/database/schema.md.
+"""
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from webapp.db import Base, utcnow
+
+
+def new_public_id() -> str:
+    return uuid.uuid4().hex
+
+
+# --- identity / auth ---------------------------------------------------------
+
+ROLES = ("admin", "end_user")
+USER_STATUSES = ("invited", "active", "disabled")
+TOKEN_PURPOSES = ("invite", "verify", "reset")
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint(f"role IN {ROLES!r}", name="users_role"),
+        CheckConstraint(f"status IN {USER_STATUSES!r}", name="users_status"),
+        CheckConstraint("email = lower(email)", name="users_email_lower"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    #: Argon2id hash only; NULL until the account is activated.
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(16), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="invited")
+    #: Bumped to invalidate every outstanding session for this user.
+    session_epoch: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0)
+    failed_logins: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime)
+    invited_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime)
+    disabled_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    tokens: Mapped[list[AuthToken]] = relationship(
+        back_populates="user", cascade="all, delete-orphan",
+        foreign_keys="AuthToken.user_id")
+
+
+class AuthToken(Base):
+    """One-time token metadata. The bearer token itself is NEVER stored;
+    only its SHA-256 digest is, so a database read cannot mint a link."""
+
+    __tablename__ = "auth_tokens"
+    __table_args__ = (
+        CheckConstraint(f"purpose IN {TOKEN_PURPOSES!r}", name="auth_tokens_purpose"),
+        Index("ix_auth_tokens_user_purpose", "user_id", "purpose"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    purpose: Mapped[str] = mapped_column(String(16), nullable=False)
+    token_hash: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False)
+    issued_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    user: Mapped[User] = relationship(
+        back_populates="tokens", foreign_keys=[user_id])
+
+
+# --- communication -----------------------------------------------------------
+
+MESSAGE_KINDS = (
+    "invitation", "password_reset", "proposal_available", "job_update", "custom",
+)
+EMAIL_STATUSES = ("queued", "sent", "failed")
+
+
+class Message(Base):
+    """An admin-originated application message to an end user (audit record)."""
+
+    __tablename__ = "messages"
+    __table_args__ = (
+        CheckConstraint(f"kind IN {MESSAGE_KINDS!r}", name="messages_kind"),
+        Index("ix_messages_user", "user_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    job_id: Mapped[int | None] = mapped_column(
+        ForeignKey("jobs.id", ondelete="SET NULL"))
+    kind: Mapped[str] = mapped_column(String(24), nullable=False)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
+class EmailEvent(Base):
+    """One outbound email attempt, with the provider's HONEST outcome.
+    Never claims delivery the provider did not report."""
+
+    __tablename__ = "email_events"
+    __table_args__ = (
+        CheckConstraint(f"status IN {EMAIL_STATUSES!r}", name="email_events_status"),
+        Index("ix_email_events_created", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    message_id: Mapped[int | None] = mapped_column(
+        ForeignKey("messages.id", ondelete="SET NULL"))
+    to_email: Mapped[str] = mapped_column(String(255), nullable=False)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    template: Mapped[str] = mapped_column(String(64), nullable=False)
+    #: Rendered text body. In development the outbox surfaces it; tokens it
+    #: contains are already single-use digest-backed links.
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    provider_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+# --- jobs --------------------------------------------------------------------
+
+JOB_STATUSES = ("draft", "bid", "won", "lost", "complete")
+
+
+class Job(Base):
+    __tablename__ = "jobs"
+    __table_args__ = (
+        CheckConstraint(f"status IN {JOB_STATUSES!r}", name="jobs_status"),
+        Index("ix_jobs_owner", "owner_user_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(48), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    client_name: Mapped[str | None] = mapped_column(String(255))
+    site_zip: Mapped[str] = mapped_column(String(10), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="draft")
+    owner_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+
+    settings: Mapped[JobSettingsRow | None] = relationship(
+        back_populates="job", cascade="all, delete-orphan", uselist=False)
+    measurements: Mapped[list[Measurement]] = relationship(
+        back_populates="job", cascade="all, delete-orphan",
+        order_by="Measurement.id")
+    work_items: Mapped[list[WorkItemRow]] = relationship(
+        back_populates="job", cascade="all, delete-orphan",
+        order_by="WorkItemRow.position")
+    revisions: Mapped[list[BidRevision]] = relationship(
+        back_populates="job", cascade="all, delete-orphan",
+        order_by="BidRevision.revision_number")
+
+
+class JobSettingsRow(Base):
+    """Working estimating settings for a job. Sealed revisions snapshot the
+    settings they priced with; this row is only the current working state."""
+
+    __tablename__ = "job_settings"
+    __table_args__ = (
+        CheckConstraint(
+            "overhead_method IN ('per_labor_hour', 'pct_of_direct')",
+            name="job_settings_method"),
+        CheckConstraint(
+            "CAST(target_margin_pct AS REAL) >= 0.0 "
+            "AND CAST(target_margin_pct AS REAL) < 0.95",
+            name="job_settings_margin_bound"),
+        CheckConstraint(
+            "CAST(contingency_pct AS REAL) >= 0.0",
+            name="job_settings_contingency_nonneg"),
+    )
+
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), primary_key=True)
+    overhead_method: Mapped[str] = mapped_column(String(16), nullable=False)
+    annual_overhead: Mapped[str | None] = mapped_column(String(32))
+    annual_billable_hours: Mapped[str | None] = mapped_column(String(32))
+    overhead_pct: Mapped[str | None] = mapped_column(String(32))
+    contingency_pct: Mapped[str] = mapped_column(String(32), nullable=False)
+    target_margin_pct: Mapped[str] = mapped_column(String(32), nullable=False)
+    material_tax_rate: Mapped[str] = mapped_column(String(32), nullable=False)
+    labor_taxable: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    burden_json: Mapped[str] = mapped_column(Text, nullable=False)
+    staleness_windows_json: Mapped[str] = mapped_column(Text, nullable=False)
+
+    job: Mapped[Job] = relationship(back_populates="settings")
+
+
+# --- measurements ------------------------------------------------------------
+
+MEASUREMENT_METHODS = (
+    "manual", "laser", "lidar_roomplan", "arcore_depth",
+    "rgb_metric_depth", "imported_plan",
+)
+MEASUREMENT_CONFIDENCES = ("high", "medium", "low")
+VERIFICATION_STATUSES = ("unverified", "confirmed", "corrected")
+
+
+class Measurement(Base):
+    """A measured dimension with full provenance (the MeasurementRef
+    contract, persisted). Only confirmed/corrected rows may feed the engine;
+    that gate lives in the service layer and is regression-tested."""
+
+    __tablename__ = "measurements"
+    __table_args__ = (
+        UniqueConstraint("job_id", "key", name="uq_measurements_job_key"),
+        CheckConstraint(
+            f"method IN {MEASUREMENT_METHODS!r}", name="measurements_method"),
+        CheckConstraint(
+            f"confidence IN {MEASUREMENT_CONFIDENCES!r}",
+            name="measurements_confidence"),
+        CheckConstraint(
+            f"verification_status IN {VERIFICATION_STATUSES!r}",
+            name="measurements_verification"),
+        CheckConstraint("CAST(value AS REAL) > 0.0", name="measurements_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    key: Mapped[str] = mapped_column(String(64), nullable=False)
+    label: Mapped[str] = mapped_column(String(255), nullable=False)
+    value: Mapped[str] = mapped_column(String(32), nullable=False)
+    unit: Mapped[str] = mapped_column(String(16), nullable=False)
+    source: Mapped[str] = mapped_column(String(255), nullable=False)
+    method: Mapped[str] = mapped_column(String(24), nullable=False)
+    captured_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    confidence: Mapped[str] = mapped_column(String(8), nullable=False)
+    verification_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="unverified")
+    device_meta: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+
+    job: Mapped[Job] = relationship(back_populates="measurements")
+
+
+# --- work items (working scope) ---------------------------------------------
+
+class WorkItemRow(Base):
+    __tablename__ = "work_items"
+    __table_args__ = (
+        Index("ix_work_items_job", "job_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    #: Stable engine identity (uuid4 hex); survives repricing.
+    item_uuid: Mapped[str] = mapped_column(
+        String(36), unique=True, nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    assembly_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    inputs_json: Mapped[str] = mapped_column(Text, nullable=False)
+    waste_pct_override: Mapped[str | None] = mapped_column(String(32))
+
+    job: Mapped[Job] = relationship(back_populates="work_items")
+
+
+# --- estimating history ------------------------------------------------------
+
+REVISION_REASONS = ("sealed", "repriced", "edited")
+ENGINE_SCHEMA_VERSION = 1
+
+
+class BidRevision(Base):
+    """An immutable priced pass. snapshot_json embeds the full priced engine
+    Job (every frozen PriceRef), the sealed Rollup, and the bid-time
+    GapReport, so reopening never consults today's prices or packs.
+    Append-only: the service layer exposes no update or delete."""
+
+    __tablename__ = "bid_revisions"
+    __table_args__ = (
+        UniqueConstraint("job_id", "revision_number", name="uq_revisions_job_number"),
+        CheckConstraint("revision_number >= 1", name="revisions_number_positive"),
+        CheckConstraint(f"reason IN {REVISION_REASONS!r}", name="revisions_reason"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    revision_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    parent_revision_id: Mapped[int | None] = mapped_column(
+        ForeignKey("bid_revisions.id", ondelete="SET NULL"))
+    reason: Mapped[str] = mapped_column(String(16), nullable=False)
+    label: Mapped[str] = mapped_column(String(64), nullable=False)
+    book_label: Mapped[str] = mapped_column(String(64), nullable=False)
+    priced_on: Mapped[date] = mapped_column(Date, nullable=False)
+    engine_schema_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=ENGINE_SCHEMA_VERSION)
+    snapshot_json: Mapped[str] = mapped_column(Text, nullable=False)
+    # Denormalized read-only conveniences, provably derived from the snapshot.
+    direct_cost: Mapped[str | None] = mapped_column(String(32))
+    price: Mapped[str | None] = mapped_column(String(32))
+    total: Mapped[str | None] = mapped_column(String(32))
+    cost_only: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    quality_score: Mapped[str] = mapped_column(String(16), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+    job: Mapped[Job] = relationship(back_populates="revisions")
+
+
+# --- pricing -----------------------------------------------------------------
+
+PRICE_CONFIDENCES = ("confirmed", "escalated", "seed", "unresolved")
+
+
+class PriceBookEntry(Base):
+    __tablename__ = "price_book"
+    __table_args__ = (
+        CheckConstraint(
+            f"confidence IN {PRICE_CONFIDENCES!r}", name="price_book_confidence"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sku: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    item: Mapped[str] = mapped_column(String(255), nullable=False)
+    unit: Mapped[str] = mapped_column(String(16), nullable=False)
+    cost: Mapped[str | None] = mapped_column(String(32))
+    supplier: Mapped[str | None] = mapped_column(String(128))
+    quoted_on: Mapped[date | None] = mapped_column(Date)
+    confidence: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class PriceCacheEntry(Base):
+    __tablename__ = "price_cache"
+    __table_args__ = (
+        UniqueConstraint("provider", "kind", "key", "metro",
+                         name="uq_price_cache_lookup"),
+        CheckConstraint("kind IN ('material', 'labor')", name="price_cache_kind"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    key: Mapped[str] = mapped_column(String(64), nullable=False)
+    metro: Mapped[str | None] = mapped_column(String(16))
+    payload_json: Mapped[str] = mapped_column(Text, nullable=False)
+    as_of: Mapped[date | None] = mapped_column(Date)
+    fetched_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
+# --- actuals (future estimate-vs-actual; append-only) ------------------------
+
+class Actual(Base):
+    __tablename__ = "actuals"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('labor_hours', 'material_qty')", name="actuals_kind"),
+        CheckConstraint("CAST(value AS REAL) > 0.0", name="actuals_positive"),
+        Index("ix_actuals_job", "job_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    revision_id: Mapped[int | None] = mapped_column(
+        ForeignKey("bid_revisions.id", ondelete="SET NULL"))
+    work_item_uuid: Mapped[str | None] = mapped_column(String(36))
+    soc_code: Mapped[str | None] = mapped_column(String(16))
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    value: Mapped[str] = mapped_column(String(32), nullable=False)
+    unit: Mapped[str] = mapped_column(String(16), nullable=False)
+    recorded_on: Mapped[date] = mapped_column(Date, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
+# --- application settings ----------------------------------------------------
+
+class AppSetting(Base):
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value_json: Mapped[str] = mapped_column(Text, nullable=False)

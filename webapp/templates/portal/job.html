@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% set active_tab = 'portal' %}
+{% block title %}{{ row.name }}{% endblock %}
+{% block content %}
+<div class="row">
+  <h1 style="margin:0">{{ row.name }}</h1>
+  <span class="spacer"></span>
+  <span class="badge badge-status-{{ row.status }}">{{ row.status }}</span>
+</div>
+<p class="muted">ZIP {{ row.site_zip }}</p>
+
+{% if p %}
+<div class="proposal-sheet" style="margin-top:14px">
+  <header>
+    <h2 style="margin:0">{{ p.business_name }}</h2>
+    <p class="muted" style="margin:2px 0 0">Proposal {{ p.proposal_number }} · {{ p.proposal_date }}</p>
+  </header>
+  <p><strong>Prepared for:</strong> {{ p.client }} · {{ p.site }}</p>
+  <h3>Scope of work</h3>
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>Item</th><th>Work</th><th>Dimensions</th></tr></thead>
+    <tbody>
+      {% for line in p.scope %}
+      <tr><td><strong>{{ line.name }}</strong></td><td>{{ line.description }}</td><td>{{ line.quantity }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if p.exclusions %}
+  <h3 style="margin-top:14px">Priced separately</h3>
+  <ul>{% for e in p.exclusions %}<li>{{ e }}</li>{% endfor %}</ul>
+  {% endif %}
+  <div class="rollup" style="max-width:320px; margin:18px 0 0 auto">
+    <div class="line total"><span class="label">Price</span><span class="money big">{{ p.price }}</span></div>
+    <div class="line"><span class="label">Tax</span><span class="money">{{ p.tax }}</span></div>
+    <div class="line"><span class="label">Total</span><span class="money">{{ p.total }}</span></div>
+  </div>
+  <p class="muted" style="margin-top:18px">{{ p.terms }}</p>
+</div>
+{% else %}
+<div class="card">
+  <p class="muted" style="margin:0">Your proposal is still being prepared.
+    You will get a message when it is ready.</p>
+</div>
+{% endif %}
+
+{% if messages %}
+<h2 style="margin-top:20px">Messages about this job</h2>
+<div class="card">
+  {% for m in messages %}
+  <div style="padding:8px 0; border-bottom:1px solid var(--line)">
+    <strong>{{ m.subject }}</strong>
+    <p style="margin:4px 0 0; white-space:pre-wrap">{{ m.body }}</p>
+    <div class="src">{{ m.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<a class="btn" href="{{ url_for('portal.home') }}" style="margin-top:12px">← My jobs</a>
+{% endblock %}

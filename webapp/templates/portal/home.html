@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% set active_tab = 'portal' %}
+{% block title %}My jobs{% endblock %}
+{% block content %}
+<h1>My jobs</h1>
+{% for job in jobs %}
+<a class="joblink" href="{{ url_for('portal.job', slug=job.public_id) }}">
+  <div class="card">
+    <div class="row">
+      <h2 style="margin:0">{{ job.name }}</h2>
+      <span class="spacer"></span>
+      <span class="badge badge-status-{{ job.status }}">{{ job.status }}</span>
+    </div>
+    <p class="muted" style="margin:6px 0 0">ZIP {{ job.site_zip }}</p>
+  </div>
+</a>
+{% else %}
+<div class="empty">
+  <p><strong>No jobs yet.</strong></p>
+  <p>Your contractor will assign your job here; you will also get an email.</p>
+</div>
+{% endfor %}
+
+{% if messages %}
+<h2 style="margin-top:20px">Recent messages</h2>
+<div class="card">
+  {% for m in messages %}
+  <div style="padding:8px 0; border-bottom:1px solid var(--line)">
+    <strong>{{ m.subject }}</strong>
+    <div class="src">{{ m.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+  </div>
+  {% endfor %}
+  <a href="{{ url_for('portal.messages') }}">All messages</a>
+</div>
+{% endif %}
+{% endblock %}

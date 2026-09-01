@@ -21,6 +21,7 @@
     <div class="btn-row">
       {% set usable = j.measurements | selectattr('usable') | list %}
       <form method="post" action="{{ url_for('measure.apply', slug=j.slug) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <button class="btn btn-primary" type="submit"
                 {% if not usable %}disabled{% endif %}>
           Add confirmed to estimate →</button>

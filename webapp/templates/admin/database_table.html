@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% set active_tab = 'admin' %}
+{% block title %}{{ table }}{% endblock %}
+{% block content %}
+<h1><span class="mono">{{ table }}</span></h1>
+<p class="muted">{{ doc }} Read-only; secret-bearing columns are never shown.</p>
+
+<div class="card flat">
+  <div class="eyebrow">Schema</div>
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>Column</th><th>Type</th><th>Nullable</th></tr></thead>
+    <tbody>
+    {% for c in columns %}
+      <tr><td class="mono">{{ c.name }}</td><td class="src">{{ c.type }}</td>
+          <td>{{ 'NULL' if c.nullable else 'NOT NULL' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if fks %}<p class="src">FK: {% for fk in fks %}{{ fk.constrained_columns }} → {{ fk.referred_table }}{{ fk.referred_columns }}{{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}
+  {% if uniques %}<p class="src">UNIQUE: {% for u in uniques %}{{ u.column_names }}{{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}
+  {% if indexes %}<p class="src">INDEX: {% for i in indexes %}{{ i.name }}{{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}
+</div>
+
+<div class="card">
+  <div class="eyebrow">Rows {{ offset + 1 }}..{{ offset + rows|length }} of {{ total }}</div>
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr>{% for c in col_names %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>{% for cell in row %}<td class="src">{{ cell if cell is not none else '' }}</td>{% endfor %}</tr>
+      {% else %}
+      <tr><td colspan="{{ col_names|length }}" class="muted">Empty.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="btn-row" style="margin-top:10px">
+    {% if offset > 0 %}<a class="btn" href="{{ url_for('admin.database_table', table=table, offset=offset - 50) }}">← Previous</a>{% endif %}
+    {% if offset + 50 < total %}<a class="btn" href="{{ url_for('admin.database_table', table=table, offset=offset + 50) }}">Next →</a>{% endif %}
+    <a class="btn btn-quiet" href="{{ url_for('admin.database') }}">← All tables</a>
+  </div>
+</div>
+{% endblock %}

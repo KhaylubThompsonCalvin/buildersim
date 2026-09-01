@@ -31,7 +31,7 @@
           <p style="margin: 6px 0 0; text-align: right; font-weight: 650;
                     color: {{ 'var(--gap)' if delta > 0 else 'var(--ok)' }}">
             {{ '+' if delta > 0 }}{{ '${:,.2f}'.format(delta) }} vs {{ prev.label | lower }}
-            ({{ '{:+.1%}'.format(delta / prev.rollup.price) }})
+            {%- if prev.rollup.price %} ({{ '{:+.1%}'.format(delta / prev.rollup.price) }}){% endif %}
           </p>
         {% endif %}
       {% endif %}
@@ -47,9 +47,10 @@
       <p class="muted" style="margin:2px 0 0">Creates a new revision and shows the price delta. The current revision is kept unchanged.</p>
     </div>
     <span class="spacer"></span>
-    <button class="btn disabled" disabled
-            title="Available when persistence lands">Reprice
-      <span class="badge badge-neutral">not built yet</span></button>
+    <form method="post" action="{{ url_for('jobs.reprice', slug=j.slug) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" type="submit">Reprice</button>
+    </form>
   </div>
 </div>
 

@@ -13,7 +13,7 @@ from engine.takeoff import takeoff
 
 ASSEMBLIES = pathlib.Path(__file__).parent.parent / "data" / "assemblies"
 GOLDEN_BOOK = pathlib.Path(__file__).parent / "fixtures" / "golden_price_book.csv"
-CTX = PriceContext(site_zip="97201", metro="0038900", as_of=date(2026, 8, 9), staleness_days=3650)
+CTX = PriceContext(site_zip="97201", metro="0038900", as_of=date(2026, 8, 9), staleness_windows={"default": 3650})
 
 
 @pytest.fixture(scope="module")

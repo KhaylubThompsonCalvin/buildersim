@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 Confidence = Literal["confirmed", "escalated", "seed", "unresolved"]
 
@@ -98,10 +98,41 @@ class BurdenStack(BaseModel):
         )
 
 
+#: Default per-source staleness windows, longest-prefix matched against
+#: PriceRef.source. OEWS publishes annually with about a ten-month lag, so a
+#: current vintage can legitimately be ~23 months old; 730 days is the
+#: smallest round window that never flags a current vintage. "default"
+#: covers book prices and manual entries.
+DEFAULT_STALENESS_WINDOWS: dict[str, int] = {
+    "default": 90,
+    "bls:oews": 730,
+    "bls:ppi": 90,
+}
+
+
+def staleness_window_for(source: str, windows: dict[str, int]) -> int:
+    """Resolve the staleness window for a source string.
+
+    Longest matching non-default prefix wins; otherwise the "default" entry
+    (falling back to 90 when the mapping omits it).
+    """
+    best_len = -1
+    best_days = None
+    for prefix, days in windows.items():
+        if prefix != "default" and source.startswith(prefix) and len(prefix) > best_len:
+            best_len = len(prefix)
+            best_days = days
+    if best_days is not None:
+        return best_days
+    return windows.get("default", 90)
+
+
 class PriceContext(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     site_zip: str
     metro: str | None
     as_of: date
-    staleness_days: int = 90
+    staleness_windows: dict[str, int] = Field(
+        default_factory=lambda: dict(DEFAULT_STALENESS_WINDOWS)
+    )

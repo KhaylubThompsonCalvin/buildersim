@@ -8,7 +8,7 @@ from engine.providers.bls_ppi import BlsPpiEscalator
 from engine.providers.local_book import LocalBookProvider
 
 FIXTURES = pathlib.Path(__file__).parent / "fixtures"
-CTX = PriceContext(site_zip="97201", metro="0038900", as_of=date(2026, 8, 9), staleness_days=90)
+CTX = PriceContext(site_zip="97201", metro="0038900", as_of=date(2026, 8, 9), staleness_windows={"default": 90})
 
 
 def _fetch(series_id: str) -> dict:

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% set active_tab = 'admin' %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<h1>Users</h1>
+
+<form method="post" action="{{ url_for('admin.invite') }}" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+  <div class="eyebrow">Invite a user</div>
+  <div class="row">
+    <label class="field" style="flex:2; margin:0">
+      <span class="name">Email</span>
+      <input type="email" name="email" required placeholder="customer@example.com">
+    </label>
+    <label class="field" style="flex:1; margin:0">
+      <span class="name">Role</span>
+      <select name="role">
+        <option value="end_user">End user</option>
+        <option value="admin">Admin</option>
+      </select>
+    </label>
+    <button class="btn btn-primary" type="submit" style="align-self:flex-end">Invite</button>
+  </div>
+  <p class="muted" style="margin:8px 0 0">A single-use invitation link is
+    emailed; the user verifies their address by setting a password.</p>
+</form>
+
+<div class="card">
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Verified</th><th></th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td><a href="{{ url_for('admin.user_detail', public_id=u.public_id) }}">{{ u.email }}</a></td>
+        <td><span class="badge badge-neutral">{{ u.role }}</span></td>
+        <td><span class="badge badge-{{ 'confirmed' if u.status == 'active' else 'unresolved' if u.status == 'disabled' else 'medium' }}"><span class="tick"></span>{{ u.status }}</span></td>
+        <td class="src">{{ u.verified_at.strftime('%Y-%m-%d') if u.verified_at else 'not yet' }}</td>
+        <td><a href="{{ url_for('admin.user_detail', public_id=u.public_id) }}">Manage</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

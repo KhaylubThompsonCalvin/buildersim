@@ -6,7 +6,7 @@ from engine.models.price import BurdenStack, PriceContext, PriceRef
 from engine.providers.base import ProviderChain
 from engine.takeoff import LaborQty
 
-CTX = PriceContext(site_zip="97201", metro="CBSA-38900", as_of=date(2026, 8, 9), staleness_days=90)
+CTX = PriceContext(site_zip="97201", metro="CBSA-38900", as_of=date(2026, 8, 9), staleness_windows={"default": 90})
 
 FRAMING_BURDEN = BurdenStack.flat(
     fica="0.0765", futa_suta="0.019", workers_comp="0.12",

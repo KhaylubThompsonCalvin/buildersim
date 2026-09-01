@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% set active_tab = 'messages' %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+<h1>Messages</h1>
+{% for m in messages %}
+<div class="card">
+  <div class="row">
+    <strong>{{ m.subject }}</strong>
+    <span class="spacer"></span>
+    <span class="src">{{ m.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+  </div>
+  <p style="margin:8px 0 0; white-space:pre-wrap">{{ m.body }}</p>
+</div>
+{% else %}
+<div class="empty"><p><strong>No messages yet.</strong></p></div>
+{% endfor %}
+{% endblock %}

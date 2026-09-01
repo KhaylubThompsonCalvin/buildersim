@@ -33,7 +33,7 @@ def _settings(**kw) -> JobSettings:
         target_margin_pct=Decimal("0.25"),
         material_tax_rate=Decimal("0"),
         labor_taxable=False,
-        staleness_days=90,
+        staleness_windows={"default": 90},
     )
     return JobSettings(**{**base, **kw})
 

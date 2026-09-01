@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from engine.models.price import BurdenStack, PriceRef
+from engine.models.price import DEFAULT_STALENESS_WINDOWS, BurdenStack, PriceRef
 
 MARGIN_CEILING = Decimal("0.95")
 
@@ -49,7 +49,12 @@ class JobSettings(BaseModel):
     target_margin_pct: Decimal = Field(ge=0)
     material_tax_rate: Decimal = Field(ge=0)
     labor_taxable: bool
-    staleness_days: int = 90
+    # Per-source staleness windows, longest-prefix matched against
+    # PriceRef.source (2026-08-30 spec revision; a global window flags every
+    # current annual BLS wage as stale forever).
+    staleness_windows: dict[str, int] = Field(
+        default_factory=lambda: dict(DEFAULT_STALENESS_WINDOWS)
+    )
 
     @field_validator("target_margin_pct")
     @classmethod

@@ -52,7 +52,8 @@ def main() -> int:
     burden = BurdenStack.flat(**spec["burden"], as_of=date.today())
     ctx = PriceContext(
         site_zip=spec["site_zip"], metro=None, as_of=date.today(),
-        staleness_days=int(spec["settings"].get("staleness_days", 90)),
+        staleness_windows={str(k): int(v) for k, v in
+                           spec["settings"].get("staleness_windows", {"default": 90}).items()},
     )
 
     job = build_job(spec, packs, chain, lambda soc: burden, ctx)

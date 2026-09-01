@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% set active_tab = 'admin' %}
+{% block title %}Communications{% endblock %}
+{% block content %}
+<h1>Communications</h1>
+<p class="muted">Every admin-originated application message, with the email
+  provider's honest delivery outcome. Compose from a user's page.</p>
+<div class="card">
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>When</th><th>To</th><th>Kind</th><th>Subject</th><th>Email status</th></tr></thead>
+    <tbody>
+      {% for m in messages %}
+      {% set e = events.get(m.id) %}
+      <tr>
+        <td class="src">{{ m.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>{% set u = users_by_id.get(m.user_id) %}
+            {% if u %}<a href="{{ url_for('admin.user_detail', public_id=u.public_id) }}">{{ u.email }}</a>{% else %}?{% endif %}</td>
+        <td><span class="badge badge-neutral">{{ m.kind }}</span></td>
+        <td>{{ m.subject }}</td>
+        <td>{% if e %}<span class="badge badge-{{ 'confirmed' if e.status == 'sent' else 'unresolved' if e.status == 'failed' else 'medium' }}"><span class="tick"></span>{{ e.status }} · {{ e.provider }}</span>
+            {% if e.provider_error %}<div class="src">{{ e.provider_error }}</div>{% endif %}
+            {% else %}<span class="badge badge-neutral">no email</span>{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No messages yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}
