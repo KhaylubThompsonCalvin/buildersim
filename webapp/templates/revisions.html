@@ -31,7 +31,7 @@
           <p style="margin: 6px 0 0; text-align: right; font-weight: 650;
                     color: {{ 'var(--gap)' if delta > 0 else 'var(--ok)' }}">
             {{ '+' if delta > 0 }}{{ '${:,.2f}'.format(delta) }} vs {{ prev.label | lower }}
-            ({{ '{:+.1%}'.format(delta / prev.rollup.price) }})
+            {%- if prev.rollup.price %} ({{ '{:+.1%}'.format(delta / prev.rollup.price) }}){% endif %}
           </p>
         {% endif %}
       {% endif %}

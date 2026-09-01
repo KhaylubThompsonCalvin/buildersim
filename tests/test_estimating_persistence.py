@@ -174,3 +174,20 @@ def test_measurement_provenance_round_trips(app):
     assert m.verification_status == "confirmed"
     assert m.captured_at.year == 2026
     store.db.close()
+
+
+def test_revisions_page_renders_after_repricing_a_zero_price_job(
+        app, admin_client):
+    """Regression: the delta percent divided by a prior price of $0.00
+    (fresh empty job) and crashed the revisions page."""
+    from tests.conftest import CSRF
+    store = _store(app)
+    view = store.create_job("Zero start", "QA", "97201")
+    store.db.commit()
+    slug = view.slug
+    store.db.close()
+    response = admin_client.post(f"/jobs/{slug}/reprice", data={"_csrf": CSRF})
+    assert response.status_code == 302
+    page = admin_client.get(f"/jobs/{slug}/revisions")
+    assert page.status_code == 200
+    assert "repriced" in page.get_data(as_text=True).lower()

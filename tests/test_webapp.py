@@ -265,3 +265,17 @@ def test_cost_only_proposal_is_refused(admin_client, app):
 
 def test_favicon_is_served(client):
     assert client.get("/favicon.ico").status_code == 200
+
+
+def test_factory_resolves_a_secret_key_when_none_given(db_path, tmp_path,
+                                                       monkeypatch):
+    """Flask ships SECRET_KEY=None; the factory must still end with a real
+    key (regression: setdefault never fired against the None default)."""
+    from webapp import create_app
+    monkeypatch.delenv("BUILDERSIM_SECRET_KEY", raising=False)
+    app = create_app({
+        "DATABASE": str(db_path), "SKIP_MIGRATIONS": True,
+        "SEED_DEMO": False, "TESTING": True,
+    })
+    assert app.config["SECRET_KEY"]
+    app.extensions["db_engine"].dispose()

@@ -280,3 +280,27 @@ def test_outbox_page_is_dev_only(app, admin_client):
         assert admin_client.get("/admin/outbox").status_code == 404
     finally:
         app.config["PRODUCTION"] = False
+
+
+# --- security hardening proofs ----------------------------------------------
+
+def test_safe_next_blocks_open_redirects():
+    assert security.safe_next("/jobs/kitchen-smith") == "/jobs/kitchen-smith"
+    for evil in ("https://evil.example/", "//evil.example",
+                 "http://evil.example", "/\evil.example",
+                 "javascript:alert(1)", ""):
+        assert security.safe_next(evil) is None, evil
+
+
+def test_production_boot_fails_safe(monkeypatch, db_path):
+    from webapp import create_app
+    monkeypatch.setenv("BUILDERSIM_ENV", "production")
+    monkeypatch.delenv("BUILDERSIM_TRUSTED_HOSTS", raising=False)
+    with pytest.raises(RuntimeError, match="TRUSTED_HOSTS"):
+        create_app({"DATABASE": str(db_path), "SKIP_MIGRATIONS": True,
+                    "SEED_DEMO": False, "SECRET_KEY": "x"})
+    monkeypatch.setenv("BUILDERSIM_TRUSTED_HOSTS", "example.com")
+    monkeypatch.setenv("BUILDERSIM_EMAIL_PROVIDER", "outbox")
+    with pytest.raises(RuntimeError, match="outbox"):
+        create_app({"DATABASE": str(db_path), "SKIP_MIGRATIONS": True,
+                    "SEED_DEMO": False, "SECRET_KEY": "x"})

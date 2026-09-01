@@ -73,7 +73,10 @@ def create_app(config: dict | None = None) -> Flask:
     )
     if config:
         app.config.update(config)
-    app.config.setdefault("SECRET_KEY", _resolve_secret_key(instance_dir))
+    # Flask ships SECRET_KEY=None in the default config, so setdefault would
+    # never fire; treat empty/None as unset.
+    if not app.config.get("SECRET_KEY"):
+        app.config["SECRET_KEY"] = _resolve_secret_key(instance_dir)
     if production:
         trusted = os.environ.get("BUILDERSIM_TRUSTED_HOSTS")
         if not trusted:
