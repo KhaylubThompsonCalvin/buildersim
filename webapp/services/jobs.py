@@ -466,11 +466,16 @@ class DbStore:
 
     def record_actual(self, view: JobView, *, kind: str, value: Decimal,
                       unit: str, soc_code: str | None = None,
-                      note: str | None = None,
+                      sku: str | None = None, note: str | None = None,
                       recorded_by: User | None = None) -> Actual:
+        if kind not in ("labor_hours", "material_qty", "material_cost"):
+            raise ValueError(f"unknown actual kind {kind!r}")
+        if value <= 0:
+            raise ValueError("actual value must be positive")
         actual = Actual(
             job_id=view.row.id, kind=kind, value=str(value), unit=unit,
-            soc_code=soc_code, recorded_on=utcnow().date(), note=note,
+            soc_code=soc_code, sku=sku, recorded_on=utcnow().date(),
+            note=note,
             created_by_id=recorded_by.id if recorded_by else None,
         )
         self.db.add(actual)

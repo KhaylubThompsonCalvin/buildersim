@@ -107,6 +107,48 @@ def proposal(slug: str):
     return render_template("proposal.html", j=view, p=p)
 
 
+@bp.get("/<slug>/actuals")
+@admin_required
+def actuals(slug: str):
+    from webapp.models import Actual
+    from webapp.services.comparison import compare
+    view = _job_or_404(slug)
+    rows = (g.db.query(Actual).filter_by(job_id=view.row.id)
+            .order_by(Actual.id.desc()).all())
+    comparison = compare(g.db, view)
+    return render_template(
+        "actuals.html", j=view, rows=rows, comparison=comparison,
+        error=request.args.get("error"))
+
+
+@bp.post("/<slug>/actuals")
+@admin_required
+def record_actual(slug: str):
+    from decimal import Decimal, InvalidOperation
+    view = _job_or_404(slug)
+    kind = request.form.get("kind", "")
+    raw = (request.form.get("value") or "").strip()
+    try:
+        value = Decimal(raw)
+        if value <= 0:
+            raise InvalidOperation
+    except InvalidOperation:
+        return redirect(url_for("jobs.actuals", slug=slug,
+                                error="Enter a positive decimal value."))
+    try:
+        g.store.record_actual(
+            view, kind=kind, value=value,
+            unit=(request.form.get("unit") or "").strip() or
+                 {"labor_hours": "hr", "material_cost": "$"}.get(kind, "ea"),
+            soc_code=(request.form.get("soc_code") or "").strip() or None,
+            sku=(request.form.get("sku") or "").strip().upper() or None,
+            note=(request.form.get("note") or "").strip() or None,
+            recorded_by=g.current_user)
+    except ValueError as exc:
+        return redirect(url_for("jobs.actuals", slug=slug, error=str(exc)))
+    return redirect(url_for("jobs.actuals", slug=slug))
+
+
 @bp.get("/<slug>/steps")
 @admin_required
 def steps(slug: str):

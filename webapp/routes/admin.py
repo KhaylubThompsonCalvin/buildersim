@@ -241,6 +241,36 @@ def outbox():
     return render_template("admin/outbox.html", events=events)
 
 
+# --- analytics ---------------------------------------------------------------
+
+@bp.get("/analytics")
+@admin_required
+def analytics():
+    from webapp.services.analytics import compute_metrics
+    metrics = compute_metrics(g.db, g.store)
+    return render_template("admin/analytics.html", metrics=metrics)
+
+
+@bp.get("/analytics/export/<dataset>.csv")
+@admin_required
+def analytics_export(dataset: str):
+    import csv
+    import io
+    from flask import Response
+    from webapp.services.analytics import EXPORT_DATASETS, export_rows
+    if dataset not in EXPORT_DATASETS:
+        abort(404)
+    header, rows = export_rows(g.db, dataset)
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(header)
+    writer.writerows(rows)
+    return Response(
+        buffer.getvalue(), mimetype="text/csv",
+        headers={"Content-Disposition":
+                 f"attachment; filename=buildersim-{dataset}.csv"})
+
+
 # --- database inspection (read-only) -----------------------------------------
 
 @bp.get("/database")
