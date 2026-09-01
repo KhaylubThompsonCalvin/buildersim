@@ -3,27 +3,44 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}BuilderSim{% endblock %} · Manors.ai demo</title>
+  <title>{% block title %}BuilderSim{% endblock %} · Manors.ai</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <script src="{{ url_for('static', filename='vendor/htmx.min.js') }}" defer></script>
 </head>
-<body>
-<div class="demo-ribbon">{{ demo_notice }}</div>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf_token() }}"}'>
+{% if demo_notice %}<div class="demo-ribbon">{{ demo_notice }}</div>{% endif %}
 <div class="shell">
+  {% if current_user and current_user.role == 'admin' %}
   <nav class="tabbar" aria-label="Main">
     <span class="rail-mark">manors<span class="dot" style="color:var(--chalk)">.</span>ai</span>
     <a href="{{ url_for('jobs.new_job') }}" class="new-job"><span class="glyph">+</span><span>New job</span></a>
     <a href="{{ url_for('pages.dashboard') }}" class="{{ 'active' if active_tab == 'dashboard' }}"><span class="glyph">⌂</span><span>Today</span></a>
     <a href="{{ url_for('jobs.job_list') }}" class="{{ 'active' if active_tab == 'jobs' }}"><span class="glyph">▤</span><span>Jobs</span></a>
     <a href="{{ url_for('pages.price_book') }}" class="{{ 'active' if active_tab == 'pricebook' }}"><span class="glyph">$</span><span>Price book</span></a>
+    <a href="{{ url_for('admin.home') }}" class="{{ 'active' if active_tab == 'admin' }}"><span class="glyph">⛭</span><span>Admin</span></a>
     <a href="{{ url_for('pages.settings') }}" class="{{ 'active' if active_tab == 'settings' }}"><span class="glyph">⚙</span><span>Settings</span></a>
   </nav>
+  {% elif current_user %}
+  <nav class="tabbar" aria-label="Main">
+    <span class="rail-mark">manors<span class="dot" style="color:var(--chalk)">.</span>ai</span>
+    <a href="{{ url_for('portal.home') }}" class="{{ 'active' if active_tab == 'portal' }}"><span class="glyph">⌂</span><span>My jobs</span></a>
+    <a href="{{ url_for('portal.messages') }}" class="{{ 'active' if active_tab == 'messages' }}"><span class="glyph">✉</span><span>Messages</span></a>
+  </nav>
+  {% endif %}
   <div class="shell-main">
     <header class="topbar">
       <span class="wordmark">manors<span class="dot">.</span>ai</span>
       <span class="spacer"></span>
-      <span class="muted">BuilderSim estimating</span>
+      {% if current_user %}
+        <span class="muted">{{ current_user.email }}</span>
+        <form method="post" action="{{ url_for('auth.logout') }}" style="margin:0">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn btn-quiet" type="submit">Log out</button>
+        </form>
+      {% else %}
+        <span class="muted">BuilderSim estimating</span>
+      {% endif %}
     </header>
     <main class="content">
       {% block content %}{% endblock %}

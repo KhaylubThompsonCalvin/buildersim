@@ -1,34 +1,18 @@
-"""Field measure / scan flow.
+"""Field measure / scan flow (admin only; capture still SIMULATED).
 
-Capture hardware (RoomPlan, ARCore, camera depth) is a LATER dedicated
-subsystem. This flow implements the UX states those providers will plug into,
-with capture explicitly SIMULATED and labeled as such on screen. The trust
-rule extends to measurements: a value the contractor has not confirmed or
-corrected never feeds the estimate.
-
-Request discipline:
-- GET routes render only; nothing mutates on a read.
-- The simulated capture "finding the room" is a POST (scan_complete).
-- HTMX requests receive fragments swapped into #stage; a plain browser
-  request is redirected to the full measure page so the user is never
-  stranded on a bare fragment without the app shell.
-
-States, swapped into the stage via HTMX:
-
-    capability -> permission -> ready -> scanning -(POST scan)-> detected -> review
-    capability -> unsupported -> manual (fallback)
-    review: per-measurement confirm / correct / rescan; low-confidence warning
-    review -> apply (plain form POST) -> estimate
+Same request discipline as the frontend phase: GET renders only, mutation
+is POST, HTMX gets fragments, plain browsers get full-page redirects, and
+an unverified measurement never reaches the engine.
 """
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 
 from flask import (
-    Blueprint, abort, current_app, redirect, render_template, request, url_for,
+    Blueprint, abort, g, redirect, render_template, request, url_for,
 )
 
-from webapp.demo import DemoStore
+from webapp.security import admin_required
 
 bp = Blueprint("measure", __name__, url_prefix="/jobs/<slug>/measure")
 
@@ -37,7 +21,6 @@ STATES = {
     "review", "unsupported", "manual",
 }
 
-#: Errors carried across a non-HTMX redirect as ?error=<code>.
 ERRORS = {
     "wall-a": (
         "Confirm both Wall A measurements first - unverified values "
@@ -48,76 +31,75 @@ ERRORS = {
 }
 
 
-def _store() -> DemoStore:
-    return current_app.extensions["demo_store"]
-
-
 def _job_or_404(slug: str):
-    demo_job = _store().get(slug)
-    if demo_job is None:
+    view = g.store.get(slug)
+    if view is None:
         abort(404)
-    return demo_job
+    return view
 
 
 def _is_htmx() -> bool:
     return request.headers.get("HX-Request") == "true"
 
 
-def _stage_or_page(demo_job, state: str, **ctx):
-    """Fragment for HTMX, full-page redirect for a plain browser request."""
+def _stage_or_page(view, state: str, **ctx):
     if _is_htmx():
-        return render_template(f"measure/{state}.html", j=demo_job, **ctx)
-    return redirect(url_for("measure.measure", slug=demo_job.slug, state=state))
+        return render_template(f"measure/{state}.html", j=view, **ctx)
+    return redirect(url_for("measure.measure", slug=view.slug, state=state))
 
 
 @bp.get("/")
+@admin_required
 def measure(slug: str):
-    demo_job = _job_or_404(slug)
+    view = _job_or_404(slug)
     state = request.args.get("state")
     if state not in STATES:
-        state = "review" if demo_job.measurements else "capability"
+        state = "review" if view.measurements else "capability"
     error = ERRORS.get(request.args.get("error", ""))
-    return render_template("measure.html", j=demo_job, state=state, error=error)
+    return render_template("measure.html", j=view, state=state, error=error)
 
 
 @bp.get("/state/<state>")
+@admin_required
 def state(slug: str, state: str):
-    """Render a stage state. Renders only; never mutates."""
-    demo_job = _job_or_404(slug)
+    view = _job_or_404(slug)
     if state not in STATES:
         abort(404)
-    return _stage_or_page(demo_job, state)
+    return _stage_or_page(view, state)
 
 
 @bp.post("/scan")
+@admin_required
 def scan_complete(slug: str):
-    """The simulated capture 'finds' the room. The one mutating scan step."""
-    demo_job = _job_or_404(slug)
-    _store().simulate_scan(demo_job)
-    return _stage_or_page(demo_job, "detected")
+    view = _job_or_404(slug)
+    g.store.simulate_scan(view)
+    return _stage_or_page(view, "detected")
 
 
 @bp.post("/confirm/<key>")
+@admin_required
 def confirm(slug: str, key: str):
-    demo_job = _job_or_404(slug)
-    _store().confirm_measurement(demo_job, key)
-    return _stage_or_page(demo_job, "review")
+    view = _job_or_404(slug)
+    g.store.confirm_measurement(view, key)
+    return _stage_or_page(view, "review")
 
 
 @bp.get("/edit/<key>")
+@admin_required
 def edit(slug: str, key: str):
-    demo_job = _job_or_404(slug)
-    m = next((m for m in demo_job.measurements if m.key == key), None)
+    view = _job_or_404(slug)
+    m = next((m for m in view.measurements if m.key == key), None)
     if m is None:
         abort(404)
     if not _is_htmx():
-        return redirect(url_for("measure.measure", slug=demo_job.slug))
-    return render_template("measure/edit.html", j=demo_job, m=m)
+        return redirect(url_for("measure.measure", slug=view.slug))
+    return render_template("measure/edit.html", j=view, m=m)
 
 
 @bp.post("/edit/<key>")
+@admin_required
 def correct(slug: str, key: str):
-    demo_job = _job_or_404(slug)
+    view = _job_or_404(slug)
     raw = (request.form.get("value") or "").strip()
     try:
         value = Decimal(raw)
@@ -126,21 +108,19 @@ def correct(slug: str, key: str):
     except InvalidOperation:
         if not _is_htmx():
             return redirect(url_for(
-                "measure.measure", slug=demo_job.slug, error="value"))
-        m = next((m for m in demo_job.measurements if m.key == key), None)
+                "measure.measure", slug=view.slug, error="value"))
+        m = next((m for m in view.measurements if m.key == key), None)
         return render_template(
-            "measure/edit.html", j=demo_job, m=m, error=ERRORS["value"],
+            "measure/edit.html", j=view, m=m, error=ERRORS["value"],
         )
-    _store().confirm_measurement(demo_job, key, corrected_value=value)
-    return _stage_or_page(demo_job, "review")
+    g.store.confirm_measurement(view, key, corrected_value=value)
+    return _stage_or_page(view, "review")
 
 
 @bp.post("/manual")
+@admin_required
 def manual_add(slug: str):
-    demo_job = _job_or_404(slug)
-    from datetime import datetime
-
-    from webapp.viewmodels import MeasurementRef
+    view = _job_or_404(slug)
     label = (request.form.get("label") or "").strip()
     raw = (request.form.get("value") or "").strip()
     unit = (request.form.get("unit") or "ft").strip()
@@ -151,40 +131,35 @@ def manual_add(slug: str):
     except InvalidOperation:
         if not _is_htmx():
             return redirect(url_for(
-                "measure.measure", slug=demo_job.slug, error="value"))
+                "measure.measure", slug=view.slug, error="value"))
         return render_template(
-            "measure/manual.html", j=demo_job, error=ERRORS["value"],
+            "measure/manual.html", j=view, error=ERRORS["value"],
         )
     if not label:
         if not _is_htmx():
             return redirect(url_for(
-                "measure.measure", slug=demo_job.slug, error="label"))
+                "measure.measure", slug=view.slug, error="label"))
         return render_template(
-            "measure/manual.html", j=demo_job, error=ERRORS["label"],
+            "measure/manual.html", j=view, error=ERRORS["label"],
         )
-    key = f"manual.{len(demo_job.measurements) + 1}"
-    demo_job.measurements = list(demo_job.measurements) + [MeasurementRef(
-        key=key, label=label, value=value, unit=unit,
-        source="manual:web-form", method="manual",
-        captured_at=datetime(2026, 8, 30, 10, 0),
-        confidence="high", verification_status="confirmed",
-    )]
-    return _stage_or_page(demo_job, "review")
+    g.store.add_manual_measurement(view, label=label, value=value, unit=unit)
+    return _stage_or_page(view, "review")
 
 
 @bp.post("/apply")
+@admin_required
 def apply(slug: str):
     """Build a work item from confirmed Wall A measurements."""
-    demo_job = _job_or_404(slug)
-    by_key = {m.key: m for m in demo_job.measurements if m.usable}
+    view = _job_or_404(slug)
+    by_key = {m.key: m for m in view.measurements if m.usable}
     length = by_key.get("wall_a.length")
     height = by_key.get("wall_a.height")
     if length is None or height is None:
         return redirect(url_for(
-            "measure.measure", slug=demo_job.slug, error="wall-a"))
-    _store().add_work_item(
-        demo_job, "framing.wall.interior", "Wall A (scanned)",
+            "measure.measure", slug=view.slug, error="wall-a"))
+    g.store.add_work_item(
+        view, "framing.wall.interior", "Wall A (scanned)",
         {"length_ft": str(length.value), "height_ft": str(height.value),
          "spacing_in": 16},
     )
-    return redirect(url_for("jobs.estimate", slug=demo_job.slug))
+    return redirect(url_for("jobs.estimate", slug=view.slug))

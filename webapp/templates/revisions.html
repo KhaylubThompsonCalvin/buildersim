@@ -47,9 +47,10 @@
       <p class="muted" style="margin:2px 0 0">Creates a new revision and shows the price delta. The current revision is kept unchanged.</p>
     </div>
     <span class="spacer"></span>
-    <button class="btn disabled" disabled
-            title="Available when persistence lands">Reprice
-      <span class="badge badge-neutral">not built yet</span></button>
+    <form method="post" action="{{ url_for('jobs.reprice', slug=j.slug) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" type="submit">Reprice</button>
+    </form>
   </div>
 </div>
 

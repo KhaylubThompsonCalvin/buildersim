@@ -1,30 +1,30 @@
-"""Dashboard, price book, and settings surfaces."""
+"""Dashboard, price book, and settings surfaces (admin only)."""
 from __future__ import annotations
 
-from flask import Blueprint, current_app, render_template
+from flask import Blueprint, g, redirect, render_template, url_for
 
-from webapp.demo import DemoStore
+from webapp.security import admin_required
+from webapp.services.jobs import DEFAULT_BURDEN, DEFAULT_SETTINGS
 
 bp = Blueprint("pages", __name__)
 
 
-def _store() -> DemoStore:
-    return current_app.extensions["demo_store"]
-
-
 @bp.get("/")
 def dashboard():
-    store = _store()
-    jobs = list(store.jobs.values())
+    if g.current_user is None:
+        return redirect(url_for("auth.login"))
+    if g.current_user.role != "admin":
+        return redirect(url_for("portal.home"))
+    jobs = g.store.all_jobs()
     needs_attention = [
         j for j in jobs
         if j.rollup.cost_only or any(
-            g.kind in ("unresolved", "seed", "setting") for g in j.report.gaps
+            gap.kind in ("unresolved", "seed", "setting") for gap in j.report.gaps
         )
     ]
     open_gaps = sum(
-        1 for j in jobs for g in j.report.gaps
-        if g.kind in ("unresolved", "seed", "setting")
+        1 for j in jobs for gap in j.report.gaps
+        if gap.kind in ("unresolved", "seed", "setting")
     )
     recent = sorted(jobs, key=lambda j: j.priced_on, reverse=True)[:5]
     return render_template(
@@ -34,15 +34,14 @@ def dashboard():
 
 
 @bp.get("/price-book")
+@admin_required
 def price_book():
-    store = _store()
-    rows = store.price_book_rows()
-    return render_template("pricebook.html", rows=rows)
+    return render_template("pricebook.html", rows=g.store.price_book_rows())
 
 
 @bp.get("/settings")
+@admin_required
 def settings():
-    from webapp.demo import DEMO_BURDEN, DEMO_SETTINGS
     return render_template(
-        "settings.html", settings=DEMO_SETTINGS, burden=DEMO_BURDEN,
+        "settings.html", settings=DEFAULT_SETTINGS, burden=DEFAULT_BURDEN,
     )

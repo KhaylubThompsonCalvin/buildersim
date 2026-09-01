@@ -1,24 +1,158 @@
-"""Flask app factory. Frontend phase: no database, no persistence.
+"""Flask app factory: durable persistence, authentication, admin, portal.
 
-The app serves the contractor experience over the in-memory demo store
-(webapp/demo.py), which prices sample jobs through the real engine. Run with:
+Run locally:
 
-    .venv/Scripts/python -m flask --app webapp run --debug
+    .venv/Scripts/python -m flask --app webapp run
+
+Configuration comes from environment variables (production) or defaults
+(development). The SQLite database lives in instance/; migrations are
+Alembic-managed and a non-empty database is backed up before any automatic
+upgrade. See docs/database/runbook.md.
 """
 from __future__ import annotations
 
-from flask import Flask
+import os
+import pathlib
+import secrets
+from datetime import timedelta
 
-from webapp.demo import DEMO_NOTICE, DemoStore
+from flask import Flask, g, request
+
+from webapp import migrate as migrate_mod
+from webapp import security
+from webapp.db import make_engine, make_session_factory
+from webapp.services.jobs import DbStore, backup_database, load_packs_and_crosswalk
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
-def create_app(store: DemoStore | None = None) -> Flask:
+def _resolve_secret_key(instance_dir: pathlib.Path) -> str:
+    env = os.environ.get("BUILDERSIM_SECRET_KEY")
+    if env:
+        return env
+    key_file = instance_dir / "secret_key"
+    if key_file.exists():
+        return key_file.read_text(encoding="utf-8").strip()
+    key = secrets.token_hex(32)
+    key_file.write_text(key, encoding="utf-8")
+    return key
+
+
+def _email_provider(app: Flask):
+    from webapp.services.emailer import OutboxProvider, SmtpProvider
+    if app.config["EMAIL_PROVIDER"] == "smtp":
+        return SmtpProvider(
+            host=os.environ["BUILDERSIM_SMTP_HOST"],
+            port=int(os.environ.get("BUILDERSIM_SMTP_PORT", "587")),
+            username=os.environ.get("BUILDERSIM_SMTP_USERNAME"),
+            password=os.environ.get("BUILDERSIM_SMTP_PASSWORD"),
+            sender=os.environ["BUILDERSIM_SMTP_SENDER"],
+        )
+    return OutboxProvider()
+
+
+def create_app(config: dict | None = None) -> Flask:
     app = Flask(__name__)
-    app.config["SECRET_KEY"] = "demo-only-not-a-secret"
-    app.extensions["demo_store"] = store or DemoStore()
+    instance_dir = pathlib.Path(app.instance_path)
+    instance_dir.mkdir(parents=True, exist_ok=True)
 
+    production = os.environ.get("BUILDERSIM_ENV", "").lower() == "production"
+    app.config.update(
+        PRODUCTION=production,
+        DATABASE=os.environ.get(
+            "BUILDERSIM_DATABASE", str(instance_dir / "buildersim.sqlite")),
+        EMAIL_PROVIDER=os.environ.get(
+            "BUILDERSIM_EMAIL_PROVIDER", "smtp" if production else "outbox"),
+        SEED_DEMO=not production,
+        DEMO_MODE=not production,
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=production,
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=12),
+        MAX_CONTENT_LENGTH=1 * 1024 * 1024,
+    )
+    if config:
+        app.config.update(config)
+    app.config.setdefault("SECRET_KEY", _resolve_secret_key(instance_dir))
+    if production:
+        trusted = os.environ.get("BUILDERSIM_TRUSTED_HOSTS")
+        if not trusted:
+            raise RuntimeError(
+                "Production requires BUILDERSIM_TRUSTED_HOSTS (fail-safe).")
+        app.config["TRUSTED_HOSTS"] = [h.strip() for h in trusted.split(",")]
+        if app.config["EMAIL_PROVIDER"] == "outbox":
+            raise RuntimeError(
+                "Production must not use the development outbox provider.")
+
+    # --- database ------------------------------------------------------------
+    db_path = app.config["DATABASE"]
+    db_exists = pathlib.Path(db_path).exists()
+    if not app.config.get("SKIP_MIGRATIONS"):
+        current = migrate_mod.current_revision(db_path) if db_exists else None
+        head = migrate_mod.head_revision(db_path)
+        if current != head:
+            if db_exists and current is not None:
+                backup_database(db_path, label="pre-migration")
+            migrate_mod.upgrade_to_head(db_path)
+
+    app.extensions["db_engine"] = make_engine(db_path)
+    app.extensions["session_factory"] = make_session_factory(
+        app.extensions["db_engine"])
+    packs, crosswalk = load_packs_and_crosswalk()
+    app.extensions["packs"] = packs
+    app.extensions["crosswalk"] = crosswalk
+    app.extensions["email_provider"] = _email_provider(app)
+
+    if app.config["SEED_DEMO"]:
+        db = app.extensions["session_factory"]()
+        try:
+            from webapp.services.seed import seed_demo_jobs
+            seed_demo_jobs(DbStore(db, packs, crosswalk))
+            db.commit()
+        finally:
+            db.close()
+
+    # --- request lifecycle ---------------------------------------------------
+    @app.before_request
+    def _open_session():
+        if request.endpoint == "static":
+            return None
+        g.db = app.extensions["session_factory"]()
+        g.store = DbStore(g.db, app.extensions["packs"],
+                          app.extensions["crosswalk"])
+        g.current_user = security.load_current_user(g.db)
+        if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+            security.verify_csrf()
+        return None
+
+    @app.teardown_request
+    def _close_session(exc):
+        db = g.pop("db", None)
+        if db is not None:
+            try:
+                if exc is None:
+                    db.commit()
+                else:
+                    db.rollback()
+            finally:
+                db.close()
+
+    @app.after_request
+    def _security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        return response
+
+    # --- blueprints ----------------------------------------------------------
+    from webapp.routes import admin as admin_routes
+    from webapp.routes import auth as auth_routes
     from webapp.routes import jobs, measure, pages
+    from webapp.routes import portal as portal_routes
 
+    app.register_blueprint(auth_routes.bp)
+    app.register_blueprint(admin_routes.bp)
+    app.register_blueprint(portal_routes.bp)
     app.register_blueprint(pages.bp)
     app.register_blueprint(jobs.bp)
     app.register_blueprint(measure.bp)
@@ -30,8 +164,16 @@ def create_app(store: DemoStore | None = None) -> Flask:
     @app.context_processor
     def _globals() -> dict:
         return {
-            "demo_notice": DEMO_NOTICE,
-            "store": app.extensions["demo_store"],
+            "demo_notice": (
+                "Demo workspace: sample data throughout."
+                if app.config["DEMO_MODE"] else None),
+            "store": g.get("store"),
+            "current_user": g.get("current_user"),
+            "csrf_token": security.csrf_token,
         }
+
+    # --- CLI -----------------------------------------------------------------
+    from webapp.cli_admin import register_cli
+    register_cli(app)
 
     return app
