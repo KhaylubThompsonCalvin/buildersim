@@ -26,6 +26,16 @@
     <p class="muted">Health, migration revision, tables, row counts,
       read-only browsing, backups.</p>
   </div></a>
+  <a class="joblink" href="{{ url_for('admin.analytics') }}"><div class="card">
+    <h2>Analytics</h2>
+    <p class="muted">Honest metrics from persisted data, with definitions;
+      CSV export for future BI tools. Unknown renders unavailable, not zero.</p>
+  </div></a>
+  <a class="joblink" href="{{ url_for('admin.measurement_providers') }}"><div class="card">
+    <h2>Measurement providers</h2>
+    <p class="muted">Every way a measurement enters the system: manual,
+      import, simulated scan, and future hardware bridges.</p>
+  </div></a>
   <a class="joblink" href="{{ url_for('pages.price_book') }}"><div class="card">
     <h2>Price book</h2>
     <p class="muted">Material prices with supplier, date, and confidence.</p>

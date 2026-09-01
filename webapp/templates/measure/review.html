@@ -32,6 +32,9 @@
       <button class="btn"
               hx-get="{{ url_for('measure.state', slug=j.slug, state='manual') }}"
               hx-target="#stage" hx-swap="innerHTML">Add by hand</button>
+      <button class="btn"
+              hx-get="{{ url_for('measure.state', slug=j.slug, state='import') }}"
+              hx-target="#stage" hx-swap="innerHTML">Import</button>
     </div>
   </div>
   {% else %}

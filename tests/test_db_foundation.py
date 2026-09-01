@@ -18,8 +18,8 @@ from webapp.services.jobs import DbStore, backup_database
 EXPECTED_TABLES = {
     "users", "auth_tokens", "messages", "email_events", "jobs",
     "job_settings", "measurements", "work_items", "bid_revisions",
-    "price_book", "price_cache", "actuals", "app_settings",
-    "alembic_version",
+    "price_book", "price_book_history", "price_cache", "actuals",
+    "capture_sessions", "app_settings", "alembic_version",
 }
 
 
@@ -170,3 +170,39 @@ def test_sqlite_file_contains_no_plaintext_secrets(template_db):
     for (h,) in hashes:
         assert h.startswith("$argon2id$"), "only Argon2id hashes may be stored"
         assert "test-password" not in h
+
+
+def test_populated_database_upgrades_stepwise_from_first_revision(tmp_path):
+    """Regression: a POPULATED database at the first revision must upgrade
+    through every later migration (SQLite rejects adding NOT NULL columns
+    without constant defaults on populated tables; fresh creates hid it)."""
+    from alembic import command
+    from sqlalchemy import text
+    from webapp.migrate import alembic_config
+    path = tmp_path / "stepwise.sqlite"
+    command.upgrade(alembic_config(str(path)), "12bbbb9ae1e8")
+    engine = make_engine(str(path))
+    with engine.connect() as conn:
+        conn.execute(text(
+            "INSERT INTO price_book (sku, item, unit, cost, supplier, "
+            "quoted_on, confidence) VALUES ('STEP-1', 'Stepwise item', "
+            "'ea', '4.00', 'Golden', '2026-08-01', 'confirmed')"))
+        conn.execute(text(
+            "INSERT INTO users (public_id, email, role, status, "
+            "session_epoch, failed_logins, created_at) VALUES "
+            "('abc123', 'step@test.local', 'admin', 'active', 0, 0, "
+            "'2026-08-01 00:00:00')"))
+        conn.commit()
+    engine.dispose()
+    migrate_mod.upgrade_to_head(str(path))
+    assert migrate_mod.current_revision(str(path)) == \
+        migrate_mod.head_revision(str(path))
+    engine = make_engine(str(path))
+    with engine.connect() as conn:
+        row = conn.execute(text(
+            "SELECT cost, active, updated_at FROM price_book "
+            "WHERE sku='STEP-1'")).one()
+        assert row[0] == "4.00"
+        assert row[1] == 1
+        assert row[2] is not None
+    engine.dispose()

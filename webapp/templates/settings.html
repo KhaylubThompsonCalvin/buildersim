@@ -4,43 +4,110 @@
 {% block content %}
 
 <h1>Settings</h1>
-<p class="muted">Demo values, read-only for now. Editing arrives with
-  persistence - these are shown so you can see what drives the math.</p>
+<p class="muted">Persisted application settings. Estimating values apply to
+  NEW jobs; existing jobs keep the settings they were created with, and
+  sealed revisions never change. Nothing here ever receives a silent
+  industry default: blank overhead honestly produces COST ONLY estimates.</p>
+
+{% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+{% if saved %}<div class="internal-note">Saved: {{ saved }} settings.</div>{% endif %}
 
 <div class="grid-2" style="align-items:start">
   <section class="card">
-    <div class="eyebrow">Overhead &amp; pricing</div>
-    <div class="rollup">
-      <div class="line"><span class="label">Overhead method</span><span class="mono">{{ settings.overhead_method }}</span></div>
-      <div class="line"><span class="label">Annual overhead</span><span class="money">{% if settings.annual_overhead %}${{ settings.annual_overhead }}{% else %}<span class="gap-slot">not set</span>{% endif %}</span></div>
-      <div class="line"><span class="label">Annual billable hours</span><span class="mono">{{ settings.annual_billable_hours or ' - ' }}</span></div>
-      <div class="line"><span class="label">Contingency</span><span class="mono">{{ settings.contingency_pct }}</span></div>
-      <div class="line"><span class="label">Target margin</span><span class="mono">{{ settings.target_margin_pct }}</span></div>
-      <div class="line"><span class="label">Material tax rate</span><span class="mono">{{ settings.material_tax_rate }}</span></div>
-    </div>
-    <p class="muted" style="margin-top:10px">Leave overhead blank and every job
-      honestly reads <strong>COST ONLY - not a price</strong>. No industry
-      average is ever substituted.</p>
+    <form method="post" action="{{ url_for('pages.settings_business') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="eyebrow">Business identity (shown on client proposals)</div>
+      <label class="field"><span class="name">Business name</span>
+        <input type="text" name="name" required value="{{ business.name }}"></label>
+      <label class="field"><span class="name">Proposal terms</span>
+        <textarea name="proposal_terms" required rows="3"
+          style="width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:1rem var(--sans)">{{ business.proposal_terms }}</textarea></label>
+      <button class="btn btn-primary" type="submit">Save business identity</button>
+    </form>
   </section>
 
   <section class="card">
-    <div class="eyebrow">Labor burden (fractions of base wage)</div>
-    <div class="rollup">
+    <form method="post" action="{{ url_for('pages.settings_estimating') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="eyebrow">Estimating defaults (new jobs)</div>
+      <label class="field"><span class="name">Overhead method</span>
+        <select name="overhead_method">
+          <option value="per_labor_hour" {{ 'selected' if estimating.overhead_method == 'per_labor_hour' }}>per labor hour</option>
+          <option value="pct_of_direct" {{ 'selected' if estimating.overhead_method == 'pct_of_direct' }}>percent of direct</option>
+        </select></label>
+      <div class="row">
+        <label class="field" style="flex:1; margin:0"><span class="name">Annual overhead ($)</span>
+          <input type="text" name="annual_overhead" inputmode="decimal"
+                 value="{{ estimating.annual_overhead or '' }}"></label>
+        <label class="field" style="flex:1; margin:0"><span class="name">Annual billable hours</span>
+          <input type="text" name="annual_billable_hours" inputmode="decimal"
+                 value="{{ estimating.annual_billable_hours or '' }}"></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="field" style="flex:1; margin:0"><span class="name">Overhead % (pct method)</span>
+          <input type="text" name="overhead_pct" inputmode="decimal"
+                 value="{{ estimating.overhead_pct or '' }}"></label>
+        <label class="field" style="flex:1; margin:0"><span class="name">Contingency (fraction)</span>
+          <input type="text" name="contingency_pct" required inputmode="decimal"
+                 value="{{ estimating.contingency_pct }}"></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="field" style="flex:1; margin:0"><span class="name">Target margin (fraction, below 0.95)</span>
+          <input type="text" name="target_margin_pct" required inputmode="decimal"
+                 value="{{ estimating.target_margin_pct }}"></label>
+        <label class="field" style="flex:1; margin:0"><span class="name">Material tax rate</span>
+          <input type="text" name="material_tax_rate" required inputmode="decimal"
+                 value="{{ estimating.material_tax_rate }}"></label>
+      </div>
+      <label class="field" style="margin-top:8px">
+        <span class="name">
+          <input type="checkbox" name="labor_taxable" style="width:auto; min-height:0"
+                 {{ 'checked' if estimating.labor_taxable }}> Labor taxable
+        </span>
+      </label>
+      <p class="muted" style="margin:4px 0 10px">Leave overhead blank and new
+        jobs honestly read COST ONLY until you supply real numbers.</p>
+      <button class="btn btn-primary" type="submit">Save estimating defaults</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <form method="post" action="{{ url_for('pages.settings_burden') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="eyebrow">Labor burden defaults (fractions of base wage)</div>
       {% for name, value in burden.items() %}
-      <div class="line"><span class="label">{{ name }}</span><span class="mono">{{ value }}</span></div>
+      <label class="field"><span class="name">{{ name }}</span>
+        <input type="text" name="{{ name }}" required inputmode="decimal"
+               value="{{ value }}"></label>
       {% endfor %}
-    </div>
-    <p class="muted" style="margin-top:10px">Workers' comp is rated per trade
-      on each labor line - a company-wide rate would misprice framing and
-      drywall both.</p>
+      <p class="muted" style="margin:0 0 10px">Workers' comp is rated per
+        trade on each labor line; these are the company defaults new jobs
+        start from.</p>
+      <button class="btn btn-primary" type="submit">Save burden defaults</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <form method="post" action="{{ url_for('pages.settings_staleness') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="eyebrow">Price staleness windows (days, per source prefix)</div>
+      {% for prefix, days in windows.items() %}
+      <label class="field"><span class="name mono">{{ prefix }}</span>
+        <input type="text" name="{{ prefix }}" required inputmode="numeric"
+               value="{{ days }}"></label>
+      {% endfor %}
+      <div class="row">
+        <label class="field" style="flex:1; margin:0"><span class="name">New prefix (optional)</span>
+          <input type="text" name="new_prefix" placeholder="book:HomeDepot"></label>
+        <label class="field" style="flex:1; margin:0"><span class="name">Days</span>
+          <input type="text" name="new_days" inputmode="numeric"></label>
+      </div>
+      <p class="muted" style="margin:8px 0 10px">Longest matching prefix wins;
+        BLS wages publish annually, so their window is long on purpose.
+        Applies to new jobs and current price book display.</p>
+      <button class="btn btn-primary" type="submit">Save staleness windows</button>
+    </form>
   </section>
 </div>
-
-<section class="card flat">
-  <div class="eyebrow">Price staleness policy</div>
-  <p class="muted" style="margin:0">Staleness windows are per source: book
-    prices flag after 90 days, while BLS wages publish annually and flag on a
-    longer window. Editable here once persistence lands.</p>
-</section>
 
 {% endblock %}

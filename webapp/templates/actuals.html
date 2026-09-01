@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% set active_tab = 'jobs' %}
+{% block title %}Actuals · {{ j.name }}{% endblock %}
+{% block content %}
+
+<h1>Actuals</h1>
+<p class="muted">{{ j.name }}. What the job REALLY took, recorded as facts.
+  Missing actuals stay missing: an unrecorded quantity is a named gap,
+  never a zero. Estimates and sealed revisions are never changed by
+  anything on this page.</p>
+
+{% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+
+<div class="grid-2" style="align-items:start">
+  <div>
+    <section class="card">
+      <div class="eyebrow">Record an actual</div>
+      <form method="post" action="{{ url_for('jobs.record_actual', slug=j.slug) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <div class="row">
+          <label class="field" style="flex:1; margin:0">
+            <span class="name">Kind</span>
+            <select name="kind">
+              <option value="labor_hours">Labor hours</option>
+              <option value="material_qty">Material quantity</option>
+              <option value="material_cost">Material cost ($)</option>
+            </select></label>
+          <label class="field" style="flex:1; margin:0">
+            <span class="name">Value</span>
+            <input type="text" name="value" required inputmode="decimal"></label>
+          <label class="field" style="flex:0 0 80px; margin:0">
+            <span class="name">Unit</span>
+            <input type="text" name="unit" placeholder="hr / ea / $"></label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <label class="field" style="flex:1; margin:0">
+            <span class="name">SOC code (labor)</span>
+            <input type="text" name="soc_code" placeholder="47-2031"></label>
+          <label class="field" style="flex:1; margin:0">
+            <span class="name">SKU (material)</span>
+            <input type="text" name="sku" placeholder="2X4-STUD"></label>
+        </div>
+        <label class="field" style="margin-top:8px">
+          <span class="name">Note</span>
+          <input type="text" name="note" placeholder="crew day one"></label>
+        <button class="btn btn-primary" type="submit">Record actual</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="eyebrow">Recorded actuals (append-only)</div>
+      <div class="table-scroll">
+      <table class="ledger">
+        <thead><tr><th>Kind</th><th class="num">Value</th><th>Ref</th><th>When</th><th>Note</th></tr></thead>
+        <tbody>
+          {% for a in rows %}
+          <tr>
+            <td><span class="badge badge-neutral">{{ a.kind }}</span></td>
+            <td class="num">{{ a.value }} {{ a.unit }}</td>
+            <td class="src">{{ a.soc_code or a.sku or '' }}</td>
+            <td class="src">{{ a.recorded_on.isoformat() }}</td>
+            <td class="muted">{{ a.note or '' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="muted">Nothing recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="eyebrow">Estimate vs actual (only where both sides are known)</div>
+    {% if comparison.labor or comparison.materials or comparison.material_cost %}
+    <div class="table-scroll">
+    <table class="ledger">
+      <thead><tr><th>Line</th><th class="num">Estimated</th><th class="num">Actual</th><th class="num">Variance</th></tr></thead>
+      <tbody>
+        {% for row in comparison.labor + comparison.materials %}
+        <tr>
+          <td class="src">{{ row.name }}</td>
+          <td class="num">{{ row.estimated }} {{ row.unit }}</td>
+          <td class="num">{{ row.actual }} {{ row.unit }}</td>
+          <td class="num" style="color: {{ 'var(--gap)' if row.variance > 0 else 'var(--ok)' }}">
+            {{ '+' if row.variance > 0 }}{{ row.variance }}
+            {% if row.variance_pct is not none %}({{ '+' if row.variance_pct > 0 }}{{ row.variance_pct }}%){% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        {% if comparison.material_cost %}
+        {% set row = comparison.material_cost %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td class="num money">${{ row.estimated }}</td>
+          <td class="num money">${{ row.actual }}</td>
+          <td class="num" style="color: {{ 'var(--gap)' if row.variance > 0 else 'var(--ok)' }}">
+            {{ '+' if row.variance > 0 }}${{ row.variance }}</td>
+        </tr>
+        {% endif %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="muted">No comparable pairs yet.</p>
+    {% endif %}
+    {% if comparison.gaps %}
+    <div class="eyebrow" style="margin-top:12px; color:var(--gap)">Cannot compare (named gaps)</div>
+    {% for gap in comparison.gaps %}
+      <div class="src" style="padding:2px 0">{{ gap }}</div>
+    {% endfor %}
+    {% endif %}
+  </section>
+</div>
+
+<a class="btn" href="{{ url_for('jobs.estimate', slug=j.slug) }}" style="margin-top:12px">← Back to estimate</a>
+{% endblock %}

@@ -33,6 +33,8 @@ TABLE_DOCS = {
     "work_items": "Working scope rows (assembly + inputs).",
     "bid_revisions": "Immutable priced snapshots. Append-only.",
     "price_book": "Material price book with source and confidence.",
+    "price_book_history": "Append-only lineage of price book changes.",
+    "capture_sessions": "Measurement provider interactions with provenance.",
     "price_cache": "Provider response cache.",
     "actuals": "Field actuals boundary (append-only, future analytics).",
     "app_settings": "Application-level settings.",
@@ -41,7 +43,8 @@ TABLE_DOCS = {
 
 #: Tables safe to browse read-only in the admin UI (no secret material).
 BROWSABLE = ("users", "jobs", "bid_revisions", "measurements",
-             "messages", "email_events", "price_book", "actuals")
+             "messages", "email_events", "price_book",
+             "price_book_history", "capture_sessions", "actuals")
 HIDDEN_COLUMNS = {"password_hash", "token_hash", "snapshot_json", "body"}
 
 
@@ -206,6 +209,29 @@ def communications():
                            users_by_id=users_by_id, events=events)
 
 
+# --- measurement providers ---------------------------------------------------
+
+@bp.get("/measurement-providers")
+@admin_required
+def measurement_providers():
+    from webapp.models import CaptureSession
+    from webapp.services.measurement import all_providers
+    rows = []
+    for info, _provider in all_providers(
+            production=current_app.config["PRODUCTION"]):
+        last = (g.db.query(CaptureSession)
+                .filter_by(provider_id=info.id)
+                .order_by(CaptureSession.id.desc()).first())
+        last_error = (g.db.query(CaptureSession)
+                      .filter_by(provider_id=info.id, status="failed")
+                      .order_by(CaptureSession.id.desc()).first())
+        count = g.db.query(CaptureSession).filter_by(
+            provider_id=info.id).count()
+        rows.append({"info": info, "sessions": count,
+                     "last": last, "last_error": last_error})
+    return render_template("admin/providers.html", rows=rows)
+
+
 # --- development outbox ------------------------------------------------------
 
 @bp.get("/outbox")
@@ -216,6 +242,36 @@ def outbox():
     events = (g.db.query(EmailEvent).order_by(EmailEvent.id.desc())
               .limit(100).all())
     return render_template("admin/outbox.html", events=events)
+
+
+# --- analytics ---------------------------------------------------------------
+
+@bp.get("/analytics")
+@admin_required
+def analytics():
+    from webapp.services.analytics import compute_metrics
+    metrics = compute_metrics(g.db, g.store)
+    return render_template("admin/analytics.html", metrics=metrics)
+
+
+@bp.get("/analytics/export/<dataset>.csv")
+@admin_required
+def analytics_export(dataset: str):
+    import csv
+    import io
+    from flask import Response
+    from webapp.services.analytics import EXPORT_DATASETS, export_rows
+    if dataset not in EXPORT_DATASETS:
+        abort(404)
+    header, rows = export_rows(g.db, dataset)
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(header)
+    writer.writerows(rows)
+    return Response(
+        buffer.getvalue(), mimetype="text/csv",
+        headers={"Content-Disposition":
+                 f"attachment; filename=buildersim-{dataset}.csv"})
 
 
 # --- database inspection (read-only) -----------------------------------------

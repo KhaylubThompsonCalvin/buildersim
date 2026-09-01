@@ -64,6 +64,9 @@ erDiagram
     bid_revisions ||--o{ bid_revisions : "parent of"
     messages ||--o{ email_events : "delivered as"
     price_book ||..o{ bid_revisions : "prices (frozen into snapshots)"
+    price_book ||--o{ price_book_history : "lineage of changes"
+    jobs ||--o{ capture_sessions : "captured by"
+    capture_sessions ||--o{ measurements : groups
     price_cache ||..o{ bid_revisions : "provider cache"
     app_settings ||..|| app_settings : "key-value"
 ```
@@ -98,9 +101,11 @@ erDiagram
 | measurements | Measured dimensions with full MeasurementRef provenance and the verification gate. |
 | work_items | Working scope rows: assembly id, stable engine uuid, inputs. |
 | bid_revisions | Immutable priced snapshots: full engine Job + Rollup + GapReport, denormalized totals. |
-| price_book | Material price book rows with supplier, quote date, confidence. |
+| price_book | CURRENT material price book rows with supplier, quote date, confidence, active flag. |
+| price_book_history | Append-only lineage of every price book change (prior values, who, when). |
 | price_cache | Provider response cache (reserved; populated when live providers cache). |
-| actuals | Append-only field actuals for future estimate-vs-actual comparison. |
+| actuals | Append-only field actuals (labor hours, material qty, known material cost) for estimate-vs-actual. |
+| capture_sessions | One row per measurement-provider interaction: provider, operator, device, idempotency ref, honest status. |
 | app_settings | Application-level key-value settings. |
 | alembic_version | Alembic migration bookkeeping. |
 
@@ -121,8 +126,9 @@ erDiagram
 | note | TEXT | yes |  |
 | created_by_id | INTEGER | yes | FK users.id ON DELETE SET NULL |
 | created_at | DATETIME | no |  |
+| sku | VARCHAR(64) | yes |  |
 
-CHECK: `kind IN ('labor_hours', 'material_qty')`; `CAST(value AS REAL) > 0.0`
+CHECK: `kind IN ('labor_hours', 'material_qty', 'material_cost')`; `CAST(value AS REAL) > 0.0`
 
 INDEX: ix_actuals_job ['job_id']
 
@@ -174,6 +180,27 @@ INDEX: ix_auth_tokens_user_purpose ['user_id', 'purpose']
 | created_at | DATETIME | no |  |
 
 CHECK: `revision_number >= 1`; `reason IN ('sealed', 'repriced', 'edited')`
+
+### capture_sessions
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| public_id | VARCHAR(32) | no | UNIQUE |
+| job_id | INTEGER | no | FK jobs.id ON DELETE CASCADE |
+| provider_id | VARCHAR(48) | no |  |
+| provider_type | VARCHAR(24) | no |  |
+| operator_user_id | INTEGER | yes | FK users.id ON DELETE SET NULL |
+| device_info | VARCHAR(255) | yes |  |
+| client_ref | VARCHAR(128) | yes | UNIQUE |
+| status | VARCHAR(16) | no |  |
+| error | TEXT | yes |  |
+| accepted_count | INTEGER | no |  |
+| started_at | DATETIME | no |  |
+| completed_at | DATETIME | yes |  |
+
+CHECK: `provider_type IN ('manual', 'laser', 'lidar_roomplan', 'arcore_depth', 'rgb_metric_depth', 'imported_plan', 'external_device', 'simulated')`; `status IN ('completed', 'failed')`
+
+INDEX: ix_capture_sessions_job ['job_id']; ix_capture_sessions_provider ['provider_id']
 
 ### email_events
 | Column | Type | Null | Notes |
@@ -245,6 +272,7 @@ INDEX: ix_jobs_owner ['owner_user_id']
 | device_meta | TEXT | yes |  |
 | created_at | DATETIME | no |  |
 | updated_at | DATETIME | no |  |
+| capture_session_id | INTEGER | yes | FK capture_sessions.id ON DELETE SET NULL |
 
 CHECK: `confidence IN ('high', 'medium', 'low')`; `method IN ('manual', 'laser', 'lidar_roomplan', 'arcore_depth', 'rgb_metric_depth', 'imported_plan')`; `CAST(value AS REAL) > 0.0`; `verification_status IN ('unverified', 'confirmed', 'corrected')`
 
@@ -276,8 +304,32 @@ INDEX: ix_messages_user ['user_id']
 | supplier | VARCHAR(128) | yes |  |
 | quoted_on | DATE | yes |  |
 | confidence | VARCHAR(16) | no |  |
+| active | BOOLEAN | no |  |
+| updated_at | DATETIME | no |  |
 
 CHECK: `confidence IN ('confirmed', 'escalated', 'seed', 'unresolved')`
+
+### price_book_history
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| entry_id | INTEGER | no | FK price_book.id ON DELETE CASCADE |
+| sku | VARCHAR(64) | no |  |
+| item | VARCHAR(255) | no |  |
+| unit | VARCHAR(16) | no |  |
+| cost | VARCHAR(32) | yes |  |
+| supplier | VARCHAR(128) | yes |  |
+| quoted_on | DATE | yes |  |
+| confidence | VARCHAR(16) | no |  |
+| active | BOOLEAN | no |  |
+| change | VARCHAR(16) | no |  |
+| note | TEXT | yes |  |
+| changed_by_id | INTEGER | yes | FK users.id ON DELETE SET NULL |
+| changed_at | DATETIME | no |  |
+
+CHECK: `change IN ('updated', 'deactivated', 'reactivated')`; `confidence IN ('confirmed', 'escalated', 'seed', 'unresolved')`
+
+INDEX: ix_price_book_history_sku ['sku']
 
 ### price_cache
 | Column | Type | Null | Notes |

@@ -18,7 +18,7 @@ bp = Blueprint("measure", __name__, url_prefix="/jobs/<slug>/measure")
 
 STATES = {
     "capability", "permission", "ready", "scanning", "detected",
-    "review", "unsupported", "manual",
+    "review", "unsupported", "manual", "import",
 }
 
 ERRORS = {
@@ -143,6 +143,26 @@ def manual_add(slug: str):
             "measure/manual.html", j=view, error=ERRORS["label"],
         )
     g.store.add_manual_measurement(view, label=label, value=value, unit=unit)
+    return _stage_or_page(view, "review")
+
+
+@bp.post("/import")
+@admin_required
+def import_measurements(slug: str):
+    """Structured JSON import through the imported-measurements provider.
+    Everything lands UNVERIFIED and waits for confirmation."""
+    from webapp.services.measurement import MeasurementError, ingest
+    view = _job_or_404(slug)
+    try:
+        ingest(g.db, g.store, view, provider_id="import-json",
+               payload={"json": request.form.get("json", "")},
+               operator=g.current_user, mode="append")
+    except MeasurementError as exc:
+        if not _is_htmx():
+            return redirect(url_for(
+                "measure.measure", slug=view.slug, state="import"))
+        return render_template("measure/import.html", j=view, error=str(exc),
+                               json_text=request.form.get("json", ""))
     return _stage_or_page(view, "review")
 
 

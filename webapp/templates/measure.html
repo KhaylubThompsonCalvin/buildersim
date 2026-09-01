@@ -13,6 +13,18 @@
 
 {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
 
+{% set providers = get_measurement_providers() %}
+<div class="row" style="margin: 4px 0 10px">
+  <span class="eyebrow" style="margin:0">Providers</span>
+  {% for info in providers %}
+    <span class="badge badge-{{ 'sim' if info.simulated else 'neutral' }}"
+          title="{{ info.description }}">{{ info.label }}</span>
+  {% endfor %}
+  <span class="muted" style="font-size:.78rem">Real camera / LiDAR / laser
+    providers plug in here later; everything lands unverified until you
+    confirm it.</span>
+</div>
+
 <div id="stage">
   {% include "measure/" + state + ".html" %}
 </div>

@@ -219,8 +219,9 @@ class DbStore:
     # -- pricing infrastructure ----------------------------------------------
 
     def _book_rows(self) -> dict[str, BookRow]:
+        """Active rows only: a deactivated sku resolves unresolved."""
         rows: dict[str, BookRow] = {}
-        for e in self.db.query(PriceBookEntry).all():
+        for e in self.db.query(PriceBookEntry).filter_by(active=True).all():
             rows[e.sku] = BookRow(
                 sku=e.sku, item=e.item, unit=e.unit,
                 cost=Decimal(e.cost) if e.cost else None,
@@ -391,17 +392,20 @@ class DbStore:
         )
         self.db.add(row)
         self.db.flush()
-        s = DEFAULT_SETTINGS
+        # New jobs copy the CURRENT persisted defaults; existing jobs keep
+        # their own settings and sealed revisions stay frozen regardless.
+        from webapp.services.settings import new_job_settings
+        s, burden = new_job_settings(self.db)
         row.settings = JobSettingsRow(
             overhead_method=s["overhead_method"],
             annual_overhead=s["annual_overhead"],
             annual_billable_hours=s["annual_billable_hours"],
-            overhead_pct=None,
+            overhead_pct=s.get("overhead_pct"),
             contingency_pct=s["contingency_pct"],
             target_margin_pct=s["target_margin_pct"],
             material_tax_rate=s["material_tax_rate"],
             labor_taxable=s["labor_taxable"],
-            burden_json=json.dumps(DEFAULT_BURDEN),
+            burden_json=json.dumps(burden),
             staleness_windows_json=json.dumps(s["staleness_windows"]),
         )
         self.price_and_append(
@@ -426,35 +430,12 @@ class DbStore:
 
     # -- measurements ----------------------------------------------------------
 
-    def simulate_scan(self, view: JobView) -> None:
-        """SIMULATED capture fixtures. A rescan refreshes provisional rows
-        only; human-verified rows (confirmed/corrected) are preserved."""
-        row = view.row
-        stamp = datetime(2026, 8, 30, 9, 30)
-        kept = {m.key for m in row.measurements
-                if m.verification_status in ("confirmed", "corrected")}
-        fresh = [
-            ("wall_a.length", "Wall A - length", "12.06", "ft",
-             "sim:roomplan:demo-device", "lidar_roomplan", "high"),
-            ("wall_a.height", "Wall A - height", "9.0", "ft",
-             "sim:roomplan:demo-device", "lidar_roomplan", "high"),
-            ("wall_b.length", "Wall B - length", "10.4", "ft",
-             "sim:rgb-depth:demo-device", "rgb_metric_depth", "low"),
-        ]
-        for m in list(row.measurements):
-            if m.verification_status == "unverified":
-                self.db.delete(m)
-                row.measurements.remove(m)
-        self.db.flush()  # deletes must land before same-key re-inserts
-        for key, label, value, unit, source, method, confidence in fresh:
-            if key in kept:
-                continue
-            row.measurements.append(Measurement(
-                job_id=row.id, key=key, label=label, value=value, unit=unit,
-                source=source, method=method, captured_at=stamp,
-                confidence=confidence, verification_status="unverified",
-            ))
-        self.db.flush()
+    def simulate_scan(self, view: JobView, operator: User | None = None) -> None:
+        """SIMULATED capture through the provider boundary. A rescan
+        refreshes provisional rows only; human-verified rows survive."""
+        from webapp.services.measurement import ingest
+        ingest(self.db, self, view, provider_id="sim-roomplan", payload={},
+               operator=operator, mode="replace_provisional")
 
     def confirm_measurement(self, view: JobView, key: str,
                             corrected_value: Decimal | None = None) -> None:
@@ -472,26 +453,29 @@ class DbStore:
         self.db.flush()
 
     def add_manual_measurement(self, view: JobView, *, label: str,
-                               value: Decimal, unit: str) -> None:
-        row = view.row
-        key = f"manual.{len(row.measurements) + 1}"
-        row.measurements.append(Measurement(
-            job_id=row.id, key=key, label=label, value=str(value), unit=unit,
-            source="manual:web-form", method="manual",
-            captured_at=utcnow(), confidence="high",
-            verification_status="confirmed",
-        ))
-        self.db.flush()
+                               value: Decimal, unit: str,
+                               operator: User | None = None) -> None:
+        from webapp.services.measurement import ingest
+        key = f"manual.{len(view.row.measurements) + 1}"
+        ingest(self.db, self, view, provider_id="manual",
+               payload={"key": key, "label": label, "value": str(value),
+                        "unit": unit},
+               operator=operator, mode="append")
 
     # -- actuals (append-only) -------------------------------------------------
 
     def record_actual(self, view: JobView, *, kind: str, value: Decimal,
                       unit: str, soc_code: str | None = None,
-                      note: str | None = None,
+                      sku: str | None = None, note: str | None = None,
                       recorded_by: User | None = None) -> Actual:
+        if kind not in ("labor_hours", "material_qty", "material_cost"):
+            raise ValueError(f"unknown actual kind {kind!r}")
+        if value <= 0:
+            raise ValueError("actual value must be positive")
         actual = Actual(
             job_id=view.row.id, kind=kind, value=str(value), unit=unit,
-            soc_code=soc_code, recorded_on=utcnow().date(), note=note,
+            soc_code=soc_code, sku=sku, recorded_on=utcnow().date(),
+            note=note,
             created_by_id=recorded_by.id if recorded_by else None,
         )
         self.db.add(actual)
