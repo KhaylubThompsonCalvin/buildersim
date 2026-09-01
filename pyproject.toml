@@ -18,6 +18,7 @@ web = [
     "argon2-cffi==25.1.0",
 ]
 e2e = ["playwright==1.49.1"]
+prod = ["waitress==3.0.2"]
 
 [build-system]
 requires = ["setuptools>=68"]

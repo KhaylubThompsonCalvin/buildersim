@@ -117,6 +117,36 @@ def register_cli(app: Flask) -> None:
         dest = backup_database(current_app.config["DATABASE"], label="manual")
         click.echo(f"backup written: {dest}")
 
+    @app.cli.command("serve")
+    @click.option("--host", default="127.0.0.1")
+    @click.option("--port", default=8080, type=int)
+    @click.option("--threads", default=8, type=int)
+    def serve(host: str, port: int, threads: int) -> None:
+        """Serve with the production WSGI server (waitress)."""
+        from waitress import serve as waitress_serve
+        click.echo(f"waitress serving on http://{host}:{port} "
+                   f"({threads} threads)")
+        waitress_serve(current_app._get_current_object(), host=host,
+                       port=port, threads=threads)
+
+    @app.cli.command("email-status")
+    def email_status() -> None:
+        """Show the configured email provider and whether its settings are
+        present. Never prints secret values."""
+        import os as _os
+        provider = current_app.extensions["email_provider"]
+        click.echo(f"provider: {provider.name}")
+        if provider.name == "smtp":
+            for var in ("BUILDERSIM_SMTP_HOST", "BUILDERSIM_SMTP_PORT",
+                        "BUILDERSIM_SMTP_USERNAME",
+                        "BUILDERSIM_SMTP_PASSWORD",
+                        "BUILDERSIM_SMTP_SENDER"):
+                click.echo(f"  {var}: "
+                           f"{'set' if _os.environ.get(var) else 'MISSING'}")
+        else:
+            click.echo("  development outbox: no external mail leaves "
+                       "this machine")
+
     @app.cli.command("db-upgrade")
     def db_upgrade() -> None:
         """Back up, then migrate the database to head."""

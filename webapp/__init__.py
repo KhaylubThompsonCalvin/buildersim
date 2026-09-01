@@ -78,6 +78,12 @@ def create_app(config: dict | None = None) -> Flask:
     if not app.config.get("SECRET_KEY"):
         app.config["SECRET_KEY"] = _resolve_secret_key(instance_dir)
     if production:
+        import logging
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter(
+            "%(asctime)s %(levelname)s %(name)s %(message)s"))
+        logging.getLogger().setLevel(logging.INFO)
+        logging.getLogger().addHandler(handler)
         trusted = os.environ.get("BUILDERSIM_TRUSTED_HOSTS")
         if not trusted:
             raise RuntimeError(
@@ -184,6 +190,26 @@ def create_app(config: dict | None = None) -> Flask:
     @app.get("/favicon.ico")
     def favicon():
         return app.send_static_file("favicon.svg")
+
+    @app.get("/healthz")
+    def healthz():
+        """Deployment health check: app up, database reachable, schema at
+        head. No authentication (it reveals nothing sensitive) so load
+        balancers and uptime monitors can use it."""
+        from flask import jsonify
+        from sqlalchemy import text as _text
+        try:
+            with app.extensions["db_engine"].connect() as connection:
+                connection.execute(_text("SELECT 1"))
+            db_ok = True
+        except Exception:
+            db_ok = False
+        current = migrate_mod.current_revision(app.config["DATABASE"])
+        head = migrate_mod.head_revision(app.config["DATABASE"])
+        healthy = db_ok and current == head
+        return jsonify(status="ok" if healthy else "degraded",
+                       database=db_ok,
+                       migrations_current=current == head),             200 if healthy else 503
 
     @app.context_processor
     def _globals() -> dict:
