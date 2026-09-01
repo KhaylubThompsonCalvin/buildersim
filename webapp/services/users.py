@@ -1,0 +1,174 @@
+"""Identity lifecycle: invite, verify, activate, authenticate, reset.
+
+Account creation is admin-invite based; there is no public signup. Email
+verification happens by consuming the invitation token and setting a
+password, which activates the account. Responses never reveal whether an
+arbitrary email address exists.
+"""
+from __future__ import annotations
+
+from webapp import security
+from webapp.db import utcnow
+from webapp.models import Job, Message, User
+from webapp.services.emailer import EmailProvider, deliver
+
+
+class UserError(Exception):
+    pass
+
+
+def normalize_email(email: str) -> str:
+    return email.strip().lower()
+
+
+def invite_user(db, provider: EmailProvider, *, email: str, role: str,
+                invited_by: User, base_url: str) -> tuple[User, str]:
+    """Create an invited user and send the invitation email.
+    Returns (user, raw_token). The raw token exists only in the email."""
+    email = normalize_email(email)
+    if not email or "@" not in email:
+        raise UserError("Enter a valid email address.")
+    if db.query(User).filter_by(email=email).one_or_none():
+        raise UserError("A user with that email already exists.")
+    user = User(email=email, role=role, status="invited",
+                invited_by_id=invited_by.id)
+    db.add(user)
+    db.flush()
+    raw = security.issue_token(db, user, "invite")
+    link = f"{base_url}/auth/accept/{raw}"
+    message = Message(
+        user_id=user.id, kind="invitation",
+        subject="You are invited to Manors.ai BuilderSim",
+        body=(f"You have been invited to Manors.ai BuilderSim.\n\n"
+              f"Open this link to verify your email and set a password:\n"
+              f"{link}\n\nThe link is single-use and expires in 7 days."),
+        created_by_id=invited_by.id,
+    )
+    db.add(message)
+    db.flush()
+    deliver(db, provider, to=email, subject=message.subject,
+            template="invitation", body=message.body, message_id=message.id)
+    return user, raw
+
+
+def resend_invitation(db, provider: EmailProvider, *, user: User,
+                      invited_by: User, base_url: str) -> str:
+    if user.status != "invited":
+        raise UserError("Only a pending invitation can be resent.")
+    raw = security.issue_token(db, user, "invite")  # revokes prior links
+    link = f"{base_url}/auth/accept/{raw}"
+    body = (f"Your Manors.ai BuilderSim invitation was resent.\n\n"
+            f"Open this link to verify your email and set a password:\n"
+            f"{link}\n\nEarlier links no longer work. Expires in 7 days.")
+    message = Message(user_id=user.id, kind="invitation",
+                      subject="Your invitation (resent)", body=body,
+                      created_by_id=invited_by.id)
+    db.add(message)
+    db.flush()
+    deliver(db, provider, to=user.email, subject=message.subject,
+            template="invitation", body=body, message_id=message.id)
+    return raw
+
+
+def revoke_invitation(db, user: User) -> None:
+    if user.status != "invited":
+        raise UserError("Only a pending invitation can be revoked.")
+    now = utcnow()
+    for token in user.tokens:
+        if token.consumed_at is None and token.revoked_at is None:
+            token.revoked_at = now
+    user.status = "disabled"
+    user.disabled_at = now
+
+
+def accept_invitation(db, raw_token: str, password: str) -> User | None:
+    """Consume the invite token, verify the email, set the password,
+    activate the account. Single use; returns None on any invalid token."""
+    if len(password) < 10:
+        raise UserError("Use at least 10 characters.")
+    user = security.consume_token(db, raw_token, "invite")
+    if user is None or user.status != "invited":
+        return None
+    user.password_hash = security.hash_password(password)
+    user.status = "active"
+    user.verified_at = utcnow()
+    return user
+
+
+def authenticate(db, email: str, password: str) -> User | None:
+    """Generic failure semantics: the caller learns valid/invalid, never
+    which part failed or whether the account exists."""
+    email = normalize_email(email)
+    user = db.query(User).filter_by(email=email).one_or_none()
+    if not security.throttle_check(db, user):
+        return None
+    if (user is None or user.status != "active"
+            or not user.password_hash
+            or not security.verify_password(user.password_hash, password)):
+        security.record_login_failure(db, user)
+        return None
+    security.record_login_success(user)
+    return user
+
+
+def start_password_reset(db, provider: EmailProvider, *, email: str,
+                         base_url: str) -> None:
+    """Always succeeds from the caller's perspective (no enumeration)."""
+    email = normalize_email(email)
+    user = db.query(User).filter_by(email=email).one_or_none()
+    if user is None or user.status != "active":
+        return
+    raw = security.issue_token(db, user, "reset")
+    link = f"{base_url}/auth/reset/{raw}"
+    body = (f"A password reset was requested for your Manors.ai BuilderSim "
+            f"account.\n\nSet a new password here:\n{link}\n\n"
+            f"The link is single-use and expires in 2 hours. If you did not "
+            f"request this, you can ignore this email.")
+    message = Message(user_id=user.id, kind="password_reset",
+                      subject="Password reset", body=body)
+    db.add(message)
+    db.flush()
+    deliver(db, provider, to=user.email, subject=message.subject,
+            template="password_reset", body=body, message_id=message.id)
+
+
+def complete_password_reset(db, raw_token: str, password: str) -> User | None:
+    if len(password) < 10:
+        raise UserError("Use at least 10 characters.")
+    user = security.consume_token(db, raw_token, "reset")
+    if user is None or user.status != "active":
+        return None
+    user.password_hash = security.hash_password(password)
+    user.session_epoch += 1  # invalidate every outstanding session
+    return user
+
+
+def disable_user(db, user: User) -> None:
+    user.status = "disabled"
+    user.disabled_at = utcnow()
+    user.session_epoch += 1
+
+
+def reactivate_user(db, user: User) -> None:
+    if user.password_hash:
+        user.status = "active"
+        user.disabled_at = None
+    else:
+        user.status = "invited"
+        user.disabled_at = None
+
+
+def send_admin_message(db, provider: EmailProvider, *, user: User,
+                       admin: User, subject: str, body: str,
+                       kind: str = "custom", job: Job | None = None) -> Message:
+    if not subject.strip() or not body.strip():
+        raise UserError("Subject and message are both required.")
+    message = Message(
+        user_id=user.id, job_id=job.id if job else None, kind=kind,
+        subject=subject.strip(), body=body, created_by_id=admin.id,
+    )
+    db.add(message)
+    db.flush()
+    deliver(db, provider, to=user.email, subject=message.subject,
+            template=kind, body=body, message_id=message.id)
+    return message
