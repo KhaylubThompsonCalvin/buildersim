@@ -11,14 +11,23 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest==9.0.2", "pytest-cov==7.0.0"]
-web = ["flask==3.1.2"]
+web = [
+    "flask==3.1.2",
+    "sqlalchemy==2.0.43",
+    "alembic==1.16.2",
+    "argon2-cffi==25.1.0",
+]
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["engine", "engine.models", "engine.providers", "cli", "webapp", "webapp.routes"]
+packages = [
+    "engine", "engine.models", "engine.providers", "cli",
+    "webapp", "webapp.routes", "webapp.services",
+    "webapp.migrations", "webapp.migrations.versions",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
