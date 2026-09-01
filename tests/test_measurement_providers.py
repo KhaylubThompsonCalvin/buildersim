@@ -317,3 +317,20 @@ def test_measurements_persist_with_session_linkage_across_restart(
     assert session.provider_id == "sim-roomplan"
     store2.db.close()
     app2.extensions["db_engine"].dispose()
+
+
+def test_simulated_providers_blocked_from_production_ingestion(app):
+    """Security: a production app must reject simulated/dev provider
+    submissions even if requested explicitly."""
+    store = _store(app)
+    view = store.create_job("Prod block", "QA", "97201")
+    with pytest.raises(m.MeasurementError, match="not available"):
+        m.ingest_submitted(
+            store.db, view, provider_id="external-fixture",
+            items=[{"label": "x", "value": "1", "unit": "ft"}],
+            operator=None, production=True)
+    with pytest.raises(m.MeasurementError, match="not available"):
+        m.ingest(store.db, store, view, provider_id="sim-roomplan",
+                 payload={}, operator=None, production=True)
+    store.db.rollback()
+    store.db.close()

@@ -137,3 +137,46 @@ it.
 
 Backs up first, then migrates to head. The full schema reference is
 `docs/database/schema.md`.
+
+## Query prices, settings, actuals, sessions (sqlite3)
+
+```
+SELECT sku, item, cost, supplier, quoted_on, confidence, active
+  FROM price_book ORDER BY sku;
+SELECT sku, change, cost, changed_at, note FROM price_book_history
+  ORDER BY changed_at DESC;
+SELECT key, value_json FROM app_settings;
+SELECT kind, soc_code, sku, value, unit, recorded_on FROM actuals
+  ORDER BY id DESC;
+SELECT provider_id, provider_type, status, accepted_count, started_at
+  FROM capture_sessions ORDER BY id DESC;
+```
+
+## Analytics exports (browser, admin login)
+
+```
+/admin/analytics
+/admin/analytics/export/jobs.csv
+/admin/analytics/export/revisions.csv
+/admin/analytics/export/measurements.csv
+/admin/analytics/export/actuals.csv
+/admin/analytics/export/price_book.csv
+/admin/analytics/export/capture_sessions.csv
+```
+
+Field classifications: docs/database/data-dictionary.md. Exports are
+read-only and allowlisted; identity, token, and message tables are never
+exportable.
+
+## Measurement ingestion API (future native clients)
+
+```
+POST /api/jobs/<slug>/measurements
+Headers: session cookie + X-CSRF-Token
+Body: {"provider_id": "external-fixture", "client_ref": "scan-uuid",
+       "device_info": "...", "measurements": [
+         {"key": "wall_a.length", "label": "Wall A - length",
+          "value": "12.5", "unit": "ft", "method": "lidar_roomplan"}]}
+```
+
+Submissions are idempotent on client_ref and always land UNVERIFIED.

@@ -33,6 +33,8 @@ TABLE_DOCS = {
     "work_items": "Working scope rows (assembly + inputs).",
     "bid_revisions": "Immutable priced snapshots. Append-only.",
     "price_book": "Material price book with source and confidence.",
+    "price_book_history": "Append-only lineage of price book changes.",
+    "capture_sessions": "Measurement provider interactions with provenance.",
     "price_cache": "Provider response cache.",
     "actuals": "Field actuals boundary (append-only, future analytics).",
     "app_settings": "Application-level settings.",
@@ -41,7 +43,8 @@ TABLE_DOCS = {
 
 #: Tables safe to browse read-only in the admin UI (no secret material).
 BROWSABLE = ("users", "jobs", "bid_revisions", "measurements",
-             "messages", "email_events", "price_book", "actuals")
+             "messages", "email_events", "price_book",
+             "price_book_history", "capture_sessions", "actuals")
 HIDDEN_COLUMNS = {"password_hash", "token_hash", "snapshot_json", "body"}
 
 
