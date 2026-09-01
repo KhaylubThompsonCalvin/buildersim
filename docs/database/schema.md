@@ -67,6 +67,10 @@ erDiagram
     price_book ||--o{ price_book_history : "lineage of changes"
     jobs ||--o{ capture_sessions : "captured by"
     capture_sessions ||--o{ measurements : groups
+    jobs ||--o{ schedule_blocks : planned
+    schedule_blocks ||--o{ schedule_assignments : "crewed by"
+    crew_members ||--o{ schedule_assignments : works
+    users ||--o{ device_credentials : registers
     price_cache ||..o{ bid_revisions : "provider cache"
     app_settings ||..|| app_settings : "key-value"
 ```
@@ -107,6 +111,10 @@ erDiagram
 | actuals | Append-only field actuals (labor hours, material qty, known material cost) for estimate-vs-actual. |
 | capture_sessions | One row per measurement-provider interaction: provider, operator, device, idempotency ref, honest status. |
 | app_settings | Application-level key-value settings. |
+| device_credentials | Capture-client bearer credentials: digests only, ingestion scope, revocable. |
+| crew_members | The people you schedule (trade, optional SOC code, active flag). |
+| schedule_blocks | Planned work blocks; actual start/complete timestamps kept separate. |
+| schedule_assignments | Crew membership of each schedule block. |
 | alembic_version | Alembic migration bookkeeping. |
 
 ## Table inventory (generated from the migrated schema)
@@ -201,6 +209,35 @@ CHECK: `revision_number >= 1`; `reason IN ('sealed', 'repriced', 'edited')`
 CHECK: `provider_type IN ('manual', 'laser', 'lidar_roomplan', 'arcore_depth', 'rgb_metric_depth', 'imported_plan', 'external_device', 'simulated')`; `status IN ('completed', 'failed')`
 
 INDEX: ix_capture_sessions_job ['job_id']; ix_capture_sessions_provider ['provider_id']
+
+### crew_members
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| public_id | VARCHAR(32) | no | UNIQUE |
+| name | VARCHAR(128) | no |  |
+| trade | VARCHAR(64) | no |  |
+| soc_code | VARCHAR(16) | yes |  |
+| notes | TEXT | yes |  |
+| active | BOOLEAN | no |  |
+| created_at | DATETIME | no |  |
+
+### device_credentials
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| public_id | VARCHAR(32) | no | UNIQUE |
+| label | VARCHAR(128) | no |  |
+| secret_hash | VARCHAR(64) | no | UNIQUE |
+| scope | VARCHAR(32) | no |  |
+| created_by_id | INTEGER | yes | FK users.id ON DELETE SET NULL |
+| created_at | DATETIME | no |  |
+| expires_at | DATETIME | yes |  |
+| revoked_at | DATETIME | yes |  |
+| last_used_at | DATETIME | yes |  |
+| use_count | INTEGER | no |  |
+
+CHECK: `scope IN ('measurements:ingest')`
 
 ### email_events
 | Column | Type | Null | Notes |
@@ -344,6 +381,33 @@ INDEX: ix_price_book_history_sku ['sku']
 | fetched_at | DATETIME | no |  |
 
 CHECK: `kind IN ('material', 'labor')`
+
+### schedule_assignments
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| block_id | INTEGER | no | UNIQUE, FK schedule_blocks.id ON DELETE CASCADE |
+| crew_member_id | INTEGER | no | UNIQUE, FK crew_members.id ON DELETE CASCADE |
+
+### schedule_blocks
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| public_id | VARCHAR(32) | no | UNIQUE |
+| job_id | INTEGER | no | FK jobs.id ON DELETE CASCADE |
+| work_item_uuid | VARCHAR(36) | yes |  |
+| work_date | DATE | no |  |
+| start_time | VARCHAR(5) | yes |  |
+| end_time | VARCHAR(5) | yes |  |
+| status | VARCHAR(16) | no |  |
+| notes | TEXT | yes |  |
+| actual_started_at | DATETIME | yes |  |
+| actual_completed_at | DATETIME | yes |  |
+| created_at | DATETIME | no |  |
+
+CHECK: `status IN ('planned', 'started', 'completed', 'cancelled')`; `(start_time IS NULL AND end_time IS NULL) OR (start_time IS NOT NULL AND end_time IS NOT NULL AND start_time < end_time)`
+
+INDEX: ix_schedule_blocks_date ['work_date']; ix_schedule_blocks_job ['job_id']
 
 ### users
 | Column | Type | Null | Notes |

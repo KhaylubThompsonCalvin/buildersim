@@ -180,3 +180,24 @@ Body: {"provider_id": "external-fixture", "client_ref": "scan-uuid",
 ```
 
 Submissions are idempotent on client_ref and always land UNVERIFIED.
+
+## Devices, crews, schedule (sqlite3)
+
+```
+SELECT label, public_id, scope, created_at, expires_at, revoked_at,
+       last_used_at, use_count FROM device_credentials;
+SELECT name, trade, soc_code, active FROM crew_members;
+SELECT work_date, start_time, end_time, status, notes
+  FROM schedule_blocks ORDER BY work_date;
+```
+
+## Production commands
+
+```
+.venv\Scripts\python -m flask --app webapp serve --port 8080   (waitress)
+.venv\Scripts\python -m flask --app webapp email-status
+curl http://127.0.0.1:8080/healthz
+```
+
+Full production runbook: docs/owner/production-deployment.md.
+Owner tour: .venv\Scripts\python scripts\owner_tour.py
