@@ -146,6 +146,13 @@ def forgot():
 
 @bp.post("/forgot")
 def forgot_post():
+    # Same per-IP window as login/signup; the 429 is rate-only and leaks
+    # nothing about whether any account exists.
+    if not security.throttle_check(g.db, None):
+        return render_template(
+            "auth/forgot.html",
+            error="Too many attempts from this address. "
+                  "Wait a few minutes and try again."), 429
     email = request.form.get("email", "")
     user_service.start_password_reset(
         g.db, _provider(), email=email, base_url=_base_url())
@@ -187,4 +194,5 @@ def reset_post(token: str):
             email=peek.email, title="Choose a new password")
     if user is None:
         return render_template("auth/link_invalid.html"), 400
+    user_service.notify_password_changed(g.db, _provider(), user)
     return render_template("auth/reset_done.html")

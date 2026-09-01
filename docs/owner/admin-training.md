@@ -20,6 +20,14 @@ seed; nothing touches production because production does not exist yet.
    exists anywhere; it can only be changed or reset; and admin
    credentials and end-user credentials are entirely separate accounts
    (public signup can never create or touch an admin).
+   Two recovery paths, one rule:
+   NORMAL: the public Forgot password link works for every verified
+   account, admins included: generic response, single-use emailed link,
+   new password, every other session logged out, and a "your password
+   was changed" notice afterward.
+   EMERGENCY (local only): `flask admin-reset-password` at the
+   terminal, for when you cannot receive email; it is deliberately
+   absent from the web UI.
 4. Try a WRONG password five times and note the lockout behavior, then
    wait or reset. Note that the error never tells an attacker whether the
    email exists.

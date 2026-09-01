@@ -42,6 +42,16 @@ def template_db(tmp_path_factory):
     return path
 
 
+@pytest.fixture(autouse=True)
+def _fresh_ip_throttle():
+    """The per-IP abuse window is process-global by design; tests must not
+    leak hits into each other (every test client shares one address)."""
+    from webapp import security
+    security._ip_window.clear()
+    yield
+    security._ip_window.clear()
+
+
 @pytest.fixture()
 def db_path(template_db, tmp_path):
     dest = tmp_path / "app.sqlite"

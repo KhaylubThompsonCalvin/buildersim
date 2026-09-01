@@ -202,6 +202,19 @@ def start_password_reset(db, provider: EmailProvider, *, email: str,
             template="password_reset", body=body, message_id=message.id)
 
 
+def notify_password_changed(db, provider: EmailProvider, user: User) -> None:
+    """Account-security notice after a password actually changed. Never
+    contains the password; recorded honestly as an EmailEvent (system
+    email, so no admin Message row)."""
+    body = ("The password for your Manors.ai BuilderSim account was just "
+            "changed and every other signed-in session was logged out.\n\n"
+            "If you made this change, no action is needed. If you did NOT, "
+            "use Forgot password to take back control, or contact your "
+            "administrator.")
+    deliver(db, provider, to=user.email, subject="Your password was changed",
+            template="password_changed", body=body)
+
+
 def complete_password_reset(db, raw_token: str, password: str) -> User | None:
     if len(password) < 10:
         raise UserError("Use at least 10 characters.")
