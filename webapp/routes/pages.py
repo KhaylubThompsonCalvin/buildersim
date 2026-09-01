@@ -89,6 +89,35 @@ def price_book_new():
     return redirect(url_for("pages.price_book_entry", sku=entry.sku))
 
 
+@bp.post("/price-book/import")
+@admin_required
+def price_book_import():
+    """Supplier CSV import. A database backup is taken FIRST, fail-closed:
+    no backup, no import."""
+    from flask import current_app
+    from webapp.services.jobs import backup_database
+    upload = request.files.get("file")
+    if upload is None or not upload.filename:
+        return render_template(
+            "pricebook.html",
+            **_book_context(error="Choose a CSV file to import.")), 400
+    try:
+        text = upload.read(1024 * 1024).decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return render_template(
+            "pricebook.html",
+            **_book_context(error="The file must be UTF-8 CSV.")), 400
+    backup_database(current_app.config["DATABASE"], label="pre-import")
+    try:
+        report = pb.import_csv(g.db, text, user=g.current_user)
+    except pb.PriceBookError as exc:
+        return render_template(
+            "pricebook.html", **_book_context(error=str(exc))), 400
+    context = _book_context()
+    context["import_report"] = report
+    return render_template("pricebook.html", **context)
+
+
 @bp.get("/price-book/<sku>")
 @admin_required
 def price_book_entry(sku: str):

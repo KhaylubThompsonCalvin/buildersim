@@ -54,6 +54,37 @@
   </div>
 </form>
 
+{% if import_report %}
+<section class="card" style="border-color: var(--chalk)">
+  <div class="eyebrow" style="color: var(--chalk)">Import result</div>
+  <p style="margin:4px 0">{{ import_report.created }} created ·
+    {{ import_report.updated }} updated ·
+    {{ import_report.errors | length }} rejected</p>
+  {% for line, reason in import_report.errors %}
+    <div class="src">line {{ line }}: {{ reason }}</div>
+  {% endfor %}
+  <p class="muted" style="margin:8px 0 0">A database backup was written to
+    instance/Backups/ before this import.</p>
+</section>
+{% endif %}
+
+<form method="post" action="{{ url_for('pages.price_book_import') }}"
+      enctype="multipart/form-data" class="card flat">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="row">
+    <div>
+      <div class="eyebrow">Supplier CSV import</div>
+      <p class="muted" style="margin:2px 0 0">Columns: sku,item,unit,cost,supplier,quoted_on,confidence.
+        Rows validate like manual entries; updates keep history; a backup
+        is taken first.</p>
+    </div>
+    <span class="spacer"></span>
+    <input type="file" name="file" accept=".csv" aria-label="CSV file"
+           style="min-height:var(--tap)">
+    <button class="btn" type="submit">Import CSV</button>
+  </div>
+</form>
+
 <form method="get" action="{{ url_for('pages.price_book') }}" class="row" style="margin: 14px 0">
   <input type="text" name="q" value="{{ q }}" placeholder="Search sku, item, supplier"
          aria-label="Search price book" style="flex:2; min-width:160px">

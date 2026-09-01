@@ -140,3 +140,30 @@ registry and capability model, the external-bridge fixture that exercises
 the exact contract a native client will use, adversarial API tests, and
 admin provider visibility. Physical-device acceptance is marked
 OWNER DEVICE REQUIRED.
+
+---
+
+## Addendum (v1 completion runway, 2026-09-01): toolchains, licensing, and MeasurementRef mapping
+
+Written after the device authentication layer, device API v1, and the
+contract fixtures shipped. The integration surface each platform targets
+is now concrete: authenticate with a device credential, POST the
+contract, land unverified.
+
+### Per-platform requirements table
+
+| Platform | Toolchain | Hardware | Data produced | MeasurementRef mapping | Licensing/commercial | Testing without hardware |
+|---|---|---|---|---|---|---|
+| RoomPlan (iOS) | Xcode on macOS, Apple Developer Program (paid annual) for device deploy/distribution | LiDAR iPhone/iPad | structured room: walls/doors/windows/openings with metric dimensions | method lidar_roomplan; key per surface (wall_a.length); confidence from surface classification; device_info from model | Apple frameworks usable in App Store/enterprise apps under the developer agreement; VERIFY current terms at implementation | contract fixtures (done); UI states (done); everything past the bridge needs the device |
+| ARCore Depth (Android) | Android Studio; Google Play deploy | ARCore-certified device (ToF sensor strongly preferred) | operator-selected point distances; depth images | method arcore_depth; keys chosen by operator flow; confidence from depth confidence where exposed, default medium/low | ARCore SDK under Google's terms, generally commercial-friendly; VERIFY current terms | same as above |
+| Bluetooth laser meters | vendor SDK (Leica/Bosch classes publish them) or documented BLE GATT; native app hosts the pairing | the physical meter | single distances, high accuracy | method laser; confidence high; device_info from meter identity | per-vendor SDK license; AVOID reverse-engineered profiles for product use; VERIFY per vendor | fixture laser.json exercises the contract |
+| RGB metric depth | separate inference service (PyTorch-class), NOT in this Flask app | any camera, plus ground-truth hardware to validate | dense relative/metric depth; scale reliability is the open problem | method rgb_metric_depth; confidence low by default, always | model-specific: code license AND weights license can differ; some metric checkpoints restrict commercial use; VERIFY per model before adoption | fixture rgb_depth.json; accuracy claims impossible without ground truth |
+
+### Standing decision
+
+Unchanged from the original spec and re-affirmed with the software side
+now complete: implementation is OWNER DEVICE REQUIRED on all four paths.
+What a native developer needs on day one now exists: the credential
+scheme, the versioned contract, the fixtures, the admin registration
+surface, and the confirm/correct trust gate that makes device error
+survivable.

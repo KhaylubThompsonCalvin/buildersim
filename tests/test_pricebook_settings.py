@@ -305,3 +305,73 @@ def test_settings_saved_via_http(admin_client):
     assert response.status_code == 302
     html = admin_client.get("/settings").get_data(as_text=True)
     assert "book:WebCo" in html and "45" in html
+
+
+# --- supplier CSV import -----------------------------------------------------
+
+IMPORT_CSV = """sku,item,unit,cost,supplier,quoted_on,confidence
+IMP-1,Imported widget,ea,7.25,SupplyCo,2026-08-15,confirmed
+2X4-STUD,2x4x8 SPF stud,ea,4.44,SupplyCo,2026-08-20,confirmed
+BAD-1,No cost confirmed,ea,,SupplyCo,,confirmed
+IMP-2,Placeholder,ea,,,,seed
+"""
+
+
+def _upload(client, text, name="book.csv"):
+    import io
+    return client.post(
+        "/price-book/import",
+        data={"_csrf": CSRF, "file": (io.BytesIO(text.encode()), name)},
+        content_type="multipart/form-data")
+
+
+def test_csv_import_creates_updates_rejects_and_backs_up(admin_client, app,
+                                                         db_path):
+    backups = db_path.parent / "Backups"
+    before = len(list(backups.glob("*"))) if backups.exists() else 0
+    response = _upload(admin_client, IMPORT_CSV)
+    assert response.status_code == 200, response.get_data(as_text=True)
+    html = response.get_data(as_text=True)
+    assert "2 created" in html and "1 updated" in html and "1 rejected" in html
+    assert "line 4" in html and "never" in html  # named rejection reason
+    db = _db(app)
+    assert db.query(PriceBookEntry).filter_by(sku="IMP-1").one().cost == "7.25"
+    stud = db.query(PriceBookEntry).filter_by(sku="2X4-STUD").one()
+    assert stud.cost == "4.44"
+    history = pb.history_for(db, "2X4-STUD")
+    assert history[0].note == "csv import"
+    assert db.query(PriceBookEntry).filter_by(
+        sku="IMP-2").one().confidence == "seed"
+    db.close()
+    after_backups = db_path.parent / "Backups"
+    assert len(list(after_backups.glob("*pre-import*"))) >= 1
+    assert len(list(after_backups.glob("*"))) > before
+
+
+def test_csv_import_rejects_wrong_header(admin_client):
+    response = _upload(admin_client, "sku,cost\nX,1\n")
+    assert response.status_code == 400
+    assert "header must be exactly" in response.get_data(as_text=True)
+
+
+def test_csv_import_never_mutates_revisions(admin_client, app):
+    store = _store(app)
+    frozen = [(r.number, r.rollup.price)
+              for r in store.get("kitchen-smith").revisions]
+    _upload(admin_client, IMPORT_CSV.replace("IMP-", "IMQ-"))
+    store.db.expire_all()
+    assert [(r.number, r.rollup.price)
+            for r in store.get("kitchen-smith").revisions] == frozen
+    store.db.close()
+
+
+def test_csv_import_denied_to_end_users(app):
+    _, email, password = make_end_user(app, email="csvdeny@test.local")
+    c = app.test_client()
+    login(c, email=email, password=password)
+    seed_csrf(c)
+    import io
+    response = c.post("/price-book/import", data={
+        "_csrf": CSRF, "file": (io.BytesIO(b"x"), "x.csv")},
+        content_type="multipart/form-data")
+    assert response.status_code == 403
