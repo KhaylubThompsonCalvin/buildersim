@@ -525,6 +525,42 @@ class Actual(Base):
         DateTime, nullable=False, default=utcnow)
 
 
+# --- device credentials ------------------------------------------------------
+
+DEVICE_SCOPES = ("measurements:ingest",)
+
+
+class DeviceCredential(Base):
+    """A registered capture client's credential. The bearer secret is shown
+    exactly once at creation; only its SHA-256 digest is stored, so a
+    database read cannot impersonate a device. Never a login: it
+    authenticates the device API blueprint only."""
+
+    __tablename__ = "device_credentials"
+    __table_args__ = (
+        CheckConstraint("scope IN ('measurements:ingest')",
+                        name="device_credentials_scope"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    #: Public credential id: the lookup half of the bearer token.
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    label: Mapped[str] = mapped_column(String(128), nullable=False)
+    secret_hash: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False)
+    scope: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="measurements:ingest")
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime)
+    use_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
 # --- application settings ----------------------------------------------------
 
 class AppSetting(Base):

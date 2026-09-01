@@ -26,6 +26,11 @@
     <p class="muted">Health, migration revision, tables, row counts,
       read-only browsing, backups.</p>
   </div></a>
+  <a class="joblink" href="{{ url_for('admin.devices') }}"><div class="card">
+    <h2>Device credentials</h2>
+    <p class="muted">Register capture clients (future RoomPlan/ARCore/laser
+      apps). Ingestion-only bearer tokens, shown once, revocable.</p>
+  </div></a>
   <a class="joblink" href="{{ url_for('admin.analytics') }}"><div class="card">
     <h2>Analytics</h2>
     <p class="muted">Honest metrics from persisted data, with definitions;

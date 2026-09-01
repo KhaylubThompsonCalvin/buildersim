@@ -37,6 +37,7 @@ TABLE_DOCS = {
     "capture_sessions": "Measurement provider interactions with provenance.",
     "price_cache": "Provider response cache.",
     "actuals": "Field actuals boundary (append-only, future analytics).",
+    "device_credentials": "Capture-client bearer credentials (digests only).",
     "app_settings": "Application-level settings.",
     "alembic_version": "Alembic migration bookkeeping.",
 }
@@ -207,6 +208,61 @@ def communications():
               if e.message_id}
     return render_template("admin/communications.html", messages=messages,
                            users_by_id=users_by_id, events=events)
+
+
+# --- device credentials ------------------------------------------------------
+
+@bp.get("/devices")
+@admin_required
+def devices():
+    from webapp.models import DeviceCredential
+    rows = (g.db.query(DeviceCredential)
+            .order_by(DeviceCredential.id.desc()).all())
+    return render_template("admin/devices.html", rows=rows,
+                           new_token=None, error=None)
+
+
+@bp.post("/devices/create")
+@admin_required
+def device_create():
+    from webapp.models import DeviceCredential
+    from webapp.services.devices import create_credential
+    expires_raw = (request.form.get("expires_days") or "").strip()
+    try:
+        expires_days = int(expires_raw) if expires_raw else None
+        if expires_days is not None and expires_days <= 0:
+            raise ValueError
+    except ValueError:
+        expires_days, err = None, "Expiry must be a positive number of days."
+    else:
+        err = None
+    if err is None:
+        try:
+            credential, raw_token = create_credential(
+                g.db, label=request.form.get("label", ""),
+                created_by=g.current_user, expires_days=expires_days)
+        except ValueError as exc:
+            err = str(exc)
+    rows = (g.db.query(DeviceCredential)
+            .order_by(DeviceCredential.id.desc()).all())
+    if err:
+        return render_template("admin/devices.html", rows=rows,
+                               new_token=None, error=err), 400
+    return render_template("admin/devices.html", rows=rows,
+                           new_token=raw_token, error=None)
+
+
+@bp.post("/devices/<public_id>/revoke")
+@admin_required
+def device_revoke(public_id: str):
+    from webapp.models import DeviceCredential
+    from webapp.services.devices import revoke_credential
+    credential = (g.db.query(DeviceCredential)
+                  .filter_by(public_id=public_id).one_or_none())
+    if credential is None:
+        abort(404)
+    revoke_credential(g.db, credential)
+    return redirect(url_for("admin.devices"))
 
 
 # --- measurement providers ---------------------------------------------------

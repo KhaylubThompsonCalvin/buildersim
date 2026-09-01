@@ -135,7 +135,12 @@ def create_app(config: dict | None = None) -> Flask:
                           app.extensions["crosswalk"])
         g.current_user = security.load_current_user(g.db)
         if request.method in ("POST", "PUT", "PATCH", "DELETE"):
-            security.verify_csrf()
+            # The device API authenticates by bearer header and carries no
+            # cookies, so CSRF does not apply there (see the device auth
+            # design spec); every cookie-authenticated mutation stays
+            # CSRF-checked.
+            if request.blueprint != "device_api":
+                security.verify_csrf()
         return None
 
     @app.teardown_request
@@ -160,12 +165,14 @@ def create_app(config: dict | None = None) -> Flask:
     # --- blueprints ----------------------------------------------------------
     from webapp.routes import admin as admin_routes
     from webapp.routes import api as api_routes
+    from webapp.routes import device_api as device_api_routes
     from webapp.routes import auth as auth_routes
     from webapp.routes import jobs, measure, pages
     from webapp.routes import portal as portal_routes
 
     app.register_blueprint(auth_routes.bp)
     app.register_blueprint(api_routes.bp)
+    app.register_blueprint(device_api_routes.bp)
     app.register_blueprint(admin_routes.bp)
     app.register_blueprint(portal_routes.bp)
     app.register_blueprint(pages.bp)

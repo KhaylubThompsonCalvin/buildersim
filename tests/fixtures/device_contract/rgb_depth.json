@@ -1,0 +1,9 @@
+{
+  "provider_id": "external-fixture",
+  "client_ref": "rgbdepth-fixture-0001",
+  "device_info": "CONTRACT FIXTURE: RGB metric-depth estimate",
+  "measurements": [
+    {"key": "wall_c.length", "label": "Wall C - length", "value": "11.2",
+     "unit": "ft", "method": "rgb_metric_depth", "confidence": "low"}
+  ]
+}
