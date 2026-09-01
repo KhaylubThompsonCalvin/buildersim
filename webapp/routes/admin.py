@@ -206,6 +206,29 @@ def communications():
                            users_by_id=users_by_id, events=events)
 
 
+# --- measurement providers ---------------------------------------------------
+
+@bp.get("/measurement-providers")
+@admin_required
+def measurement_providers():
+    from webapp.models import CaptureSession
+    from webapp.services.measurement import all_providers
+    rows = []
+    for info, _provider in all_providers(
+            production=current_app.config["PRODUCTION"]):
+        last = (g.db.query(CaptureSession)
+                .filter_by(provider_id=info.id)
+                .order_by(CaptureSession.id.desc()).first())
+        last_error = (g.db.query(CaptureSession)
+                      .filter_by(provider_id=info.id, status="failed")
+                      .order_by(CaptureSession.id.desc()).first())
+        count = g.db.query(CaptureSession).filter_by(
+            provider_id=info.id).count()
+        rows.append({"info": info, "sessions": count,
+                     "last": last, "last_error": last_error})
+    return render_template("admin/providers.html", rows=rows)
+
+
 # --- development outbox ------------------------------------------------------
 
 @bp.get("/outbox")

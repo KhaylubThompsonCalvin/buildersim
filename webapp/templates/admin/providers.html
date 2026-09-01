@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% set active_tab = 'admin' %}
+{% block title %}Measurement providers{% endblock %}
+{% block content %}
+<h1>Measurement providers</h1>
+<p class="muted">Every way a measurement can enter the system. Provider
+  output is evidence: nothing feeds an estimate until a person confirms or
+  corrects it (manual entry excepted, where the person is the source).
+  Real camera, LiDAR, and laser integrations will register here without the
+  application changing shape.</p>
+
+{% for row in rows %}
+<section class="card">
+  <div class="row">
+    <h2 style="margin:0">{{ row.info.label }}</h2>
+    <span class="badge badge-neutral">{{ row.info.type }}</span>
+    {% if row.info.simulated %}<span class="badge badge-sim">SIMULATED</span>{% endif %}
+    <span class="badge badge-{{ 'confirmed' if row.info.available else 'unresolved' }}"><span class="tick"></span>{{ 'available' if row.info.available else 'unavailable' }}</span>
+    <span class="spacer"></span>
+    <span class="src">{{ row.info.id }} v{{ row.info.version }}</span>
+  </div>
+  <p class="muted" style="margin:6px 0">{{ row.info.description }}</p>
+  <div class="row" style="font-size:.82rem">
+    <span class="src">units: {{ row.info.supported_units | join(', ') }}</span>
+    <span class="src">methods: {{ row.info.supported_methods | join(', ') }}</span>
+    <span class="src">device: {{ row.info.device_requirements }}</span>
+    <span class="src">confirmation {{ 'required' if row.info.requires_confirmation else 'not required (human source)' }}</span>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <span class="badge badge-neutral">{{ row.sessions }} session{{ 's' if row.sessions != 1 }}</span>
+    {% if row.last %}<span class="src">last: {{ row.last.started_at.strftime('%Y-%m-%d %H:%M') }} · {{ row.last.status }} · {{ row.last.accepted_count }} accepted</span>{% endif %}
+    {% if row.last_error %}<span class="badge badge-unresolved"><span class="tick"></span>last error</span>
+      <span class="src">{{ row.last_error.error }}</span>{% endif %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

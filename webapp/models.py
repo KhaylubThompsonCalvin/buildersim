@@ -248,6 +248,54 @@ MEASUREMENT_METHODS = (
     "manual", "laser", "lidar_roomplan", "arcore_depth",
     "rgb_metric_depth", "imported_plan",
 )
+PROVIDER_TYPES = (
+    "manual", "laser", "lidar_roomplan", "arcore_depth",
+    "rgb_metric_depth", "imported_plan", "external_device", "simulated",
+)
+SESSION_STATUSES = ("completed", "failed")
+
+
+class CaptureSession(Base):
+    """One measurement-capture interaction with a provider.
+
+    Exists for three concrete reasons: idempotent external ingestion
+    (client_ref), grouping a batch of measurements with shared device and
+    provider provenance, and admin provider-health visibility (last
+    interaction, last error). Sessions are recorded atomically at ingestion
+    time, so there is no 'open' state yet; a future streaming capture flow
+    would add one deliberately."""
+
+    __tablename__ = "capture_sessions"
+    __table_args__ = (
+        CheckConstraint(
+            f"provider_type IN {PROVIDER_TYPES!r}",
+            name="capture_sessions_provider_type"),
+        CheckConstraint(
+            f"status IN {SESSION_STATUSES!r}", name="capture_sessions_status"),
+        Index("ix_capture_sessions_job", "job_id"),
+        Index("ix_capture_sessions_provider", "provider_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    provider_id: Mapped[str] = mapped_column(String(48), nullable=False)
+    provider_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    operator_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    device_info: Mapped[str | None] = mapped_column(String(255))
+    #: Client-supplied idempotency key; a resubmission with the same ref
+    #: returns the original session instead of duplicating measurements.
+    client_ref: Mapped[str | None] = mapped_column(String(128), unique=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    error: Mapped[str | None] = mapped_column(Text)
+    accepted_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime)
 MEASUREMENT_CONFIDENCES = ("high", "medium", "low")
 VERIFICATION_STATUSES = ("unverified", "confirmed", "corrected")
 
@@ -285,6 +333,8 @@ class Measurement(Base):
     verification_status: Mapped[str] = mapped_column(
         String(16), nullable=False, default="unverified")
     device_meta: Mapped[str | None] = mapped_column(Text)
+    capture_session_id: Mapped[int | None] = mapped_column(
+        ForeignKey("capture_sessions.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(
@@ -450,7 +500,8 @@ class Actual(Base):
     __tablename__ = "actuals"
     __table_args__ = (
         CheckConstraint(
-            "kind IN ('labor_hours', 'material_qty')", name="actuals_kind"),
+            "kind IN ('labor_hours', 'material_qty', 'material_cost')",
+            name="actuals_kind"),
         CheckConstraint("CAST(value AS REAL) > 0.0", name="actuals_positive"),
         Index("ix_actuals_job", "job_id"),
     )
@@ -462,6 +513,7 @@ class Actual(Base):
         ForeignKey("bid_revisions.id", ondelete="SET NULL"))
     work_item_uuid: Mapped[str | None] = mapped_column(String(36))
     soc_code: Mapped[str | None] = mapped_column(String(16))
+    sku: Mapped[str | None] = mapped_column(String(64))
     kind: Mapped[str] = mapped_column(String(16), nullable=False)
     value: Mapped[str] = mapped_column(String(32), nullable=False)
     unit: Mapped[str] = mapped_column(String(16), nullable=False)

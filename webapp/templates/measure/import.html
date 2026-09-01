@@ -1,0 +1,25 @@
+<div class="card">
+  <h2>Import measurements</h2>
+  <p class="muted">Paste a JSON array of measurements from a plan takeoff or
+    another tool. Everything imported lands <strong>unverified</strong> and
+    waits for your confirmation: imported data is evidence, not truth.</p>
+  {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+  <form hx-post="{{ url_for('measure.import_measurements', slug=j.slug) }}"
+        hx-target="#stage" hx-swap="innerHTML"
+        hx-disabled-elt="find button[type='submit']">
+    <label class="field">
+      <span class="name">Measurements (JSON)</span>
+      <textarea name="json" required rows="8" spellcheck="false"
+        style="width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:.85rem var(--mono)"
+        placeholder='[{"label": "Wall A - length", "value": "12.5", "unit": "ft"}]'>{{ json_text or '' }}</textarea>
+    </label>
+    <p class="muted" style="margin:4px 0 10px">Each object: label, value,
+      unit (ft, in, sf, lf, m, cm); optional key, method, confidence.</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" type="submit">Import as unverified</button>
+      <button class="btn" type="button"
+              hx-get="{{ url_for('measure.state', slug=j.slug, state='review') }}"
+              hx-target="#stage" hx-swap="innerHTML">Back to review</button>
+    </div>
+  </form>
+</div>

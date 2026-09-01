@@ -6,6 +6,9 @@
     preview each path.</p>
   <div class="viewfinder">device capability check - simulated</div>
   <div class="btn-row">
+    <button class="btn"
+            hx-get="{{ url_for('measure.state', slug=j.slug, state='import') }}"
+            hx-target="#stage" hx-swap="innerHTML">Import measurements</button>
     <button class="btn btn-primary"
             hx-get="{{ url_for('measure.state', slug=j.slug, state='permission') }}"
             hx-target="#stage" hx-swap="innerHTML">Simulate: scanning supported</button>

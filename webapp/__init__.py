@@ -159,11 +159,13 @@ def create_app(config: dict | None = None) -> Flask:
 
     # --- blueprints ----------------------------------------------------------
     from webapp.routes import admin as admin_routes
+    from webapp.routes import api as api_routes
     from webapp.routes import auth as auth_routes
     from webapp.routes import jobs, measure, pages
     from webapp.routes import portal as portal_routes
 
     app.register_blueprint(auth_routes.bp)
+    app.register_blueprint(api_routes.bp)
     app.register_blueprint(admin_routes.bp)
     app.register_blueprint(portal_routes.bp)
     app.register_blueprint(pages.bp)
@@ -183,6 +185,11 @@ def create_app(config: dict | None = None) -> Flask:
             "store": g.get("store"),
             "current_user": g.get("current_user"),
             "csrf_token": security.csrf_token,
+            "get_measurement_providers": lambda: [
+                info for info, _p in __import__(
+                    "webapp.services.measurement",
+                    fromlist=["all_providers"]).all_providers(
+                        production=app.config["PRODUCTION"])],
         }
 
     # --- CLI -----------------------------------------------------------------

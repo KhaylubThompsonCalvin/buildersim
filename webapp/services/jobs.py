@@ -430,35 +430,12 @@ class DbStore:
 
     # -- measurements ----------------------------------------------------------
 
-    def simulate_scan(self, view: JobView) -> None:
-        """SIMULATED capture fixtures. A rescan refreshes provisional rows
-        only; human-verified rows (confirmed/corrected) are preserved."""
-        row = view.row
-        stamp = datetime(2026, 8, 30, 9, 30)
-        kept = {m.key for m in row.measurements
-                if m.verification_status in ("confirmed", "corrected")}
-        fresh = [
-            ("wall_a.length", "Wall A - length", "12.06", "ft",
-             "sim:roomplan:demo-device", "lidar_roomplan", "high"),
-            ("wall_a.height", "Wall A - height", "9.0", "ft",
-             "sim:roomplan:demo-device", "lidar_roomplan", "high"),
-            ("wall_b.length", "Wall B - length", "10.4", "ft",
-             "sim:rgb-depth:demo-device", "rgb_metric_depth", "low"),
-        ]
-        for m in list(row.measurements):
-            if m.verification_status == "unverified":
-                self.db.delete(m)
-                row.measurements.remove(m)
-        self.db.flush()  # deletes must land before same-key re-inserts
-        for key, label, value, unit, source, method, confidence in fresh:
-            if key in kept:
-                continue
-            row.measurements.append(Measurement(
-                job_id=row.id, key=key, label=label, value=value, unit=unit,
-                source=source, method=method, captured_at=stamp,
-                confidence=confidence, verification_status="unverified",
-            ))
-        self.db.flush()
+    def simulate_scan(self, view: JobView, operator: User | None = None) -> None:
+        """SIMULATED capture through the provider boundary. A rescan
+        refreshes provisional rows only; human-verified rows survive."""
+        from webapp.services.measurement import ingest
+        ingest(self.db, self, view, provider_id="sim-roomplan", payload={},
+               operator=operator, mode="replace_provisional")
 
     def confirm_measurement(self, view: JobView, key: str,
                             corrected_value: Decimal | None = None) -> None:
@@ -476,16 +453,14 @@ class DbStore:
         self.db.flush()
 
     def add_manual_measurement(self, view: JobView, *, label: str,
-                               value: Decimal, unit: str) -> None:
-        row = view.row
-        key = f"manual.{len(row.measurements) + 1}"
-        row.measurements.append(Measurement(
-            job_id=row.id, key=key, label=label, value=str(value), unit=unit,
-            source="manual:web-form", method="manual",
-            captured_at=utcnow(), confidence="high",
-            verification_status="confirmed",
-        ))
-        self.db.flush()
+                               value: Decimal, unit: str,
+                               operator: User | None = None) -> None:
+        from webapp.services.measurement import ingest
+        key = f"manual.{len(view.row.measurements) + 1}"
+        ingest(self.db, self, view, provider_id="manual",
+               payload={"key": key, "label": label, "value": str(value),
+                        "unit": unit},
+               operator=operator, mode="append")
 
     # -- actuals (append-only) -------------------------------------------------
 
