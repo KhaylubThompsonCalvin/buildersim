@@ -9,7 +9,7 @@ from engine.providers.local_book import LocalBookProvider
 from engine.takeoff import MaterialQty
 
 BOOK = pathlib.Path(__file__).parent / "fixtures" / "price_book.csv"
-CTX = PriceContext(site_zip="97201", metro="CBSA-38900", as_of=date(2026, 8, 9), staleness_days=90)
+CTX = PriceContext(site_zip="97201", metro="CBSA-38900", as_of=date(2026, 8, 9), staleness_windows={"default": 90})
 
 
 def _chain():

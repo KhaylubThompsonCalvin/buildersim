@@ -7,7 +7,7 @@ from engine.providers.base import ProviderChain
 from engine.providers.local_book import LocalBookProvider
 
 BOOK = pathlib.Path(__file__).parent / "fixtures" / "price_book.csv"
-CTX = PriceContext(site_zip="97201", metro="CBSA-38900", as_of=date(2026, 8, 9), staleness_days=90)
+CTX = PriceContext(site_zip="97201", metro="CBSA-38900", as_of=date(2026, 8, 9), staleness_windows={"default": 90})
 
 
 def test_confirmed_row_resolves():
@@ -32,7 +32,7 @@ def test_unknown_sku_returns_none_so_the_chain_can_continue():
 def test_stale_row_is_included_but_flagged():
     ref = LocalBookProvider.from_csv(BOOK).material("DW-12", CTX)
     assert ref.included is True
-    assert ref.is_stale(CTX.as_of, CTX.staleness_days) is True
+    assert ref.is_stale(CTX.as_of, CTX.staleness_windows["default"]) is True
 
 
 def test_book_provides_no_labor():

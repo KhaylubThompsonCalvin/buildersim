@@ -35,7 +35,7 @@ def build_job(
         target_margin_pct=_dec(spec["settings"]["target_margin_pct"]),
         material_tax_rate=_dec(spec["settings"]["material_tax_rate"]),
         labor_taxable=bool(spec["settings"]["labor_taxable"]),
-        staleness_days=int(spec["settings"].get("staleness_days", 90)),
+        **_windows_kwargs(spec["settings"]),
     )
 
     items: list[WorkItem] = []
@@ -51,7 +51,7 @@ def build_job(
             continue
 
         items.append(WorkItem(
-            id=uuid.uuid4(),
+            id=_uuid(raw.get("id")),
             assembly_id=assembly.id,
             pack_hash=assembly.pack_hash,
             name=raw.get("name", assembly.name),
@@ -63,7 +63,7 @@ def build_job(
         ))
 
     return Job(
-        id=uuid.uuid4(), name=spec["name"], client=spec.get("client"),
+        id=_uuid(spec.get("id")), name=spec["name"], client=spec.get("client"),
         site_zip=spec["site_zip"], status="draft",
         created_at=datetime.now(), bid_date=None,
         work_items=items, settings=settings, revision=1,
@@ -76,6 +76,21 @@ def _invalid(raw: dict, pack_hash: str, error: str) -> WorkItem:
         name=raw.get("name", "?"), inputs={}, waste_pct_override=None,
         material_lines=[], labor_lines=[], valid=False, error=error,
     )
+
+
+def _windows_kwargs(settings: dict) -> dict:
+    """Per-source staleness windows from the spec, engine defaults otherwise."""
+    raw = settings.get("staleness_windows")
+    if raw is None:
+        return {}
+    return {"staleness_windows": {str(k): int(v) for k, v in raw.items()}}
+
+
+def _uuid(value) -> uuid.UUID:
+    """Caller-supplied identity when given (stable persistence ids)."""
+    if value is None:
+        return uuid.uuid4()
+    return value if isinstance(value, uuid.UUID) else uuid.UUID(str(value))
 
 
 def _dec(value) -> Decimal | None:

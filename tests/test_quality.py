@@ -27,7 +27,7 @@ def _job(lines, **setting_overrides) -> Job:
         overhead_method="per_labor_hour", annual_overhead=Decimal("60000"),
         annual_billable_hours=Decimal("1500"), overhead_pct=None,
         contingency_pct=Decimal("0.05"), target_margin_pct=Decimal("0.25"),
-        material_tax_rate=Decimal("0"), labor_taxable=False, staleness_days=90,
+        material_tax_rate=Decimal("0"), labor_taxable=False, staleness_windows={"default": 90},
     )
     return Job(
         id=uuid.uuid4(), name="T", client=None, site_zip="97201", status="draft",
