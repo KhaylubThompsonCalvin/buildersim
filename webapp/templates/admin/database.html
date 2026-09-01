@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% set active_tab = 'admin' %}
+{% block title %}Database{% endblock %}
+{% block content %}
+<h1>Database</h1>
+<p class="muted">Read-only inspection. Changes happen through the
+  application's own services, never raw SQL from the browser.</p>
+
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="eyebrow">Health</div>
+    <div class="rollup">
+      <div class="line"><span class="label">Integrity (quick_check)</span><span class="mono">{{ integrity }}</span></div>
+      <div class="line"><span class="label">Foreign keys enforced</span><span class="mono">{{ 'yes' if fk_on else 'NO' }}</span></div>
+      <div class="line"><span class="label">Alembic current</span><span class="mono">{{ alembic_current }}</span></div>
+      <div class="line"><span class="label">Alembic head</span><span class="mono">{{ alembic_head }}</span></div>
+      <div class="line"><span class="label">Up to date</span><span class="mono">{{ 'yes' if alembic_current == alembic_head else 'MIGRATION PENDING' }}</span></div>
+    </div>
+    <p class="src" style="margin-top:8px">{{ db_path }}</p>
+  </section>
+  <section class="card">
+    <div class="eyebrow">Recent backups</div>
+    {% for b in backups %}<div class="src">{{ b }}</div>
+    {% else %}<p class="muted">No backups yet. Run <span class="mono">flask db-backup</span>.</p>{% endfor %}
+    <p class="muted" style="margin-top:8px">A timestamped backup is written
+      automatically before any migration of a non-empty database.</p>
+  </section>
+</div>
+
+<div class="card">
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>Table</th><th class="num">Rows</th><th>Purpose</th><th></th></tr></thead>
+    <tbody>
+      {% for t in tables %}
+      <tr>
+        <td class="mono">{{ t.name }}</td>
+        <td class="num">{{ t.rows }}</td>
+        <td class="muted">{{ t.doc }}</td>
+        <td>{% if t.browsable %}<a href="{{ url_for('admin.database_table', table=t.name) }}">Browse</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

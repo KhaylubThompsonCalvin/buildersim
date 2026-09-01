@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% set active_tab = 'admin' %}
+{% block title %}{{ user.email }}{% endblock %}
+{% block content %}
+<div class="row">
+  <h1 style="margin:0">{{ user.email }}</h1>
+  <span class="spacer"></span>
+  <span class="badge badge-neutral">{{ user.role }}</span>
+  <span class="badge badge-{{ 'confirmed' if user.status == 'active' else 'unresolved' if user.status == 'disabled' else 'medium' }}"><span class="tick"></span>{{ user.status }}</span>
+</div>
+<p class="muted">Created {{ user.created_at.strftime('%Y-%m-%d') }}
+  {% if user.verified_at %} · verified {{ user.verified_at.strftime('%Y-%m-%d') }}{% endif %}
+  {% if invitation_state %} · invitation {{ invitation_state }}{% endif %}</p>
+
+<div class="btn-row" style="margin: 12px 0 18px">
+  {% if user.status == 'invited' %}
+  <form method="post" action="{{ url_for('admin.resend', public_id=user.public_id) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn" type="submit">Resend invitation</button>
+  </form>
+  <form method="post" action="{{ url_for('admin.revoke', public_id=user.public_id) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn btn-danger-quiet" type="submit">Revoke invitation</button>
+  </form>
+  {% elif user.status == 'active' %}
+  <form method="post" action="{{ url_for('admin.disable', public_id=user.public_id) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn btn-danger-quiet" type="submit">Disable account</button>
+  </form>
+  {% elif user.status == 'disabled' %}
+  <form method="post" action="{{ url_for('admin.reactivate', public_id=user.public_id) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn" type="submit">Reactivate</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="grid-2" style="align-items:start">
+  <div>
+    <section class="card">
+      <div class="eyebrow">Jobs owned by this user</div>
+      {% for job in jobs %}
+        <div class="row" style="padding: 6px 0">
+          <a href="{{ url_for('jobs.estimate', slug=job.public_id) }}">{{ job.name }}</a>
+          <span class="spacer"></span>
+          <span class="badge badge-status-{{ job.status }}">{{ job.status }}</span>
+        </div>
+      {% else %}
+        <p class="muted">None yet.</p>
+      {% endfor %}
+      {% if unassigned %}
+      <form method="post" action="{{ url_for('admin.assign_job', public_id=user.public_id) }}" class="row" style="margin-top:10px">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <select name="job" aria-label="Job to assign" style="flex:1; width:auto">
+          {% for job in unassigned %}
+            <option value="{{ job.public_id }}">{{ job.name }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn" type="submit">Assign job</button>
+      </form>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="eyebrow">Send a message</div>
+      <form method="post" action="{{ url_for('admin.send_message', public_id=user.public_id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <label class="field">
+          <span class="name">Kind</span>
+          <select name="kind">
+            <option value="custom">Message</option>
+            <option value="proposal_available">Proposal available</option>
+            <option value="job_update">Job update</option>
+          </select>
+        </label>
+        {% if jobs %}
+        <label class="field">
+          <span class="name">About job (optional)</span>
+          <select name="job">
+            <option value="">None</option>
+            {% for job in jobs %}<option value="{{ job.public_id }}">{{ job.name }}</option>{% endfor %}
+          </select>
+        </label>
+        {% endif %}
+        <label class="field">
+          <span class="name">Subject</span>
+          <input type="text" name="subject" required>
+        </label>
+        <label class="field">
+          <span class="name">Message</span>
+          <textarea name="body" required rows="5"
+            style="width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:1rem var(--sans)"></textarea>
+        </label>
+        <button class="btn btn-primary" type="submit">Send message</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="eyebrow">Recent messages to this user</div>
+    {% for m in messages %}
+      <div style="padding: 8px 0; border-bottom: 1px solid var(--line)">
+        <div class="row">
+          <strong>{{ m.subject }}</strong>
+          <span class="spacer"></span>
+          <span class="badge badge-neutral">{{ m.kind }}</span>
+        </div>
+        <div class="src">{{ m.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+      </div>
+    {% else %}
+      <p class="muted">No messages yet.</p>
+    {% endfor %}
+  </section>
+</div>
+
+<a class="btn" href="{{ url_for('admin.users') }}" style="margin-top:12px">← All users</a>
+{% endblock %}
