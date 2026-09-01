@@ -1,8 +1,9 @@
 # Manors.ai v1 Owner Acceptance
 
 Status: READY FOR OWNER. Every software-only v1 phase is built and
-machine-accepted (305+ automated tests, a 30-check full Playwright
-acceptance plus an 8-check restart pass, five viewports). What remains is
+machine-accepted (323 automated tests, a 30-check full Playwright
+acceptance plus an 8-check restart pass and a 44-check self-signup
+acceptance, five viewports). What remains is
 YOU: the human acceptance below, plus the two categories nothing can
 substitute for (your devices, your credentials).
 
@@ -20,9 +21,9 @@ safety; 8 onward is the product walkthrough. Check items off as you go.
    /admin/database, sqlite3, SELECTs, follow a job across tables).
 4. **Watch the Owner Tour**:
    `.venv\Scripts\python scripts\owner_tour.py --pause`
-   All 15 sections, at your pace, against isolated demo data.
+   All 16 sections, at your pace, against isolated demo data.
 5. **Run the automated tests yourself**:
-   `.venv\Scripts\python -m pytest` (expect 305+ passed) and
+   `.venv\Scripts\python -m pytest` (expect 323 passed) and
    `.venv\Scripts\python -m cli.validate_packs` (13 assemblies). The
    test-to-demo map (docs/owner/owner-tour-test-map.md) tells you what
    each protection is called and where it lives.
@@ -34,31 +35,37 @@ safety; 8 onward is the product walkthrough. Check items off as you go.
    the file in `instance\Backups\`.
 8. **Create a test customer**: Admin, Users, invite an address you
    control; open the link from the dev outbox; set a password.
-9. **Create a job** and assign it to that customer.
-10. **Measure**: manual entry, the simulated scan, and a JSON import;
+9. **Create an account the customer way**: log out, click Create
+   account on the login page, sign up with a second test address, find
+   the verification link in the dev outbox, verify, log in, and see the
+   empty portal. Confirm the new account cannot open /admin. (Exact
+   flow: docs/owner/owner-tour-test-map.md, signup rows; the tour
+   demonstrates it in section 16.)
+10. **Create a job** and assign it to a customer.
+11. **Measure**: manual entry, the simulated scan, and a JSON import;
     watch everything land unverified; confirm and correct.
-11. **Estimate**: read the roll-up, the gaps, and the quality score.
-12. **Reprice**: change a price, Reprice, read the delta, and reopen the
+12. **Estimate**: read the roll-up, the gaps, and the quality score.
+13. **Reprice**: change a price, Reprice, read the delta, and reopen the
     first revision to see it unchanged.
-13. **Inspect lineage**: every number's source, date, confidence, rule.
-14. **Send the proposal message**: from the user page, send "Proposal
+14. **Inspect lineage**: every number's source, date, confidence, rule.
+15. **Send the proposal message**: from the user page, send "Proposal
     available"; view the proposal as the customer; confirm no internal
     economics appear anywhere.
-15. **Record an actual** (labor hours for the SOC you estimated) and
+16. **Record an actual** (labor hours for the SOC you estimated) and
     read the estimate-vs-actual panel and its named gaps.
-16. **Inspect analytics**: find one UNAVAILABLE metric and say why zero
+17. **Inspect analytics**: find one UNAVAILABLE metric and say why zero
     would be wrong.
-17. **Schedule crew**: add a crew member, plan a block, double-book to
+18. **Schedule crew**: add a crew member, plan a block, double-book to
     see the named conflict, start and complete it, and note that hours
     still only exist when you record them.
-18. **Verify end-user permissions yourself**: as the customer, try
+19. **Verify end-user permissions yourself**: as the customer, try
     /admin, another job's URL, and the price book; watch the denials.
-19. **What remains OWNER DEVICE REQUIRED**: real capture (RoomPlan on a
+20. **What remains OWNER DEVICE REQUIRED**: real capture (RoomPlan on a
     LiDAR iPhone, ARCore, Bluetooth laser, RGB depth). The device API,
     credentials, and contract are live and tested; a native client needs
     your hardware and toolchains
     (docs/superpowers/specs/2026-09-01-measurement-hardware-research.md).
-20. **What remains OWNER CREDENTIAL REQUIRED**: going live (host, domain,
+21. **What remains OWNER CREDENTIAL REQUIRED**: going live (host, domain,
     HTTPS) and real email (SMTP account); both fully prepared in
     docs/owner/production-deployment.md. Also OWNER DECISION REQUIRED:
     whether to trial 1build for live material pricing

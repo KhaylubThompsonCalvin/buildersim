@@ -14,7 +14,7 @@ Usage (from the repository root):
     .venv\\Scripts\\python scripts\\owner_tour.py --headless   (self-check)
 
 Flags:
-    --section N     run only section N (1..14)
+    --section N     run only section N (1..16)
     --pause         wait for Enter between sections
     --slow-mo MS    delay per browser action (default 600, headed)
     --headless      no visible browser (used by the automated self-check)
@@ -424,6 +424,54 @@ class Tour:
         assert "actually started" in self.page.content()
         self.goto("/schedule?week=2026-09-22")
         say("And the week view shows the whole calendar.")
+
+    @section(16, "Self-service signup (a customer creates their own account)")
+    def s16(self) -> None:
+        email = "tour-signup@manors.local"
+        password = "tour-signup-" + secrets.token_urlsafe(6)
+        say("Customers do not need an invitation: the login page offers")
+        say("Create account. Watch a brand-new customer sign up:")
+        self.goto("/auth/login")
+        if "/auth/login" not in self.page.url:
+            self.page.click("button:has-text('Log out')")
+            self.page.wait_for_url(re.compile("login"))
+        self.page.click("a:has-text('Create account')")
+        self.page.wait_for_load_state()
+        self.page.fill("input[name=email]", email)
+        self.page.fill("input[name=password]", password)
+        self.page.fill("input[name=confirm]", password)
+        say(f"Signing up as {email} (password generated for this run).")
+        self.page.click("button:has-text('Create account')")
+        self.page.wait_for_load_state()
+        assert "Check your email" in self.page.content()
+        say("The account is PENDING: it cannot log in until the emailed")
+        say("verification link is opened. Fetching that link from the")
+        say("development outbox (as admin):")
+        self.login_admin()
+        self.goto("/admin/outbox")
+        match = re.search(r"/auth/verify/[A-Za-z0-9_\-]+",
+                          self.page.content())
+        assert match, "verification link not found in outbox"
+        self.goto("/auth/login")
+        self.page.click("button:has-text('Log out')")
+        self.page.wait_for_url(re.compile("login"))
+        self.goto(match.group(0))
+        assert "Email verified" in self.page.content()
+        say("Verified. Logging in as the new customer:")
+        self.page.click("a:has-text('Log in')")
+        self.page.wait_for_load_state()
+        self.page.fill("input[name=email]", email)
+        self.page.fill("input[name=password]", password)
+        self.page.click("button:has-text('Log in')")
+        self.page.wait_for_url(re.compile("/portal"))
+        assert "No jobs yet" in self.page.content()
+        say("A useful empty portal: no jobs until YOU assign one. And the")
+        say("walls hold: the server fixed their role to end_user, so:")
+        status = self.page.evaluate(
+            "async () => (await fetch('/admin/', {redirect: 'manual'})).status")
+        assert status == 403, status
+        say(f"/admin/ answers {status} FORBIDDEN for self-registered")
+        say("accounts, exactly as for invited ones.")
 
     # -- utilities ------------------------------------------------------------
 

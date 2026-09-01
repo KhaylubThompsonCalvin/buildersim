@@ -16,10 +16,11 @@ where v1 actually stands today.
 - Migration head: `7f049272cc40` (crew/schedule), chain
   12bbbb9ae1e8 -> 7885ee71a27c -> 307a14b6232d -> ae6d4db78446 ->
   7f049272cc40. **20 tables** plus alembic_version.
-- Verification state: **306 pytest passed, 2 deselected (network)**,
-  13 assemblies valid, owner tour 15/15 sections self-checked in the
+- Verification state: **323 pytest passed, 2 deselected (network)**,
+  13 assemblies valid, owner tour 16/16 sections self-checked in the
   suite, full Playwright pre-acceptance 30/30 plus 8/8 restart
-  persistence (docs/acceptance/2026-09-01-v1-pre-acceptance.md),
+  persistence (docs/acceptance/2026-09-01-v1-pre-acceptance.md) plus
+  the 44-check self-signup acceptance (scripts/signup_acceptance.py),
   U+2014 count 0.
 
 ## Phase status (completion labels)
@@ -27,7 +28,8 @@ where v1 actually stands today.
 | Phase | Status |
 | --- | --- |
 | Owner Database + Admin Training package | READY FOR OWNER (must never be marked COMPLETE while the owner is absent) |
-| Guided Owner Tour (scripts/owner_tour.py, 15 sections, isolated DB) | READY FOR OWNER |
+| Guided Owner Tour (scripts/owner_tour.py, 16 sections, isolated DB) | READY FOR OWNER |
+| Self-service end-user signup (Create account, email verification, server-fixed role) | COMPLETE |
 | Device authentication design + implementation | COMPLETE |
 | Device client API (/api/device/v1, bearer bsd_ tokens, scope measurements:ingest) | COMPLETE |
 | Versioned native capture contract (device-capture/v1 + 4 fixtures) | COMPLETE |
@@ -44,7 +46,7 @@ where v1 actually stands today.
 
 - Start: `.venv\Scripts\python -m flask --app webapp run`
 - Owner tour: `.venv\Scripts\python scripts\owner_tour.py --pause`
-- Tests: `.venv\Scripts\python -m pytest` (expect 306 passed)
+- Tests: `.venv\Scripts\python -m pytest` (expect 323 passed)
 - Full acceptance replay: seed a fresh DB + admin, serve on port 5004,
   `.venv\Scripts\python scripts\v1_acceptance.py`
 - Database: `flask --app webapp db-status | db-backup | db-upgrade`;
@@ -54,22 +56,28 @@ where v1 actually stands today.
 
 ## File map (new since the superseded handoff)
 
-- `docs/owner/` — database-training.md, admin-training.md,
+- `docs/owner/` : database-training.md, admin-training.md,
   owner-acceptance-tour.md, owner-tour-test-map.md,
   production-deployment.md, **v1-owner-acceptance.md** (start here)
-- `scripts/owner_tour.py`, `scripts/v1_acceptance.py`
+- `scripts/owner_tour.py`, `scripts/v1_acceptance.py`,
+  `scripts/signup_acceptance.py`
+- Self-signup: routes in `webapp/routes/auth.py` (/auth/signup,
+  /auth/verify), service in `webapp/services/users.py` (self_register),
+  templates auth/signup*.html + verified.html, tests/test_signup.py,
+  security review in
+  `docs/superpowers/specs/2026-09-01-self-signup-security.md`
 - `docs/api/device-capture-contract-v1.md` +
   `tests/fixtures/device_contract/` (roomplan, arcore, laser, rgb_depth)
-- `docs/superpowers/specs/` — 2026-09-01-device-authentication-design,
+- `docs/superpowers/specs/` : 2026-09-01-device-authentication-design,
   2026-09-01-material-price-intelligence,
   2026-09-01-scheduling-crew-design, hardware addendum in
   2026-09-01-measurement-hardware-research
-- `webapp/` — models (DeviceCredential, CrewMember, ScheduleBlock,
+- `webapp/` : models (DeviceCredential, CrewMember, ScheduleBlock,
   ScheduleAssignment), services/devices.py, services/scheduling.py,
   pricebook import_csv, routes/device_api.py, routes/schedule.py,
   cli_admin serve + email-status, /healthz
-- `docs/acceptance/2026-09-01-v1-pre-acceptance.md` — evidence
-- `docs/database/schema.md` + runbook.md — regenerated for 20 tables
+- `docs/acceptance/2026-09-01-v1-pre-acceptance.md` : evidence
+- `docs/database/schema.md` + runbook.md : regenerated for 20 tables
 
 ## Remaining v1 blockers (all owner-gated, none software)
 

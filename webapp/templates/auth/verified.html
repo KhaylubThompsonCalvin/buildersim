@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Email verified{% endblock %}
+{% block content %}
+<div style="max-width: 420px; margin: 8vh auto 0">
+  <h1>Email verified</h1>
+  <div class="card">
+    <p>Your account is active. Log in with the password you chose when
+      you created the account.</p>
+    <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Log in</a>
+  </div>
+</div>
+{% endblock %}

@@ -15,11 +15,23 @@ seed; nothing touches production because production does not exist yet.
 3. **Reset a password** any time:
    `.venv\Scripts\python -m flask --app webapp admin-reset-password`
    (also logs that account out everywhere, on purpose).
+   Know these three facts cold: an existing password can NEVER be
+   recovered or displayed, by anyone, because only its Argon2id hash
+   exists anywhere; it can only be changed or reset; and admin
+   credentials and end-user credentials are entirely separate accounts
+   (public signup can never create or touch an admin).
 4. Try a WRONG password five times and note the lockout behavior, then
    wait or reset. Note that the error never tells an attacker whether the
    email exists.
 
 ## Session 2: Users, invitations, verification
+
+Customers reach the portal through two doors, and you control both.
+You can INVITE them (below), or they can SIGN THEMSELVES UP via the
+Create account link on the login page: they choose a password, verify
+their email from the link (dev outbox in development), and arrive at an
+empty portal owning nothing until you assign a job. Self-signup can only
+ever create end-user accounts; the server fixes the role.
 
 1. Admin tab, Users: invite `test-customer@example.local` as an end user.
 2. Open the Dev email outbox (Admin home). Find the invitation and its

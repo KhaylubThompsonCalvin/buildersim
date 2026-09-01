@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<div style="max-width: 420px; margin: 8vh auto 0">
+  <h1>Create account</h1>
+  <p class="muted">For customers. You will get an email with a link to
+    verify your address before you can log in.</p>
+  <form method="post" action="{{ url_for('auth.signup_post') }}" class="card">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+    <label class="field">
+      <span class="name">Email</span>
+      <input type="email" name="email" required autocomplete="username"
+             value="{{ email or '' }}" autofocus>
+    </label>
+    <label class="field">
+      <span class="name">Password (at least 10 characters)</span>
+      <input type="password" name="password" required minlength="10"
+             autocomplete="new-password">
+    </label>
+    <label class="field">
+      <span class="name">Confirm password</span>
+      <input type="password" name="confirm" required minlength="10"
+             autocomplete="new-password">
+    </label>
+    <div class="btn-row">
+      <button class="btn btn-primary" type="submit">Create account</button>
+      <a class="btn btn-quiet" href="{{ url_for('auth.login') }}">Log in instead</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

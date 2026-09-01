@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Check your email{% endblock %}
+{% block content %}
+<div style="max-width: 420px; margin: 8vh auto 0">
+  <h1>Check your email</h1>
+  <div class="card">
+    <p>If <strong>{{ email }}</strong> can be registered, a verification
+      link is on its way. Open it to activate your account, then log in.</p>
+    <p class="muted">The link is single-use and expires in 2 days. Nothing
+      arrived? Check spam, or try creating the account again.</p>
+    <a class="btn btn-quiet" href="{{ url_for('auth.login') }}">Back to log in</a>
+  </div>
+</div>
+{% endblock %}

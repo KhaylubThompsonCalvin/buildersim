@@ -18,12 +18,12 @@ Options:
 
 ```
 --pause          stop after each section until you press Enter
---section 9      run just one section (1 through 15)
+--section 9      run just one section (1 through 16)
 --slow-mo 900    slow the browser actions further (milliseconds)
 --headless       no visible browser (this is what the test suite runs)
 ```
 
-## The 15 sections
+## The 16 sections
 
 1. Admin login and the application shell
 2. Database administration (migration current vs head, tables, browsing)
@@ -41,6 +41,9 @@ Options:
 13. End-user portal and the security walls (live 403 demonstration)
 14. Backups and migrations, safely
 15. Scheduling and crews (plan, start, complete, week view)
+16. Self-service signup: a customer creates their own account from the
+    login page, verifies by email, sees an empty portal, and stays
+    locked out of every internal surface
 
 ## Three different things, never confused
 

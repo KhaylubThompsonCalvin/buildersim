@@ -20,5 +20,7 @@
       <a class="btn btn-quiet" href="{{ url_for('auth.forgot') }}">Forgot password?</a>
     </div>
   </form>
+  <p style="margin-top:14px">New customer?
+    <a href="{{ url_for('auth.signup') }}">Create account</a></p>
 </div>
 {% endblock %}

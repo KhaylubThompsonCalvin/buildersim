@@ -53,6 +53,50 @@ def _home_for(user) -> str:
     return url_for("pages.dashboard" if user.role == "admin" else "portal.home")
 
 
+# --- self-service signup (end-user accounts only) ----------------------------
+
+@bp.get("/signup")
+def signup():
+    if g.current_user:
+        return redirect(_home_for(g.current_user))
+    return render_template("auth/signup.html")
+
+
+@bp.post("/signup")
+def signup_post():
+    if g.current_user:
+        return redirect(_home_for(g.current_user))
+    if not security.throttle_check(g.db, None):
+        return render_template(
+            "auth/signup.html",
+            error="Too many attempts from this address. "
+                  "Wait a few minutes and try again."), 429
+    email = request.form.get("email", "")
+    password = request.form.get("password", "")
+    confirm = request.form.get("confirm", "")
+    # Any other form field (a submitted "role", for example) is ignored:
+    # the server assigns end_user inside self_register, unconditionally.
+    try:
+        user_service.self_register(
+            g.db, _provider(), email=email, password=password,
+            confirm=confirm, base_url=_base_url())
+    except user_service.UserError as exc:
+        return render_template("auth/signup.html", error=str(exc),
+                               email=email), 400
+    # Identical response whether the account was created, retried, or the
+    # email was already taken (no enumeration).
+    return render_template("auth/signup_sent.html",
+                           email=user_service.normalize_email(email))
+
+
+@bp.get("/verify/<token>")
+def verify(token: str):
+    user = user_service.complete_email_verification(g.db, token)
+    if user is None:
+        return render_template("auth/link_invalid.html"), 400
+    return render_template("auth/verified.html")
+
+
 # --- invitation acceptance (email verification + set password) ---------------
 
 @bp.get("/accept/<token>")
