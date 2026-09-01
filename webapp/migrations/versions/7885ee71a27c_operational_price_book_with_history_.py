@@ -44,7 +44,12 @@ def upgrade() -> None:
 
     with op.batch_alter_table('price_book', schema=None) as batch_op:
         batch_op.add_column(sa.Column('active', sa.Boolean(), server_default='1', nullable=False))
-        batch_op.add_column(sa.Column('updated_at', sa.DateTime(), nullable=False))
+        # SQLite cannot add NOT NULL without a constant default on a populated
+        # table; existing rows get the migration date, the app maintains it
+        # from then on.
+        batch_op.add_column(sa.Column(
+            'updated_at', sa.DateTime(), nullable=False,
+            server_default=sa.text("'2026-09-01 00:00:00'")))
 
     # ### end Alembic commands ###
 
