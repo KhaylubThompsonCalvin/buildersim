@@ -20,8 +20,9 @@ server, no service, no password on the file itself (the application layer
 does authentication). It is the most widely deployed database on earth and
 is exactly right for a single-operator tool.
 
-**Table.** One kind of record. Your database has 16 tables. `users` holds
-accounts; `jobs` holds jobs; `bid_revisions` holds sealed bids.
+**Table.** One kind of record. Your database has 20 tables (19 domain
+tables plus Alembic's one bookkeeping table). `users` holds accounts;
+`jobs` holds jobs; `bid_revisions` holds sealed bids.
 
 **Row.** One record. When you invited `customer@accept.test`, that created
 one row in `users`.
@@ -95,7 +96,7 @@ needed, backing up first). This flow has been exercised for real.
 the rows. You never need to touch it to operate the product, but that
 file is the schema's single source in code.
 
-## Part 2: The 16-table tour
+## Part 2: The 20-table tour
 
 For each table: what it stores, an example row (conceptually), its
 connections, whether you should EVER edit it directly, where it appears
@@ -215,6 +216,42 @@ SELECT provider_id, provider_type, status, accepted_count, started_at
   FROM capture_sessions ORDER BY id DESC;
 ```
 
+### device_credentials
+Credentials for capture devices (a phone or scanner talking to the
+device API). The secret is shown exactly once at creation; only a
+SHA-256 digest is stored, scope is measurements:ingest only, and a
+device token can never log into the web application. Direct edits:
+NEVER; use /admin/devices to create and revoke. UI: /admin/devices.
+```
+SELECT public_id, label, scope, created_at, revoked_at FROM device_credentials;
+```
+
+### crew_members
+Your crew roster: name, trade, SOC code, active flag. Connects to
+schedule assignments. Direct edits: avoid; use the Crews admin page.
+UI: /admin/crews.
+```
+SELECT name, trade, soc_code, active FROM crew_members;
+```
+
+### schedule_blocks
+Planned work blocks per job (date, optional start/end time, status,
+notes) plus the ACTUAL started/completed timestamps recorded when you
+press Start work and Mark completed. The plan fields never change when
+work is recorded; planned time and actual time stay separate. Direct
+edits: avoid. UI: /schedule (week view) and each job's Schedule page.
+```
+SELECT job_id, work_date, start_time, end_time, status,
+       actual_started_at, actual_completed_at FROM schedule_blocks;
+```
+
+### schedule_assignments
+Which crew members are assigned to which block (one row per pairing,
+unique per pair). Direct edits: avoid. UI: the job Schedule page.
+```
+SELECT block_id, crew_member_id FROM schedule_assignments;
+```
+
 ### actuals
 Append-only facts about what the job REALLY took (labor hours, material
 quantities, known costs). Connects to jobs, optionally revisions and the
@@ -279,10 +316,11 @@ SELECT email FROM users WHERE id = (SELECT owner_user_id FROM jobs WHERE id = ?)
 SELECT key, value, verification_status FROM measurements WHERE job_id = ?;
 SELECT assembly_id, name FROM work_items WHERE job_id = ?;
 SELECT revision_number, reason, price FROM bid_revisions WHERE job_id = ?;
+SELECT work_date, status, actual_started_at FROM schedule_blocks WHERE job_id = ?;
 SELECT kind, value, unit FROM actuals WHERE job_id = ?;
 ```
 You just walked users to jobs to measurements to work_items to
-bid_revisions to actuals: the whole story of one job.
+bid_revisions to schedule_blocks to actuals: the whole story of one job.
 
 **LAB 7: Backup.**
 ```

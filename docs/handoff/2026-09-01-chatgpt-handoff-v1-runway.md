@@ -15,7 +15,8 @@ where v1 actually stands today.
   intentionally NOT merged. Merging is an owner action.
 - Migration head: `7f049272cc40` (crew/schedule), chain
   12bbbb9ae1e8 -> 7885ee71a27c -> 307a14b6232d -> ae6d4db78446 ->
-  7f049272cc40. **20 tables** plus alembic_version.
+  7f049272cc40. **20 tables total**: 19 domain tables plus the
+  alembic_version bookkeeping table.
 - Verification state: **323 pytest passed, 2 deselected (network)**,
   13 assemblies valid, owner tour 16/16 sections self-checked in the
   suite, full Playwright pre-acceptance 30/30 plus 8/8 restart
