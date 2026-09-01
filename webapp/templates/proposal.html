@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% set active_tab = 'jobs' %}
+{% block title %}Proposal · {{ p.client }}{% endblock %}
+{% block content %}
+
+<div class="internal-note">
+  Internal preview of the client document. It is built from a separate
+  allowlist serializer - cost, burden, overhead, and margin are not in it,
+  not merely hidden.
+  <a href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the internal estimate</a>
+</div>
+
+<div class="proposal-sheet">
+  <header>
+    <div class="row">
+      <div>
+        <h1 style="margin:0">{{ p.business_name }}</h1>
+        <p class="muted" style="margin:2px 0 0">Proposal {{ p.proposal_number }} · {{ p.proposal_date }}</p>
+      </div>
+    </div>
+  </header>
+
+  <p><strong>Prepared for:</strong> {{ p.client }} · {{ p.site }}</p>
+
+  <h2>Scope of work</h2>
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>Item</th><th>Work</th><th>Dimensions</th></tr></thead>
+    <tbody>
+      {% for line in p.scope %}
+      <tr>
+        <td><strong>{{ line.name }}</strong></td>
+        <td>{{ line.description }}</td>
+        <td>{{ line.quantity }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  {% if p.exclusions %}
+  <h2 style="margin-top: 18px">Priced separately</h2>
+  <ul>
+    {% for e in p.exclusions %}<li>{{ e }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  <div class="rollup" style="max-width: 340px; margin: 22px 0 0 auto">
+    <div class="line total"><span class="label">Price</span><span class="money big">{{ p.price }}</span></div>
+    <div class="line"><span class="label">Tax</span><span class="money">{{ p.tax }}</span></div>
+    <div class="line"><span class="label">Total</span><span class="money">{{ p.total }}</span></div>
+  </div>
+
+  <p class="muted" style="margin-top: 24px">{{ p.terms }}</p>
+</div>
+
+{% endblock %}

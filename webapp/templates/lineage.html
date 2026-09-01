@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import confidence_badge %}
+{% set active_tab = 'jobs' %}
+{% block title %}Lineage · {{ j.name }}{% endblock %}
+{% block content %}
+
+<h1>Where did these numbers come from?</h1>
+<p class="muted">{{ j.name }} · revision {{ j.revision_number }} · priced {{ j.priced_on.isoformat() }}.
+  Every value on the estimate, its source, its date, and how it was computed.</p>
+
+<div class="card">
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>Line</th><th class="num">Value</th><th>Confidence</th><th>As of</th><th>Source &amp; rule</th></tr></thead>
+    <tbody>
+      {% for item in j.job.work_items if item.valid %}
+        {% for line in item.material_lines %}
+        <tr>
+          <td>{{ item.name }}<div class="src">{{ line.sku }}</div></td>
+          <td class="num">{% if line.unit_cost.value is not none %}{{ line.unit_cost.value }}/{{ line.unit_cost.unit }}{% else %}<span class="gap-slot">none</span>{% endif %}</td>
+          <td>{{ confidence_badge(line.unit_cost.confidence) }}</td>
+          <td class="src">{{ line.unit_cost.as_of.isoformat() if line.unit_cost.as_of else ' - ' }}</td>
+          <td><div class="src">{{ line.unit_cost.source }}</div><div class="muted" style="font-size:.8rem">{{ line.unit_cost.rule }}</div></td>
+        </tr>
+        {% endfor %}
+        {% for line in item.labor_lines %}
+        <tr>
+          <td>{{ item.name }}<div class="src">{{ line.trade }} · SOC {{ line.soc_code }}</div></td>
+          <td class="num">{% if line.base_wage.value is not none %}{{ line.base_wage.value }}/{{ line.base_wage.unit }}{% else %}<span class="gap-slot">none</span>{% endif %}</td>
+          <td>{{ confidence_badge(line.base_wage.confidence) }}</td>
+          <td class="src">{{ line.base_wage.as_of.isoformat() if line.base_wage.as_of else ' - ' }}</td>
+          <td><div class="src">{{ line.base_wage.source }}</div><div class="muted" style="font-size:.8rem">{{ line.base_wage.rule }}</div></td>
+        </tr>
+        {% endfor %}
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+{% if j.measurements %}
+<h2>Measurements</h2>
+<div class="card">
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>Measurement</th><th class="num">Value</th><th>Method</th><th>Confidence</th><th>Verified</th><th>Captured</th></tr></thead>
+    <tbody>
+      {% for m in j.measurements %}
+      <tr>
+        <td>{{ m.label }}<div class="src">{{ m.source }}</div></td>
+        <td class="num">{{ m.value }} {{ m.unit }}</td>
+        <td>{{ m.method_label }}</td>
+        <td><span class="badge badge-{{ m.confidence }}"><span class="tick"></span>{{ m.confidence }}</span></td>
+        <td><span class="badge badge-{{ 'confirmed' if m.usable else 'unresolved' }}"><span class="tick"></span>{{ m.verification_status }}</span></td>
+        <td class="src">{{ m.captured_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+
+<a class="btn" href="{{ url_for('jobs.estimate', slug=j.slug) }}">← Back to estimate</a>
+
+{% endblock %}

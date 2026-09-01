@@ -1,0 +1,15 @@
+<div class="stage">
+  <div class="eyebrow" style="color:#7E93A3">Step 2 · Camera access</div>
+  <h2>Allow camera access to scan</h2>
+  <p class="muted">The camera is used only while you scan. Measurements stay
+    on this device.</p>
+  <div class="viewfinder">camera permission prompt - simulated</div>
+  <div class="btn-row">
+    <button class="btn btn-primary"
+            hx-get="{{ url_for('measure.state', slug=j.slug, state='ready') }}"
+            hx-target="#stage" hx-swap="innerHTML">Simulate: allow</button>
+    <button class="btn"
+            hx-get="{{ url_for('measure.state', slug=j.slug, state='unsupported') }}"
+            hx-target="#stage" hx-swap="innerHTML">Simulate: deny</button>
+  </div>
+</div>

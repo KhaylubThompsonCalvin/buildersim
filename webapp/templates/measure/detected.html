@@ -1,0 +1,22 @@
+<div class="stage">
+  <div class="eyebrow" style="color:#7E93A3">Step 5 · Detected</div>
+  <h2>Room detected</h2>
+  <p class="muted">2 walls and 1 opening found (simulated). The wireframe
+    placeholder below becomes the captured-geometry preview.</p>
+  <div class="viewfinder">
+    <span class="wall-sketch">┌────────────┬─────┐
+│   Wall A   │  B  │
+│  12'0.75"  │10'5"│
+│            ├─────┤
+│            │ door│
+└────────────┴─────┘</span>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary"
+            hx-get="{{ url_for('measure.state', slug=j.slug, state='review') }}"
+            hx-target="#stage" hx-swap="innerHTML">Review measurements</button>
+    <button class="btn"
+            hx-get="{{ url_for('measure.state', slug=j.slug, state='scanning') }}"
+            hx-target="#stage" hx-swap="innerHTML">Rescan</button>
+  </div>
+</div>

@@ -1,0 +1,15 @@
+<div class="card">
+  <div class="eyebrow">No scan available on this device</div>
+  <h2>Measure by hand instead</h2>
+  <p class="muted">This device has no LiDAR or depth camera (or camera access
+    was declined). A tape or laser measure and manual entry work exactly as
+    well - scanning is a convenience, not a requirement.</p>
+  <div class="btn-row">
+    <button class="btn btn-primary"
+            hx-get="{{ url_for('measure.state', slug=j.slug, state='manual') }}"
+            hx-target="#stage" hx-swap="innerHTML">Enter measurements by hand</button>
+    <button class="btn"
+            hx-get="{{ url_for('measure.state', slug=j.slug, state='capability') }}"
+            hx-target="#stage" hx-swap="innerHTML">Back to device check</button>
+  </div>
+</div>

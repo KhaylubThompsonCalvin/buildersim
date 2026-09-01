@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import money %}
+{% set active_tab = 'jobs' %}
+{% block title %}Revisions · {{ j.name }}{% endblock %}
+{% block content %}
+
+<h1>Revisions</h1>
+<p class="muted">{{ j.name }}. Opening a revision never reprices it - a sealed
+  estimate shows the numbers it was promised with. Repricing is always an
+  explicit action that creates a new revision.</p>
+
+<div class="stack">
+  {% for rev in j.revisions | reverse %}
+  {% set prev = j.revisions[rev.number - 2] if rev.number > 1 else none %}
+  <section class="card">
+    <div class="row">
+      <h2 style="margin:0">{{ rev.label }}</h2>
+      <span class="spacer"></span>
+      {% if rev.number == j.revisions | length %}<span class="badge badge-status-bid">current</span>{% endif %}
+    </div>
+    <p class="muted" style="margin: 2px 0 10px">
+      Priced {{ rev.priced_on.isoformat() }} · {{ rev.book_label }}</p>
+    <div class="rollup">
+      {% if rev.rollup.cost_only %}
+        <div class="cost-only">COST ONLY - not a price</div>
+      {% else %}
+        <div class="line"><span class="label">Direct cost</span>{{ money(rev.rollup.direct_cost) }}</div>
+        <div class="line total"><span class="label">Price</span>{{ money(rev.rollup.price) }}</div>
+        {% if prev and not prev.rollup.cost_only and prev.rollup.price is not none and rev.rollup.price is not none %}
+          {% set delta = rev.rollup.price - prev.rollup.price %}
+          <p style="margin: 6px 0 0; text-align: right; font-weight: 650;
+                    color: {{ 'var(--gap)' if delta > 0 else 'var(--ok)' }}">
+            {{ '+' if delta > 0 }}{{ '${:,.2f}'.format(delta) }} vs {{ prev.label | lower }}
+            ({{ '{:+.1%}'.format(delta / prev.rollup.price) }})
+          </p>
+        {% endif %}
+      {% endif %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+
+<div class="card flat">
+  <div class="row">
+    <div>
+      <h3 style="margin:0">Reprice at today's numbers</h3>
+      <p class="muted" style="margin:2px 0 0">Creates a new revision and shows the price delta. The current revision is kept unchanged.</p>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn disabled" disabled
+            title="Available when persistence lands">Reprice
+      <span class="badge badge-neutral">not built yet</span></button>
+  </div>
+</div>
+
+<a class="btn" href="{{ url_for('jobs.estimate', slug=j.slug) }}">← Back to estimate</a>
+
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% set active_tab = 'jobs' %}
+{% block title %}Measure · {{ j.name }}{% endblock %}
+{% block content %}
+
+<div class="row" style="margin-bottom: 4px">
+  <h1 style="margin:0">Measure the space</h1>
+  <span class="spacer"></span>
+  <span class="badge badge-sim">SIMULATED CAPTURE</span>
+</div>
+<p class="muted">{{ j.name }}. Camera and LiDAR capture is a later subsystem - this walkthrough uses simulated sample values so you can see exactly how
+  measurement provenance will work. Manual entry is real.</p>
+
+{% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+
+<div id="stage">
+  {% include "measure/" + state + ".html" %}
+</div>
+
+<p style="margin-top: 14px">
+  <a href="{{ url_for('jobs.estimate', slug=j.slug) }}">← Back to estimate</a>
+</p>
+
+{% endblock %}

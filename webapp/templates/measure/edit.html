@@ -1,0 +1,22 @@
+<div class="card">
+  <h2>Correct: {{ m.label }}</h2>
+  <p class="muted">Captured {{ m.value }} {{ m.unit }} by {{ m.method_label }}
+    ({{ m.confidence }} confidence). Your correction becomes the value of
+    record, marked <strong>corrected · manual</strong> in the lineage.</p>
+  {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+  <form hx-post="{{ url_for('measure.correct', slug=j.slug, key=m.key) }}"
+        hx-target="#stage" hx-swap="innerHTML"
+        hx-disabled-elt="find button[type='submit']">
+    <label class="field">
+      <span class="name">Measured value ({{ m.unit }})</span>
+      <input type="number" name="value" step="0.01" min="0.01" required
+             value="{{ m.value }}" autofocus>
+    </label>
+    <div class="btn-row">
+      <button class="btn btn-primary" type="submit">Save correction</button>
+      <button class="btn" type="button"
+              hx-get="{{ url_for('measure.state', slug=j.slug, state='review') }}"
+              hx-target="#stage" hx-swap="innerHTML">Cancel</button>
+    </div>
+  </form>
+</div>

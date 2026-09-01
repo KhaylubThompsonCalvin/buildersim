@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import confidence_badge %}
+{% set active_tab = 'pricebook' %}
+{% block title %}Price book{% endblock %}
+{% block content %}
+
+<h1>Price book</h1>
+<p class="muted">Your material prices, each with a supplier, a quote date, and
+  a confidence level. Seed rows ship with the app and are excluded from every
+  total until you supply a real cost and date.</p>
+
+<div class="card">
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>SKU</th><th>Item</th><th class="num">Cost</th><th>Supplier</th><th>Quoted</th><th>Confidence</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="src">{{ row.sku }}</td>
+        <td>{{ row.item }}</td>
+        <td class="num">{% if row.cost %}<span class="money">${{ row.cost }}</span>/{{ row.unit }}{% else %}<span class="gap-slot">no cost</span>{% endif %}</td>
+        <td>{{ row.supplier or ' - ' }}</td>
+        <td class="src">{{ row.quoted_on or ' - ' }}</td>
+        <td>{{ confidence_badge(row.confidence) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="card flat">
+  <div class="row">
+    <div>
+      <h3 style="margin:0">Import prices</h3>
+      <p class="muted" style="margin:2px 0 0">CSV import with a timestamped backup first - arrives with persistence.</p>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn disabled" disabled>Import CSV <span class="badge badge-neutral">not built yet</span></button>
+  </div>
+</div>
+
+{% endblock %}

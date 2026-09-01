@@ -6,7 +6,7 @@ created: 2026-08-09
 updated: 2026-08-30
 ---
 
-# BuilderSim — Estimator Core (Design Spec)
+# BuilderSim - Estimator Core (Design Spec)
 
 **Sub-project 1 of the BuilderSim program.** Scope of this spec is the Estimator
 core only: measure → materials → labor → cost → price → profit, with full price
@@ -21,7 +21,7 @@ Give a solo or small contractor a bid they can trust and defend.
 
 Every number the tool prints must be traceable to a source with a date and a
 confidence level. A number that cannot be sourced is not estimated, averaged, or
-defaulted — it is excluded from the math and named as a gap. A bid built on an
+defaulted - it is excluded from the math and named as a gap. A bid built on an
 invented overhead rate is worse than no bid, because it looks finished.
 
 ### Inherited patterns
@@ -30,14 +30,14 @@ This design deliberately inherits from two existing bodies of work.
 
 **`Project_Summit_40_Dashboard` / `build_project_summit_dashboard.py`:**
 
-- Metric catalog — every number registers its source, path, rule, refresh
+- Metric catalog - every number registers its source, path, rule, refresh
   frequency, and confidence. Here this collapses into the `PriceRef` object
   that rides on every monetary value.
-- Data lineage — a first-class view showing where each number came from.
-- `PLACEHOLDER_BILLS` rule — seed and unresolved values are excluded from all
+- Data lineage - a first-class view showing where each number came from.
+- `PLACEHOLDER_BILLS` rule - seed and unresolved values are excluded from all
   math, never silently averaged in.
-- Data quality score — computed from actual gaps, never asserted.
-- `explain()` box — every visual states Question · Chart/View choice · How to
+- Data quality score - computed from actual gaps, never asserted.
+- `explain()` box - every visual states Question · Chart/View choice · How to
   read · Action. Ported as a Jinja macro.
 - Timestamped backup before every write.
 
@@ -79,7 +79,7 @@ produce a complete, defensible bid with no network connection.
 
 ```
 buildersim/
-├─ engine/                  PURE DOMAIN — imports no Flask, no SQLAlchemy
+├─ engine/                  PURE DOMAIN - imports no Flask, no SQLAlchemy
 │  ├─ models/               pydantic v2 models
 │  ├─ packs.py              load + validate YAML assemblies
 │  ├─ expr.py               whitelist AST evaluator (no eval)
@@ -136,7 +136,7 @@ quality.py reads the whole tree sideways → GapReport + data-quality score
 
 All monetary values use `Decimal`. Never `float`.
 
-### PriceRef — the traceability atom
+### PriceRef - the traceability atom
 
 ```python
 class PriceRef(BaseModel):
@@ -151,7 +151,7 @@ class PriceRef(BaseModel):
     rule: str          # human-readable computation rule, for the lineage view
 ```
 
-Confidence semantics — these are enforced in `rollup.py`, not by convention:
+Confidence semantics - these are enforced in `rollup.py`, not by convention:
 
 | Confidence | Meaning | Effect on math |
 |---|---|---|
@@ -167,7 +167,7 @@ data-quality score.
 > **Revised 2026-08-30 (Plan 2).** The window is per source, not global: a
 > mapping from `source`-string prefix to days (longest prefix wins, `"default"`
 > fallback of 90). A single global window is incompatible with annual OEWS
-> publication — it would flag every current BLS wage as stale forever. See the
+> publication - it would flag every current BLS wage as stale forever. See the
 > [Plan 2 spec](2026-08-30-persistence-web-surface-design.md) §11 for the
 > design and window rationale.
 
@@ -220,7 +220,7 @@ class LaborLine(BaseModel):
 
 class BurdenStack(BaseModel):
     """Components are fractions of base wage, e.g. 0.0765 for FICA.
-    workers_comp is keyed by SOC code, not global — see §5.1."""
+    workers_comp is keyed by SOC code, not global - see §5.1."""
     fica: PriceRef
     futa_suta: PriceRef
     workers_comp: PriceRef             # rated per trade
@@ -235,7 +235,7 @@ class BurdenStack(BaseModel):
 inverse. An assembly whose natural figure is units-per-hour must express the
 reciprocal in the pack.
 
-### JobSettings — snapshotted onto the job at bid time
+### JobSettings - snapshotted onto the job at bid time
 
 ```python
 class JobSettings(BaseModel):
@@ -271,13 +271,13 @@ burdened_rate = base_wage × (1 + fica + futa_suta + workers_comp
 ```
 
 Workers' compensation is **rated per trade**, not per company, and therefore
-lives on the labor line keyed by the assembly's SOC code — not in a global
+lives on the labor line keyed by the assembly's SOC code - not in a global
 setting. Framing carries a materially higher comp rate than drywall finishing,
 and a global rate would systematically misprice both.
 
 Both `base_wage` and each burden component carry a `PriceRef`.
 
-### 5.2 Overhead — recovered per labor hour
+### 5.2 Overhead - recovered per labor hour
 
 Default method:
 
@@ -289,7 +289,7 @@ job_overhead           = total_labor_hours × overhead_rate_per_hour
 **Rationale.** Percentage-of-cost recovery assigns overhead to materials. A
 $5,000 fixture would absorb $750 of overhead under a 15% rule, but that fixture
 consumes no truck time, no phone time, no insurance exposure, and no evening
-administration — it sits on a pallet. Overhead scales with time on the job.
+administration - it sits on a pallet. Overhead scales with time on the job.
 Recovering it against hours stops material-heavy jobs from being overpriced
 (losing bids that should be won) and stops labor-heavy jobs from being
 underpriced (winning bids that lose money).
@@ -317,13 +317,13 @@ validation error naming the bound is far more useful than an overflow.
 assembly and carry `PriceRef`s with `source="book:manual"` and
 `confidence="confirmed"` once the user supplies a figure and a date. They are
 summed into `direct_cost` alongside materials. Dedicated equipment and
-subcontractor line types are deliberately deferred — they add schema without
+subcontractor line types are deliberately deferred - they add schema without
 changing the arithmetic. Note that subcontractor cost carries **no labor hours**,
 so it correctly attracts no overhead under the per-labor-hour method.
 
 **Price is computed by division, never by multiplication.** Margin and markup
 are distinct: a 20% markup yields a 16.7% margin. The UI displays both
-permanently and adjacently — `margin 25% · equivalent markup 33.3%` — so the two
+permanently and adjacently - `margin 25% · equivalent markup 33.3%` - so the two
 cannot be confused.
 
 Contingency is risk cover, not profit, and is therefore inside `break_even` and
@@ -341,7 +341,7 @@ does **not** substitute an industry average.
 
 - `overhead_rate` resolves to `unresolved`
 - The roll-up halts at `direct_cost`
-- The job renders as **"COST ONLY — not a price"**
+- The job renders as **"COST ONLY - not a price"**
 - The gap report names the missing setting and links to `/settings`
 
 This is the `PLACEHOLDER_BILLS` rule applied to the single number with the
@@ -354,7 +354,7 @@ is genuinely recovered. Every job therefore stores estimated hours alongside a
 field for actual hours per work item.
 
 Nothing in this spec reads `actual_hours`. It is captured now because the
-analytics sub-project — productivity factor by assembly, by trade, by crew — is
+analytics sub-project - productivity factor by assembly, by trade, by crew - is
 impossible to build retroactively without it.
 
 ---
@@ -369,7 +369,7 @@ productivity, and field steps. Adding an assembly requires no Python.
 ```yaml
 id: framing.wall.interior
 trade: framing
-name: Interior wall — wood stud
+name: Interior wall - wood stud
 version: 1
 unit: wall
 inputs:
@@ -390,7 +390,7 @@ steps:
 ```
 
 `rounding` (`up` | `none` | `quarter`, default `up`) is applied **after** waste.
-Discrete materials round up — you cannot buy 0.6 of a stud. Continuous
+Discrete materials round up - you cannot buy 0.6 of a stud. Continuous
 materials measured in linear feet may use `none`. Concrete uses `quarter` to
 match how ready-mix is actually ordered.
 
@@ -455,13 +455,13 @@ every provider yields `confidence="unresolved"`.
 
 ### Resolution order (configurable)
 
-1. `OneBuildProvider` — stub at launch; becomes live when an API key is set.
-2. `BlsLaborProvider` — labor only. BLS OEWS wage by SOC × metro. Free, public.
-3. `LocalBookProvider` — materials from the user's price book.
-4. `BlsPpiEscalator` — adjusts a book cost by the relevant PPI commodity index
+1. `OneBuildProvider` - stub at launch; becomes live when an API key is set.
+2. `BlsLaborProvider` - labor only. BLS OEWS wage by SOC × metro. Free, public.
+3. `LocalBookProvider` - materials from the user's price book.
+4. `BlsPpiEscalator` - adjusts a book cost by the relevant PPI commodity index
    from `quoted_on` to today; returns `confidence="escalated"`.
 
-### Snapshotting — a correctness requirement
+### Snapshotting - a correctness requirement
 
 Every resolved `PriceRef` is **frozen onto the job at bid time.** Reopening a
 March bid reprices at March's numbers, always. Prices are never re-fetched on
@@ -469,7 +469,7 @@ read.
 
 "Reprice" is an explicit user action that creates a **new job revision** and
 renders a price delta against the prior revision. This is what lets a contractor
-see precisely what lumber did to their margin between bid and build — and it
+see precisely what lumber did to their margin between bid and build - and it
 delivers a slice of the analytics value inside sub-project 1.
 
 ### Caching
@@ -512,7 +512,7 @@ a bid must survive the pack being edited later, so each work item stores
 `assembly_id` **and the pack's content hash**.
 
 - Reopening a bid reprices against the pack version it was bid with.
-- Editing a pack marks affected open bids **"assembly revised — review"**.
+- Editing a pack marks affected open bids **"assembly revised: review"**.
 
 This is the same reproducibility guarantee as the price snapshot, applied to the
 math instead of the money.
@@ -530,7 +530,7 @@ and every schema migration, following the `Backups/` convention already used by
 ```
 /                      dashboard: open bids · gaps · stale prices · margin at risk
 /jobs                  CRUD list
-/jobs/<id>             bid editor — work items left, live roll-up right
+/jobs/<id>             bid editor - work items left, live roll-up right
 /jobs/<id>/lineage     every number's origin
 /jobs/<id>/proposal    client-facing print/PDF
 /jobs/<id>/steps       field instruction runner
@@ -548,7 +548,7 @@ authored. This is the payoff for expressing trade math as data.
 
 **Two audiences, enforced by construction.** The internal bid view shows cost,
 burden, overhead, and margin. The client proposal shows scope, allowances,
-exclusions, and price — never cost or margin. These use **separate serializers**,
+exclusions, and price - never cost or margin. These use **separate serializers**,
 not merely separate templates, so a cost figure cannot leak into a client
 document through a shared context object. A test asserts that the proposal
 serializer's output contains no cost, burden, overhead, or margin key.
@@ -558,7 +558,7 @@ number on the bid, its source string, its `as_of` date, its confidence, and its
 computation rule.
 
 **The `explain()` macro.** Every page carries the box Summit puts on every
-visual — Question · What you are looking at · How to read · Action.
+visual - Question · What you are looking at · How to read · Action.
 
 ---
 
@@ -572,7 +572,7 @@ hole with a name.
 | Provider timeout or error | Fall back to cache, then book. Bid proceeds, marked **degraded**; the lineage shows the fallback source. Never blocks. |
 | SKU absent from price book | Line resolves `unresolved`, excluded from math, named in the gap report. |
 | Formula raises | Work item marked invalid, excluded from roll-up, displayed **with the failing expression**. |
-| Overhead inputs blank | Roll-up halts at `direct_cost`; job renders "COST ONLY — not a price". |
+| Overhead inputs blank | Roll-up halts at `direct_cost`; job renders "COST ONLY - not a price". |
 | Pack fails to parse | Startup error and `validate_packs.py` failure. Never a runtime surprise mid-bid. |
 | ZIP does not resolve to a metro | Labor resolves `unresolved`; user prompted to select a metro manually. |
 
@@ -599,7 +599,7 @@ threshold is flagged before it can be marked `bid`.
 
 ## 11. Testing
 
-`engine/` is tested fully headless — no Flask, no database, no network.
+`engine/` is tested fully headless - no Flask, no database, no network.
 
 **Golden fixtures.** A 20′ × 9′ interior wall at 16″ on centre produces an exact
 stud count, plate length, labour hours, and total against a fixed price book.
@@ -638,7 +638,7 @@ Sub-project 1 is complete when:
    cache with no network.
 4. A bid containing seed or unresolved prices excludes them from the total and
    names them in a gap report.
-5. With overhead inputs blank, the job renders "COST ONLY — not a price".
+5. With overhead inputs blank, the job renders "COST ONLY - not a price".
 6. Reopening a bid reproduces its original total exactly, after both the price
    book and the packs have changed.
 7. "Reprice" produces a new revision with a visible price delta.

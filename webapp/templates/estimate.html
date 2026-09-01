@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import money, confidence_badge, status_badge, quality_meter, provenance %}
+{% set active_tab = 'jobs' %}
+{% block title %}{{ j.name }}{% endblock %}
+{% block content %}
+
+<div class="row" style="margin-bottom: 4px">
+  <h1 style="margin:0">{{ j.name }}</h1>
+  <span class="spacer"></span>
+  {{ status_badge(j.status) }}
+</div>
+<p class="muted">{{ j.client or 'No customer set' }} · ZIP {{ j.job.site_zip }}
+  · revision {{ j.revision_number }} of {{ j.revisions | length }}, priced {{ j.priced_on.isoformat() }}</p>
+
+<div class="btn-row" style="margin: 12px 0 18px">
+  <a class="btn" href="{{ url_for('measure.measure', slug=j.slug) }}">Measure</a>
+  <a class="btn" href="{{ url_for('jobs.lineage', slug=j.slug) }}">Lineage</a>
+  <a class="btn" href="{{ url_for('jobs.revisions', slug=j.slug) }}">Revisions</a>
+  <a class="btn" href="{{ url_for('jobs.steps', slug=j.slug) }}">Field steps</a>
+  <a class="btn btn-primary" href="{{ url_for('jobs.proposal', slug=j.slug) }}">Client proposal</a>
+</div>
+
+<div class="grid-2" style="align-items: start">
+
+  {# ---- left: work items ---- #}
+  <div>
+    {% for item in j.job.work_items %}
+    <section class="card">
+      <div class="row">
+        <h2 style="margin:0">{{ item.name }}</h2>
+        <span class="spacer"></span>
+        <span class="src">{{ item.assembly_id }}</span>
+      </div>
+      {% if not item.valid %}
+        <div class="cost-only" style="margin-top:10px">Excluded - {{ item.error }}</div>
+      {% else %}
+      <p class="muted" style="margin: 4px 0 10px">{{ scope_quantity(store, item) }}</p>
+      <div class="table-scroll">
+      <table class="ledger">
+        <thead><tr><th>Line</th><th class="num">Qty</th><th class="num">Extended</th><th>Source</th></tr></thead>
+        <tbody>
+          {% for line in item.material_lines %}
+          <tr>
+            <td>{{ line.description }}<div class="src">{{ line.sku }}</div></td>
+            <td class="num">{{ line.qty }} {{ line.unit }}</td>
+            <td class="num">{{ money(line.extended) }}</td>
+            <td>{{ confidence_badge(line.unit_cost.confidence) }}</td>
+          </tr>
+          {% endfor %}
+          {% for line in item.labor_lines %}
+          <tr>
+            <td>{{ line.trade }}<div class="src">SOC {{ line.soc_code }}</div></td>
+            <td class="num">{{ line.hours }} hr</td>
+            <td class="num">{{ money(line.extended) }}</td>
+            <td>{{ confidence_badge(line.base_wage.confidence) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+    </section>
+    {% else %}
+    <div class="empty">
+      <p><strong>No work items yet.</strong></p>
+      <p>Measure the space, confirm the numbers, and the estimate builds from there.</p>
+      <a class="btn btn-primary" href="{{ url_for('measure.measure', slug=j.slug) }}">Start measuring</a>
+    </div>
+    {% endfor %}
+
+    {% if j.report.gaps %}
+    <section class="card flat" style="border-color: var(--gap)">
+      <div class="eyebrow" style="color: var(--gap)">Gaps: excluded from the totals, never guessed</div>
+      <div class="stack">
+        {% for gap in j.report.gaps %}
+        <div class="row" style="align-items: baseline">
+          <span class="badge badge-{{ 'stale' if gap.kind == 'stale' else 'gap' }}"><span class="tick"></span>{{ gap.kind }}</span>
+          <span style="font-size: .85rem"><strong>{{ gap.where }}</strong> - {{ gap.detail }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  {# ---- right: the roll-up (internal economics) ---- #}
+  <div>
+    <section class="card">
+      <div class="eyebrow">Internal: never shown to the client</div>
+      {% if not j.rollup.cost_only and j.report.resolved_lines == 0 %}
+      <div class="cost-only" style="margin-bottom: 10px">
+        Nothing sourced yet: every line is an open gap, so these totals are
+        empty arithmetic, not a price.
+      </div>
+      {% endif %}
+      <div class="rollup">
+        <div class="line"><span class="label">Materials</span>{{ money(j.rollup.material_cost) }}</div>
+        <div class="line"><span class="label">Labor (burdened)</span>{{ money(j.rollup.labor_cost) }}</div>
+        <div class="line"><span class="label">Direct cost</span>{{ money(j.rollup.direct_cost) }}</div>
+        {% if j.rollup.cost_only %}
+          <div class="cost-only" style="margin-top: 12px">
+            COST ONLY - not a price<br>
+            <span style="font-weight: 400; font-size: .85rem">{{ j.rollup.cost_only_reason }}</span>
+          </div>
+          <p class="muted" style="margin-top:8px">No industry average is substituted.
+            <a href="{{ url_for('pages.settings') }}">Fix in settings</a></p>
+        {% else %}
+          <div class="line"><span class="label">Overhead ({{ j.rollup.total_labor_hours }} hr × ${{ j.rollup.overhead_rate }}/hr)</span>{{ money(j.rollup.overhead) }}</div>
+          <div class="line"><span class="label">Contingency</span>{{ money(j.rollup.contingency) }}</div>
+          <div class="line"><span class="label">Break even</span>{{ money(j.rollup.break_even) }}</div>
+          <div class="line total"><span class="label">Price</span>{{ money(j.rollup.price, 'big') }}</div>
+          <p class="muted" style="margin: 2px 0 0; text-align: right">
+            margin {{ '{:.1%}'.format(j.rollup.margin_pct) }} · equivalent markup {{ '{:.1%}'.format(j.rollup.equivalent_markup_pct) }}</p>
+          <div class="line"><span class="label">Tax</span>{{ money(j.rollup.tax) }}</div>
+          <div class="line"><span class="label">Total</span>{{ money(j.rollup.total) }}</div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="eyebrow">Data quality</div>
+      {{ quality_meter(j.report) }}
+      <p class="muted" style="margin: 8px 0 0">
+        Every figure above traces to a source.
+        <a href="{{ url_for('jobs.lineage', slug=j.slug) }}">Where did these numbers come from?</a>
+      </p>
+    </section>
+  </div>
+</div>
+
+{% endblock %}

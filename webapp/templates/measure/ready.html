@@ -1,0 +1,18 @@
+<div class="stage">
+  <div class="eyebrow" style="color:#7E93A3">Step 3 · Ready</div>
+  <h2>Stand where you can see the whole wall</h2>
+  <p class="muted">Move slowly. Keep corners, floor, and ceiling in view - openings are detected automatically.</p>
+  <div class="viewfinder">
+    <span class="wall-sketch">┌──────────────┐
+│              │
+│   ready to   │
+│     scan     │
+│              │
+└──────────────┘</span>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary"
+            hx-get="{{ url_for('measure.state', slug=j.slug, state='scanning') }}"
+            hx-target="#stage" hx-swap="innerHTML">Start scan</button>
+  </div>
+</div>

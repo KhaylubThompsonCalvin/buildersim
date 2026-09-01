@@ -1,6 +1,6 @@
 id: paint.ceilings
 trade: paint
-name: Paint — interior ceilings
+name: Paint - interior ceilings
 version: 1
 unit: room
 inputs:

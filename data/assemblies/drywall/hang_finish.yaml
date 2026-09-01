@@ -1,6 +1,6 @@
 id: drywall.hang_finish
 trade: drywall
-name: Drywall — hang and finish
+name: Drywall - hang and finish
 version: 1
 unit: room
 inputs:

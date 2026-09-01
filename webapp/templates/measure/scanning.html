@@ -1,0 +1,13 @@
+<div class="stage"
+     hx-post="{{ url_for('measure.scan_complete', slug=j.slug) }}"
+     hx-trigger="load delay:2200ms" hx-target="#stage" hx-swap="innerHTML">
+  <div class="eyebrow" style="color:#7E93A3">Step 4 · Scanning…</div>
+  <h2>Sweep across the wall</h2>
+  <p class="muted">Simulated pass. A real scan shows live surface capture
+    here with guidance to slow down or get closer.</p>
+  <div class="viewfinder">
+    <div class="sweep"></div>
+    <span>capturing surfaces…</span>
+  </div>
+  <p class="muted">Hold steady. Almost done.</p>
+</div>

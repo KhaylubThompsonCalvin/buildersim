@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% set active_tab = 'settings' %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+
+<h1>Settings</h1>
+<p class="muted">Demo values, read-only for now. Editing arrives with
+  persistence - these are shown so you can see what drives the math.</p>
+
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="eyebrow">Overhead &amp; pricing</div>
+    <div class="rollup">
+      <div class="line"><span class="label">Overhead method</span><span class="mono">{{ settings.overhead_method }}</span></div>
+      <div class="line"><span class="label">Annual overhead</span><span class="money">{% if settings.annual_overhead %}${{ settings.annual_overhead }}{% else %}<span class="gap-slot">not set</span>{% endif %}</span></div>
+      <div class="line"><span class="label">Annual billable hours</span><span class="mono">{{ settings.annual_billable_hours or ' - ' }}</span></div>
+      <div class="line"><span class="label">Contingency</span><span class="mono">{{ settings.contingency_pct }}</span></div>
+      <div class="line"><span class="label">Target margin</span><span class="mono">{{ settings.target_margin_pct }}</span></div>
+      <div class="line"><span class="label">Material tax rate</span><span class="mono">{{ settings.material_tax_rate }}</span></div>
+    </div>
+    <p class="muted" style="margin-top:10px">Leave overhead blank and every job
+      honestly reads <strong>COST ONLY - not a price</strong>. No industry
+      average is ever substituted.</p>
+  </section>
+
+  <section class="card">
+    <div class="eyebrow">Labor burden (fractions of base wage)</div>
+    <div class="rollup">
+      {% for name, value in burden.items() %}
+      <div class="line"><span class="label">{{ name }}</span><span class="mono">{{ value }}</span></div>
+      {% endfor %}
+    </div>
+    <p class="muted" style="margin-top:10px">Workers' comp is rated per trade
+      on each labor line - a company-wide rate would misprice framing and
+      drywall both.</p>
+  </section>
+</div>
+
+<section class="card flat">
+  <div class="eyebrow">Price staleness policy</div>
+  <p class="muted" style="margin:0">Staleness windows are per source: book
+    prices flag after 90 days, while BLS wages publish annually and flag on a
+    longer window. Editable here once persistence lands.</p>
+</section>
+
+{% endblock %}
