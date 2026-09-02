@@ -29,8 +29,14 @@ BUILDERSIM_SMTP_HOST=...
 BUILDERSIM_SMTP_PORT=587
 BUILDERSIM_SMTP_USERNAME=...
 BUILDERSIM_SMTP_PASSWORD=...                        (secret store only)
-BUILDERSIM_SMTP_SENDER=no-reply@yourdomain.example
+BUILDERSIM_SMTP_SENDER=accounts@yourdomain.example
+BUILDERSIM_SMTP_SENDER_NAME=Manors.ai              (optional From name)
+BUILDERSIM_SMTP_USE_TLS=true                        (default true)
+BUILDERSIM_BASE_URL=https://yourdomain.example      (origin in email links)
 ```
+
+Provider setup, domain verification (SPF/DKIM), and local testing are
+covered step by step in docs/owner/email-setup.md.
 
 Fail-safe behavior (tested): production REFUSES to boot without trusted
 hosts, refuses the development outbox provider, rejects requests for

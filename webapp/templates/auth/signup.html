@@ -4,7 +4,10 @@
 <div style="max-width: 420px; margin: 8vh auto 0">
   <h1>Create account</h1>
   <p class="muted">For customers. You will get an email with a link to
-    verify your address before you can log in.</p>
+    verify your address before you can log in. Mistyped your email last
+    time? Just sign up again with the right one; unverified accounts can
+    never be used. Missing the email?
+    <a href="{{ url_for('auth.resend') }}">Resend verification</a>.</p>
   <form method="post" action="{{ url_for('auth.signup_post') }}" class="card">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     {% if error %}<div class="form-error">{{ error }}</div>{% endif %}

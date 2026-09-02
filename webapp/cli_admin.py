@@ -140,12 +140,59 @@ def register_cli(app: Flask) -> None:
             for var in ("BUILDERSIM_SMTP_HOST", "BUILDERSIM_SMTP_PORT",
                         "BUILDERSIM_SMTP_USERNAME",
                         "BUILDERSIM_SMTP_PASSWORD",
-                        "BUILDERSIM_SMTP_SENDER"):
+                        "BUILDERSIM_SMTP_SENDER",
+                        "BUILDERSIM_SMTP_SENDER_NAME",
+                        "BUILDERSIM_BASE_URL"):
                 click.echo(f"  {var}: "
                            f"{'set' if _os.environ.get(var) else 'MISSING'}")
+            tls = _os.environ.get("BUILDERSIM_SMTP_USE_TLS", "true")
+            click.echo(f"  TLS: "
+                       f"{'disabled' if tls.lower() == 'false' else 'enabled'}")
         else:
             click.echo("  development outbox: no external mail leaves "
                        "this machine")
+
+    @app.cli.command("email-test")
+    @click.option("--to", "to_email", prompt="Destination email",
+                  help="Where to send the harmless test message.")
+    def email_test(to_email: str) -> None:
+        """Send one harmless test email through the CONFIGURED provider and
+        report honestly what the provider said. Never prints secrets."""
+        from webapp.services.emailer import deliver
+        from webapp.services.users import (
+            UserError, normalize_email, validate_email_address,
+        )
+        to_email = normalize_email(to_email)
+        try:
+            validate_email_address(to_email)
+        except UserError as exc:
+            raise click.ClickException(str(exc))
+        provider = current_app.extensions["email_provider"]
+        db = _session()
+        try:
+            event = deliver(
+                db, provider, to=to_email,
+                subject="Manors.ai test message",
+                template="owner_test",
+                body=("This is a test message from your Manors.ai "
+                      "BuilderSim installation. If you are reading it in "
+                      "your inbox, transactional email delivery works.\n\n"
+                      "No action is needed."))
+            db.commit()
+            if event.status == "sent":
+                if provider.name == "outbox":
+                    click.echo("accepted (DEVELOPMENT OUTBOX ONLY: nothing "
+                               "left this machine; see /admin/outbox)")
+                else:
+                    click.echo(f"accepted by provider ({provider.name}); "
+                               f"check the {to_email} inbox to confirm "
+                               f"real delivery")
+            else:
+                click.echo(f"send failed via {provider.name}: "
+                           f"{event.provider_error or 'no detail'}")
+                raise SystemExit(1)
+        finally:
+            db.close()
 
     @app.cli.command("db-upgrade")
     def db_upgrade() -> None:

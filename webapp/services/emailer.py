@@ -40,17 +40,31 @@ class SmtpProvider:
     name = "smtp"
 
     def __init__(self, host: str, port: int, username: str | None,
-                 password: str | None, sender: str, use_tls: bool = True) -> None:
+                 password: str | None, sender: str, use_tls: bool = True,
+                 sender_name: str | None = None) -> None:
         self.host, self.port = host, port
         self.username, self.password = username, password
         self.sender, self.use_tls = sender, use_tls
+        self.sender_name = sender_name
 
-    def send(self, to: str, subject: str, body: str) -> tuple[str, str | None]:
+    def build_message(self, to: str, subject: str, body: str) -> EmailMessage:
         msg = EmailMessage()
-        msg["From"] = self.sender
+        if self.sender_name:
+            from email.headerregistry import Address
+            local, _sep, domain = self.sender.rpartition("@")
+            msg["From"] = Address(self.sender_name, local, domain)
+        else:
+            msg["From"] = self.sender
         msg["To"] = to
         msg["Subject"] = subject
         msg.set_content(body)
+        return msg
+
+    def send(self, to: str, subject: str, body: str) -> tuple[str, str | None]:
+        try:
+            msg = self.build_message(to, subject, body)
+        except Exception as exc:  # e.g. header injection attempt refused
+            return "failed", f"invalid message envelope: {exc}"
         try:
             with smtplib.SMTP(self.host, self.port, timeout=15) as smtp:
                 if self.use_tls:

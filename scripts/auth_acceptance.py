@@ -154,10 +154,26 @@ def main() -> int:
         page.click("button:has-text('Create account')")
         page.wait_for_load_state()
         check("end-user signup accepted", "Check your email" in page.content())
-        verify = outbox_link(r"/auth/verify/[A-Za-z0-9_\-]+",
-                             ADMIN_EMAIL, admin_password)
-        goto(verify)
-        check("end-user email verified", "Email verified" in page.content())
+        page.click("button:has-text('Resend verification email')")
+        page.wait_for_load_state()
+        check("resend answers generically", "Check your email" in page.content())
+        do_login(ADMIN_EMAIL, admin_password)
+        goto("/admin/outbox")
+        links = list(dict.fromkeys(
+            re.findall(r"/auth/verify/[A-Za-z0-9_\-]+", page.content())))
+        check("resend produced a second distinct link", len(links) == 2,
+              str(len(links)))
+        logout_if_needed()
+        verified = invalid = 0
+        for link in links:
+            goto(link)
+            if "Email verified" in page.content():
+                verified += 1
+            elif "not valid" in page.content():
+                invalid += 1
+        check("only the newest verification link works",
+              verified == 1 and invalid == len(links) - 1,
+              f"verified={verified} invalid={invalid}")
         do_login(USER_EMAIL, USER_PASSWORD)
         check("end user reaches the portal", "/portal" in page.url)
 

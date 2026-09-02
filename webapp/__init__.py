@@ -38,6 +38,24 @@ def _resolve_secret_key(instance_dir: pathlib.Path) -> str:
     return key
 
 
+def _load_dotenv() -> None:
+    """Load KEY=VALUE lines from an optional repo-root .env into the
+    environment WITHOUT overriding variables that are already set. The
+    file is gitignored; it is the local home for SMTP credentials so they
+    never live in a shell profile or, worse, in Git."""
+    env_file = REPO_ROOT / ".env"
+    if not env_file.exists():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _sep, value = line.partition("=")
+        key, value = key.strip(), value.strip().strip("'\"")
+        if key:
+            os.environ.setdefault(key, value)
+
+
 def _email_provider(app: Flask):
     from webapp.services.emailer import OutboxProvider, SmtpProvider
     if app.config["EMAIL_PROVIDER"] == "smtp":
@@ -47,11 +65,18 @@ def _email_provider(app: Flask):
             username=os.environ.get("BUILDERSIM_SMTP_USERNAME"),
             password=os.environ.get("BUILDERSIM_SMTP_PASSWORD"),
             sender=os.environ["BUILDERSIM_SMTP_SENDER"],
+            use_tls=os.environ.get(
+                "BUILDERSIM_SMTP_USE_TLS", "true").lower() != "false",
+            sender_name=os.environ.get("BUILDERSIM_SMTP_SENDER_NAME"),
         )
     return OutboxProvider()
 
 
 def create_app(config: dict | None = None) -> Flask:
+    if not (config or {}).get("TESTING"):
+        # The suite must stay deterministic even when the owner has a real
+        # .env with live SMTP credentials sitting in the repo root.
+        _load_dotenv()
     app = Flask(__name__)
     instance_dir = pathlib.Path(app.instance_path)
     instance_dir.mkdir(parents=True, exist_ok=True)
@@ -63,6 +88,10 @@ def create_app(config: dict | None = None) -> Flask:
             "BUILDERSIM_DATABASE", str(instance_dir / "buildersim.sqlite")),
         EMAIL_PROVIDER=os.environ.get(
             "BUILDERSIM_EMAIL_PROVIDER", "smtp" if production else "outbox"),
+        #: Absolute origin for links inside emails (verification, reset).
+        #: Empty means "use the requesting origin", which is right for
+        #: local development; production sets the public HTTPS origin.
+        BASE_URL=os.environ.get("BUILDERSIM_BASE_URL", ""),
         SEED_DEMO=not production,
         DEMO_MODE=not production,
         SESSION_COOKIE_HTTPONLY=True,

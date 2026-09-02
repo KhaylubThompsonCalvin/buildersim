@@ -18,6 +18,9 @@ def _provider():
 
 
 def _base_url() -> str:
+    configured = current_app.config.get("BASE_URL") or ""
+    if configured:
+        return configured.rstrip("/")
     return request.url_root.rstrip("/")
 
 
@@ -77,14 +80,46 @@ def signup_post():
     # Any other form field (a submitted "role", for example) is ignored:
     # the server assigns end_user inside self_register, unconditionally.
     try:
-        user_service.self_register(
+        event = user_service.self_register(
             g.db, _provider(), email=email, password=password,
             confirm=confirm, base_url=_base_url())
     except user_service.UserError as exc:
         return render_template("auth/signup.html", error=str(exc),
                                email=email), 400
+    # Honest delivery: this requester just tried to create the account, so
+    # telling THEM the send failed leaks nothing about anyone else.
+    if event is not None and event.status == "failed":
+        return render_template(
+            "auth/signup_sent.html", send_failed=True,
+            email=user_service.normalize_email(email))
     # Identical response whether the account was created, retried, or the
     # email was already taken (no enumeration).
+    return render_template("auth/signup_sent.html",
+                           email=user_service.normalize_email(email))
+
+
+@bp.get("/resend")
+def resend():
+    if g.current_user:
+        return redirect(_home_for(g.current_user))
+    return render_template("auth/resend.html")
+
+
+@bp.post("/resend")
+def resend_post():
+    if g.current_user:
+        return redirect(_home_for(g.current_user))
+    if not security.throttle_check(g.db, None):
+        return render_template(
+            "auth/resend.html",
+            error="Too many attempts from this address. "
+                  "Wait a few minutes and try again."), 429
+    email = request.form.get("email", "")
+    user_service.resend_verification(
+        g.db, _provider(), email=email, base_url=_base_url())
+    # ALWAYS the generic page, even when nothing was sent or the provider
+    # failed: a resend response must never confirm that an account is
+    # pending. Delivery outcomes live honestly in email_events.
     return render_template("auth/signup_sent.html",
                            email=user_service.normalize_email(email))
 

@@ -24,13 +24,22 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
+def validate_email_address(email: str) -> None:
+    """Reject anything that is not a plausible single mailbox. The control
+    and whitespace check also closes SMTP header injection: an address can
+    never smuggle CR, LF, or extra headers into an outbound message."""
+    if (not email or "@" not in email or len(email) > 255
+            or any(c.isspace() or ord(c) < 32 for c in email)
+            or email.count("@") != 1):
+        raise UserError("Enter a valid email address.")
+
+
 def invite_user(db, provider: EmailProvider, *, email: str, role: str,
                 invited_by: User, base_url: str) -> tuple[User, str]:
     """Create an invited user and send the invitation email.
     Returns (user, raw_token). The raw token exists only in the email."""
     email = normalize_email(email)
-    if not email or "@" not in email:
-        raise UserError("Enter a valid email address.")
+    validate_email_address(email)
     if db.query(User).filter_by(email=email).one_or_none():
         raise UserError("A user with that email already exists.")
     user = User(email=email, role=role, status="invited",
@@ -99,22 +108,24 @@ def accept_invitation(db, raw_token: str, password: str) -> User | None:
 
 
 def _send_verification(db, provider: EmailProvider, user: User, raw: str,
-                       base_url: str) -> None:
+                       base_url: str):
     link = f"{base_url}/auth/verify/{raw}"
     body = (f"Welcome to Manors.ai BuilderSim.\n\n"
-            f"Open this link to verify your email and activate your "
-            f"account:\n{link}\n\n"
+            f"Someone (hopefully you) created an account with this email "
+            f"address. Open this link to verify your email and activate "
+            f"the account:\n{link}\n\n"
             f"The link is single-use and expires in 2 days. If you did not "
-            f"create this account, you can ignore this email.")
+            f"create this account, you can safely ignore this email; the "
+            f"account cannot be used without this verification.")
     # No Message row: messages are the admin-to-user audit trail, and this
     # is a system email. The EmailEvent is the honest record (and what the
     # development outbox renders).
-    deliver(db, provider, to=user.email, subject="Verify your email",
-            template="verification", body=body)
+    return deliver(db, provider, to=user.email, subject="Verify your email",
+                   template="verification", body=body)
 
 
 def self_register(db, provider: EmailProvider, *, email: str, password: str,
-                  confirm: str, base_url: str) -> str | None:
+                  confirm: str, base_url: str):
     """Public self-service signup. Creates a pending END-USER account that
     cannot log in until the emailed verification link is opened. The role
     is fixed here on the server; nothing the browser sends can change it.
@@ -127,28 +138,50 @@ def self_register(db, provider: EmailProvider, *, email: str, password: str,
     re-attempted, replacing its password and verification link, because
     only the true owner of the mailbox can ever activate it."""
     email = normalize_email(email)
-    if not email or "@" not in email or len(email) > 255:
-        raise UserError("Enter a valid email address.")
+    validate_email_address(email)
     if password != confirm:
         raise UserError("Passwords do not match.")
     if len(password) < 10:
         raise UserError("Use at least 10 characters.")
     existing = db.query(User).filter_by(email=email).one_or_none()
     if existing is not None:
-        if (existing.role == "end_user" and existing.status == "invited"
-                and existing.password_hash is not None):
+        if _is_pending_self_signup(existing):
             existing.password_hash = security.hash_password(password)
             raw = security.issue_token(db, existing, "verify")
-            _send_verification(db, provider, existing, raw, base_url)
-            return raw
+            return _send_verification(db, provider, existing, raw, base_url)
         return None
     user = User(email=email, role="end_user", status="invited",
                 password_hash=security.hash_password(password))
     db.add(user)
     db.flush()
     raw = security.issue_token(db, user, "verify")
-    _send_verification(db, provider, user, raw, base_url)
-    return raw
+    return _send_verification(db, provider, user, raw, base_url)
+
+
+def _is_pending_self_signup(user: User) -> bool:
+    """A self-registered account awaiting verification: end user, still
+    invited-status, and the password was already chosen at signup (which
+    is what distinguishes it from an admin-invited pending account)."""
+    return (user.role == "end_user" and user.status == "invited"
+            and user.password_hash is not None)
+
+
+def resend_verification(db, provider: EmailProvider, *, email: str,
+                        base_url: str):
+    """Re-send the verification link for a pending SELF-signup account.
+    Anything else (active, disabled, admin, admin-invited, unknown) does
+    nothing; the caller shows the same generic response either way. The
+    new link revokes every prior one (newest wins)."""
+    email = normalize_email(email)
+    try:
+        validate_email_address(email)
+    except UserError:
+        return None
+    user = db.query(User).filter_by(email=email).one_or_none()
+    if user is None or not _is_pending_self_signup(user):
+        return None
+    raw = security.issue_token(db, user, "verify")
+    return _send_verification(db, provider, user, raw, base_url)
 
 
 def complete_email_verification(db, raw_token: str) -> User | None:
