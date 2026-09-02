@@ -37,8 +37,11 @@ def _verify_links(app) -> list[str]:
     try:
         events = (db.query(EmailEvent).filter_by(template="verification")
                   .order_by(EmailEvent.id).all())
-        return [re.search(r"/auth/verify/[A-Za-z0-9_\-]+", e.body).group(0)
-                for e in events]
+        matches = (re.search(r"/auth/verify/[A-Za-z0-9_\-]+", e.body)
+                   for e in events)
+        # real-provider audit records are token-redacted; only outbox
+        # bodies carry working links
+        return [m.group(0) for m in matches if m]
     finally:
         db.close()
 
