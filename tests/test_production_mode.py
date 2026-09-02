@@ -20,9 +20,11 @@ def prod_app(db_path, monkeypatch):
     monkeypatch.setenv("BUILDERSIM_SMTP_HOST", "smtp.example")
     monkeypatch.setenv("BUILDERSIM_SMTP_SENDER", "no-reply@manors.example")
     from webapp import create_app
+    # TESTING pins the provider to outbox unless a test opts in
+    # explicitly, which this production-shaped fixture does.
     app = create_app({"DATABASE": str(db_path), "SKIP_MIGRATIONS": True,
                       "SECRET_KEY": "prod-test", "TESTING": True,
-                      "SERVER_NAME": None})
+                      "EMAIL_PROVIDER": "smtp", "SERVER_NAME": None})
     yield app
     app.extensions["db_engine"].dispose()
 

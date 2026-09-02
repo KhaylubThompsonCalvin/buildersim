@@ -49,6 +49,9 @@ def bootstrap() -> str:
         shutil.rmtree(RUN_DIR)
     RUN_DIR.mkdir(parents=True)
     os.environ["BUILDERSIM_DATABASE"] = str(RUN_DB)
+    # Acceptance uses fake addresses; never send real mail even when a
+    # real .env exists (covers this bootstrap and the spawned server).
+    os.environ["BUILDERSIM_EMAIL_PROVIDER"] = "outbox"
     from webapp import create_app, security
     from webapp.db import utcnow
     from webapp.models import User

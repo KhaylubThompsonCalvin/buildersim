@@ -57,14 +57,26 @@ def _load_dotenv() -> None:
 
 
 def _email_provider(app: Flask):
+    """The ONE provider-selection rule, shared by every consumer: web
+    requests and CLI commands both go through create_app, so both get the
+    provider chosen here. EMAIL_PROVIDER=smtp yields SmtpProvider (with a
+    clear error if required settings are missing); anything else yields
+    the development outbox."""
     from webapp.services.emailer import OutboxProvider, SmtpProvider
     if app.config["EMAIL_PROVIDER"] == "smtp":
+        host = os.environ.get("BUILDERSIM_SMTP_HOST")
+        sender = os.environ.get("BUILDERSIM_SMTP_SENDER")
+        if not host or not sender:
+            raise RuntimeError(
+                "EMAIL_PROVIDER=smtp requires BUILDERSIM_SMTP_HOST and "
+                "BUILDERSIM_SMTP_SENDER; run 'flask email-status' to see "
+                "what is missing.")
         return SmtpProvider(
-            host=os.environ["BUILDERSIM_SMTP_HOST"],
+            host=host,
             port=int(os.environ.get("BUILDERSIM_SMTP_PORT", "587")),
             username=os.environ.get("BUILDERSIM_SMTP_USERNAME"),
             password=os.environ.get("BUILDERSIM_SMTP_PASSWORD"),
-            sender=os.environ["BUILDERSIM_SMTP_SENDER"],
+            sender=sender,
             use_tls=os.environ.get(
                 "BUILDERSIM_SMTP_USE_TLS", "true").lower() != "false",
             sender_name=os.environ.get("BUILDERSIM_SMTP_SENDER_NAME"),
@@ -86,8 +98,15 @@ def create_app(config: dict | None = None) -> Flask:
         PRODUCTION=production,
         DATABASE=os.environ.get(
             "BUILDERSIM_DATABASE", str(instance_dir / "buildersim.sqlite")),
-        EMAIL_PROVIDER=os.environ.get(
-            "BUILDERSIM_EMAIL_PROVIDER", "smtp" if production else "outbox"),
+        # Under TESTING, environment variables must not be able to smuggle
+        # in the real SMTP provider (dotenv is already skipped, but a
+        # shell-exported BUILDERSIM_EMAIL_PROVIDER=smtp would otherwise
+        # leak through and let pytest send real mail). A test that wants
+        # SmtpProvider passes EMAIL_PROVIDER explicitly in its config.
+        EMAIL_PROVIDER=("outbox" if (config or {}).get("TESTING")
+                        else os.environ.get(
+                            "BUILDERSIM_EMAIL_PROVIDER",
+                            "smtp" if production else "outbox")),
         #: Absolute origin for links inside emails (verification, reset).
         #: Empty means "use the requesting origin", which is right for
         #: local development; production sets the public HTTPS origin.
@@ -140,6 +159,8 @@ def create_app(config: dict | None = None) -> Flask:
     app.extensions["packs"] = packs
     app.extensions["crosswalk"] = crosswalk
     app.extensions["email_provider"] = _email_provider(app)
+    app.logger.info("email provider: %s",
+                    app.extensions["email_provider"].name)
 
     # Settings groups exist from startup so reads never lazily create rows.
     db = app.extensions["session_factory"]()
@@ -236,8 +257,12 @@ def create_app(config: dict | None = None) -> Flask:
         current = migrate_mod.current_revision(app.config["DATABASE"])
         head = migrate_mod.head_revision(app.config["DATABASE"])
         healthy = db_ok and current == head
+        # The provider NAME only ("smtp"/"outbox"): lets anyone confirm
+        # what the RUNNING process actually uses, without secrets. A stale
+        # dev server silently using the outbox is visible in one request.
         return jsonify(status="ok" if healthy else "degraded",
                        database=db_ok,
+                       email_provider=app.extensions["email_provider"].name,
                        migrations_current=current == head),             200 if healthy else 503
 
     @app.context_processor

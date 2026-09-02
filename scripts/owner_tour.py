@@ -514,6 +514,10 @@ def bootstrap_database() -> str:
         shutil.rmtree(TOUR_DIR)
     TOUR_DIR.mkdir(parents=True)
     os.environ["BUILDERSIM_DATABASE"] = str(TOUR_DB)
+    # The tour uses demo data and fake addresses; it must NEVER send real
+    # mail, even when a real .env with SMTP credentials exists. Pinning
+    # the env var covers both this bootstrap and the spawned server.
+    os.environ["BUILDERSIM_EMAIL_PROVIDER"] = "outbox"
     from webapp import create_app
     from webapp import security
     from webapp.db import utcnow
