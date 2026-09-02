@@ -164,6 +164,21 @@ def test_email_links_use_configured_base_url(db_path):
         app.extensions["db_engine"].dispose()
 
 
+def test_real_provider_audit_records_redact_token_links(app, client):
+    """The dev outbox is the mailbox, so it keeps links; any REAL provider's
+    stored audit record must not let a database read mint a link."""
+    app.extensions["email_provider"] = FailingProvider()  # name != outbox
+    _signup(client)
+    db = _db(app)
+    try:
+        event = db.query(EmailEvent).order_by(EmailEvent.id.desc()).first()
+        assert "/auth/verify/[redacted]" in event.body
+        assert not re.search(r"/auth/verify/[A-Za-z0-9_\-]{20,}", event.body)
+    finally:
+        db.close()
+    app.extensions["email_provider"] = OutboxProvider()
+
+
 # --- owner CLI commands ------------------------------------------------------
 
 def test_email_test_command_reports_outbox_honestly(app):

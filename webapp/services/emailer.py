@@ -88,10 +88,22 @@ class FailingProvider:
 
 def deliver(db, provider: EmailProvider, *, to: str, subject: str,
             template: str, body: str, message_id: int | None = None) -> EmailEvent:
-    """Record the attempt, call the provider, record the outcome."""
+    """Record the attempt, call the provider, record the outcome.
+
+    The development outbox IS the recipient's mailbox, so its stored
+    bodies keep working links. For any real provider the recipient gets
+    the link but the audit record does not: one-time token links are
+    redacted before storage, so a database read can never mint one."""
+    import re as _re
+    stored_body = body
+    if provider.name != "outbox":
+        stored_body = _re.sub(
+            r"(/auth/(?:verify|reset|accept)/)[A-Za-z0-9_\-]+",
+            r"\1[redacted]", body)
     event = EmailEvent(
         message_id=message_id, to_email=to, subject=subject,
-        template=template, body=body, status="queued", provider=provider.name,
+        template=template, body=stored_body, status="queued",
+        provider=provider.name,
     )
     db.add(event)
     db.flush()
