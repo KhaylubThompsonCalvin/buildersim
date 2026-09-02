@@ -41,9 +41,10 @@ Options:
 13. End-user portal and the security walls (live 403 demonstration)
 14. Backups and migrations, safely
 15. Scheduling and crews (plan, start, complete, week view)
-16. Self-service signup: a customer creates their own account from the
-    login page, verifies by email, sees an empty portal, and stays
-    locked out of every internal surface
+16. Self-service signup and two-way messaging: a customer creates
+    their own account, verifies by email, sees an empty portal, stays
+    locked out of every internal surface, then messages you and gets
+    your reply in one ordered conversation
 17. Customer Account area and self-service deletion: Profile, Security,
     Data & Privacy, the Danger Zone delete with wrong-password refusal,
     and proof the contractor's records survive

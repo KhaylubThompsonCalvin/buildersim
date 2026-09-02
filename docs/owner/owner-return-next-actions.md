@@ -26,9 +26,12 @@ here and the merge is YOUR acceptance, not code.
 
 ## 3. What changed in the product
 
-Nothing functional. This pass was verification, tour/acceptance
-coverage, and documentation only. The last product change remains the
-Account/Delete area you already know about.
+One stakeholder-requested feature landed after the checkpoint:
+TWO-WAY MESSAGING. Customers can now reply (general and job-scoped),
+with server-side attribution, Customer/Contractor labels on both
+sides, and full retention through restart and account deletion. See
+docs/owner/customer-messaging.md; 14 new tests (379 total), browser
+acceptance and tour updated. Everything else is unchanged.
 
 ## 4. What did NOT change
 
@@ -47,7 +50,8 @@ the merge itself.
 ## 6. The exact first thing to do
 
 Manually accept the customer Account and Delete flow with a DISPOSABLE
-test account.
+test account, and while that account exists, run the 7-step messaging
+acceptance in docs/owner/customer-messaging.md.
 
 ## 7. Exact commands
 

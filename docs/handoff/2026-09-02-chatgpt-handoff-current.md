@@ -27,13 +27,14 @@ before login. Secrets never in chat/Git/docs. No U+2014 characters.
 
 Repo `C:\Users\Admin\Projects\buildersim` (GitHub
 KhaylubThompsonCalvin/buildersim). Branch **feat/v1-completion-runway**
-(NOT merged; merge is an owner decision). Feature code through
-`520d666`; later commits are verification/documentation. Migration
+(NOT merged; merge is an owner decision). Latest feature commit: the
+two-way messaging change of 2026-09-02. Migration
 current = head = `7f049272cc40`; 20 tables; no pending schema work.
-**365 pytest passed, 0 failures** (2 network tests deselected by
-design); 13 assemblies; owner tour **17/17** sections self-checked;
-Playwright acceptance all green on 2026-09-02: v1 30/30, signup +
-Account/Delete 54/54, auth 75/75
+**379 pytest passed, 0 failures** (2 network tests deselected by
+design); 13 assemblies; owner tour **17/17** sections self-checked
+(section 16 now includes the two-way messaging demo); Playwright
+acceptance all green on 2026-09-02: v1 30/30, signup + Account/Delete
++ messaging 60/60, auth 75/75
 (docs/acceptance/2026-09-02-v1-automated-acceptance.md).
 
 ## 4. What is built (automated complete)
@@ -49,9 +50,23 @@ in real-provider audit rows); scheduling with named conflicts and
 honest actual timestamps; device-capture/v1 contract + credentialed
 API; supplier CSV import; production-readiness software (waitress,
 fail-safe boot, healthz, runbook + activation checklist); customer
-portal: My jobs, Messages (persisted admin-to-customer), Account
-(Profile, Security via the one reset flow, Data & Privacy with Danger
-Zone deletion: deactivate + anonymize, contractor records retained).
+portal: My jobs, two-way Messages (section 4b), Account (Profile,
+Security via the one reset flow, Data & Privacy with Danger Zone
+deletion: deactivate + anonymize, contractor records retained).
+
+## 4b. Two-way messaging (added 2026-09-02, stakeholder request)
+
+Customers send general messages from Messages and job-scoped messages
+from their job page; admins reply through the existing user-page flow.
+Direction is explicit in data (created_by_id == user_id marks
+customer-authored; admin id or NULL marks contractor/system; legacy
+rows classify correctly), so NO schema change was needed. Attribution
+is server-side only (forged ids do nothing), job replies require
+ownership (404), CSRF/length/emptiness enforced, XSS-safe, no email is
+generated for customer messages (admin notification email = documented
+future enhancement), and threads survive restart and tombstoning.
+Owner guide: docs/owner/customer-messaging.md. 14 tests in
+tests/test_messaging.py.
 
 ## 5. Acceptance status
 
@@ -74,8 +89,8 @@ authorization.
 ## 6. Deferred post-V1 (documented, not started)
 
 Customer portal B/C items (docs/owner/customer-portal-gap-analysis.md:
-job timeline, next visit, customer sending, in-app password change,
-export, documents); data backlog
+job timeline, next visit, admin email notification for customer
+messages, in-app password change, export, documents); data backlog
 (docs/superpowers/specs/2026-09-02-post-v1-data-backlog.md: ZIP-CBSA,
 productivity tuning from actuals, live pricing decision, Tableau).
 

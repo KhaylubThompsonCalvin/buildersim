@@ -7,7 +7,10 @@ the client-safe allowlist serializer is the only bridge.
 """
 from __future__ import annotations
 
-from flask import Blueprint, abort, current_app, g, render_template, request
+from flask import (
+    Blueprint, abort, current_app, g, redirect, render_template, request,
+    url_for,
+)
 
 from webapp import security
 from webapp.models import Job, Message
@@ -61,19 +64,64 @@ def job(slug: str):
         proposal = None
     messages = (g.db.query(Message)
                 .filter_by(user_id=g.current_user.id, job_id=row.id)
-                .order_by(Message.id.desc()).all())
+                .order_by(Message.id).all())
     return render_template("portal/job.html", row=row, p=proposal,
                            messages=messages)
+
+
+def _message_rows():
+    return (g.db.query(Message)
+            .filter_by(user_id=g.current_user.id)
+            .order_by(Message.id).all())
 
 
 @bp.get("/messages")
 @login_required
 def messages():
     _require_end_user()
-    rows = (g.db.query(Message)
-            .filter_by(user_id=g.current_user.id)
-            .order_by(Message.id.desc()).all())
-    return render_template("portal/messages.html", messages=rows)
+    return render_template("portal/messages.html", messages=_message_rows())
+
+
+@bp.post("/messages")
+@login_required
+def messages_send():
+    """General customer-to-contractor message. Sender attribution comes
+    exclusively from the session; no id in the form is ever read."""
+    _require_end_user()
+    try:
+        user_service.send_customer_message(
+            g.db, user=g.current_user, body=request.form.get("body", ""))
+    except user_service.UserError as exc:
+        return render_template("portal/messages.html",
+                               messages=_message_rows(),
+                               error=str(exc)), 400
+    return redirect(url_for("portal.messages"))
+
+
+@bp.post("/jobs/<slug>/messages")
+@login_required
+def job_message_send(slug: str):
+    """Job-scoped reply: ownership of the job is enforced with 404
+    semantics before anything else happens."""
+    _require_end_user()
+    row = _own_job_or_404(slug)
+    try:
+        user_service.send_customer_message(
+            g.db, user=g.current_user, body=request.form.get("body", ""),
+            job=row)
+    except user_service.UserError as exc:
+        view = g.store.view(row)
+        try:
+            proposal = client_proposal(view, g.store, _biz()["name"],
+                                       _biz()["proposal_terms"])
+        except ProposalBlocked:
+            proposal = None
+        rows = (g.db.query(Message)
+                .filter_by(user_id=g.current_user.id, job_id=row.id)
+                .order_by(Message.id).all())
+        return render_template("portal/job.html", row=row, p=proposal,
+                               messages=rows, message_error=str(exc)), 400
+    return redirect(url_for("portal.job", slug=slug))
 
 
 # --- account area (self-service, always and only the logged-in user) ---------

@@ -8,11 +8,13 @@ test suites; nothing below is inferred from labels.
 ## What exists today (verified)
 
 My jobs (own jobs only, useful empty state); job page with the
-client-safe proposal or an honest still-being-prepared state plus
-job-scoped messages; Messages (real persisted admin-to-customer mail);
-Account with Profile, Security (password via the one reset flow), and
-Data & Privacy with the Danger Zone delete. Authorization walls and
-the deletion/retention model are covered by 365 automated tests.
+client-safe proposal or an honest still-being-prepared state plus a
+job-scoped two-way message thread; Messages (real persisted TWO-WAY
+conversation: contractor and customer both send, direction explicit
+and unspoofable, implemented 2026-09-02); Account with Profile,
+Security (password via the one reset flow), and Data & Privacy with
+the Danger Zone delete. Authorization walls, messaging, and the
+deletion/retention model are covered by 379 automated tests.
 
 ## Classification
 
@@ -29,8 +31,11 @@ internal leaks. V1 customer scope is complete as designed.
   exists server-side; deliberately not exposed to customers yet, and
   exposing it needs a product decision about what customers should
   see).
-- Customer-to-contractor message sending (receiving works; sending
-  would need spam/abuse thought and an admin inbox).
+- IMPLEMENTED 2026-09-02 and moved out of this list:
+  customer-to-contractor message sending (general and job-scoped, with
+  server-side attribution; see docs/owner/customer-messaging.md). The
+  remaining messaging enhancement is an email notification to the
+  contractor when a customer writes.
 - Authenticated in-app password change (current reset-by-email path is
   safe and sufficient; in-app change is a convenience).
 - Customer data export (their proposal is already viewable; a

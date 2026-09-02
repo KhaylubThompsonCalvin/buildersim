@@ -117,7 +117,13 @@ EMAIL_STATUSES = ("queued", "sent", "failed")
 
 
 class Message(Base):
-    """An admin-originated application message to an end user (audit record)."""
+    """One application message in a customer's thread (audit record).
+
+    user_id is always the CUSTOMER the thread belongs to. created_by_id
+    is the author: an admin id for contractor messages, NULL for
+    system-generated ones, and equal to user_id when the customer wrote
+    it themselves. That equality is the explicit direction marker; no
+    schema change was needed to support two-way messaging."""
 
     __tablename__ = "messages"
     __table_args__ = (
@@ -139,6 +145,14 @@ class Message(Base):
         ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utcnow)
+
+    @property
+    def from_customer(self) -> bool:
+        """True when the thread's customer wrote this message. Survives
+        tombstoning (ids remain) and is False for admin (different id)
+        and system (NULL author) messages, legacy rows included."""
+        return self.created_by_id is not None \
+            and self.created_by_id == self.user_id
 
 
 class EmailEvent(Base):

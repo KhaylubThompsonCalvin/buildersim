@@ -4,15 +4,33 @@
 {% block content %}
 <h1>Messages</h1>
 {% for m in messages %}
-<div class="card">
+<div class="card" style="margin-bottom:10px">
   <div class="row">
-    <strong>{{ m.subject }}</strong>
+    <strong>{{ 'You' if m.from_customer else 'Contractor' }}</strong>
+    {% if m.job_id %}<span class="badge badge-neutral">job</span>{% endif %}
     <span class="spacer"></span>
-    <span class="src">{{ m.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+    <span class="src">{{ m.created_at.strftime('%b %d, %Y %I:%M %p') }}</span>
   </div>
-  <p style="margin:8px 0 0; white-space:pre-wrap">{{ m.body }}</p>
+  {% if m.subject %}<div style="margin-top:6px"><strong>{{ m.subject }}</strong></div>{% endif %}
+  <p style="margin:6px 0 0; white-space:pre-wrap">{{ m.body }}</p>
 </div>
 {% else %}
-<div class="empty"><p><strong>No messages yet.</strong></p></div>
+<div class="empty">
+  <p><strong>No messages yet.</strong></p>
+  <p>Send a message to your contractor when you have a question about
+    your project.</p>
+</div>
 {% endfor %}
+
+<form method="post" action="{{ url_for('portal.messages_send') }}"
+      class="card" style="margin-top:14px">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+  <label class="field">
+    <span class="name">Write a message</span>
+    <textarea name="body" rows="3" maxlength="4000" required
+              placeholder="Write a message to your contractor..."></textarea>
+  </label>
+  <button class="btn btn-primary" type="submit">Send</button>
+</form>
 {% endblock %}

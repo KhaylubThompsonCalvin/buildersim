@@ -45,18 +45,38 @@
 </div>
 {% endif %}
 
-{% if messages %}
 <h2 style="margin-top:20px">Messages about this job</h2>
+{% if messages %}
 <div class="card">
   {% for m in messages %}
   <div style="padding:8px 0; border-bottom:1px solid var(--line)">
-    <strong>{{ m.subject }}</strong>
+    <div class="row">
+      <strong>{{ 'You' if m.from_customer else 'Contractor' }}</strong>
+      <span class="spacer"></span>
+      <span class="src">{{ m.created_at.strftime('%b %d, %Y %I:%M %p') }}</span>
+    </div>
+    {% if m.subject %}<strong>{{ m.subject }}</strong>{% endif %}
     <p style="margin:4px 0 0; white-space:pre-wrap">{{ m.body }}</p>
-    <div class="src">{{ m.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
   </div>
   {% endfor %}
 </div>
+{% else %}
+<div class="empty"><p>No messages about this job yet. Messages sent
+  below stay attached to this job.</p></div>
 {% endif %}
+
+<form method="post"
+      action="{{ url_for('portal.job_message_send', slug=row.public_id) }}"
+      class="card" style="margin-top:10px">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% if message_error %}<div class="form-error">{{ message_error }}</div>{% endif %}
+  <label class="field">
+    <span class="name">Write a message about this job</span>
+    <textarea name="body" rows="3" maxlength="4000" required
+              placeholder="Write a message..."></textarea>
+  </label>
+  <button class="btn btn-primary" type="submit">Send</button>
+</form>
 
 <a class="btn" href="{{ url_for('portal.home') }}" style="margin-top:12px">← My jobs</a>
 {% endblock %}

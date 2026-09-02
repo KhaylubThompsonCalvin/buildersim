@@ -1,9 +1,9 @@
 # Manors.ai v1 Owner Acceptance
 
 Status: READY FOR OWNER. Every software-only v1 phase is built and
-machine-accepted (365 automated tests; Playwright acceptance: 30-check
-full product, 8-check restart pass, 54-check signup/account, 75-check
-authentication; five viewports). What remains is
+machine-accepted (379 automated tests; Playwright acceptance: 30-check
+full product, 8-check restart pass, 60-check signup/account/messaging,
+75-check authentication; five viewports). What remains is
 YOU: the human acceptance below, plus the two categories nothing can
 substitute for (your devices, your credentials).
 
@@ -23,7 +23,7 @@ safety; 8 onward is the product walkthrough. Check items off as you go.
    `.venv\Scripts\python scripts\owner_tour.py --pause`
    All 17 sections, at your pace, against isolated demo data.
 5. **Run the automated tests yourself**:
-   `.venv\Scripts\python -m pytest` (expect 365 passed) and
+   `.venv\Scripts\python -m pytest` (expect 379 passed) and
    `.venv\Scripts\python -m cli.validate_packs` (13 assemblies). The
    test-to-demo map (docs/owner/owner-tour-test-map.md) tells you what
    each protection is called and where it lives.
@@ -50,7 +50,9 @@ safety; 8 onward is the product walkthrough. Check items off as you go.
 14. **Inspect lineage**: every number's source, date, confidence, rule.
 15. **Send the proposal message**: from the user page, send "Proposal
     available"; view the proposal as the customer; confirm no internal
-    economics appear anywhere.
+    economics appear anywhere. Then have the customer REPLY from their
+    Messages tab and confirm you see it labeled Customer (full steps:
+    docs/owner/customer-messaging.md).
 16. **Record an actual** (labor hours for the SOC you estimated) and
     read the estimate-vs-actual panel and its named gaps.
 17. **Inspect analytics**: find one UNAVAILABLE metric and say why zero

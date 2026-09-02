@@ -317,6 +317,33 @@ def reactivate_user(db, user: User) -> None:
         user.disabled_at = None
 
 
+MAX_CUSTOMER_MESSAGE = 4000
+
+
+def send_customer_message(db, *, user: User, body: str,
+                          job: Job | None = None) -> Message:
+    """A customer writes to their contractor. The sender is ALWAYS the
+    authenticated customer (created_by_id == user_id is the direction
+    marker); nothing from the form can change attribution. No email is
+    generated: the contractor reads it in Communications and on the
+    user's page (an admin notification email is a documented future
+    enhancement, which also rules out any recursion with the existing
+    admin-to-customer email)."""
+    if user.role != "end_user":
+        raise UserError("Only customer accounts can send messages here.")
+    body = (body or "").strip()
+    if not body:
+        raise UserError("Write a message first.")
+    if len(body) > MAX_CUSTOMER_MESSAGE:
+        raise UserError("Keep messages under 4,000 characters.")
+    message = Message(user_id=user.id, job_id=job.id if job else None,
+                      kind="custom", subject="", body=body,
+                      created_by_id=user.id)
+    db.add(message)
+    db.flush()
+    return message
+
+
 def send_admin_message(db, provider: EmailProvider, *, user: User,
                        admin: User, subject: str, body: str,
                        kind: str = "custom", job: Job | None = None) -> Message:
