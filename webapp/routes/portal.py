@@ -7,10 +7,12 @@ the client-safe allowlist serializer is the only bridge.
 """
 from __future__ import annotations
 
-from flask import Blueprint, abort, g, render_template
+from flask import Blueprint, abort, current_app, g, render_template, request
 
+from webapp import security
 from webapp.models import Job, Message
 from webapp.security import login_required
+from webapp.services import users as user_service
 from webapp.viewmodels import ProposalBlocked, client_proposal
 
 bp = Blueprint("portal", __name__, url_prefix="/portal")
@@ -72,3 +74,39 @@ def messages():
             .filter_by(user_id=g.current_user.id)
             .order_by(Message.id.desc()).all())
     return render_template("portal/messages.html", messages=rows)
+
+
+# --- account area (self-service, always and only the logged-in user) ---------
+
+@bp.get("/account")
+@login_required
+def account():
+    _require_end_user()
+    return render_template("portal/account.html")
+
+
+@bp.get("/account/privacy")
+@login_required
+def account_privacy():
+    _require_end_user()
+    return render_template("portal/account_privacy.html")
+
+
+@bp.post("/account/delete")
+@login_required
+def account_delete():
+    """Deletes ONLY g.current_user: no id, email, or target is ever read
+    from the form, so another account cannot be named, forged, or
+    reached. Requires the current password and an explicit confirmation."""
+    _require_end_user()
+    try:
+        user_service.delete_own_account(
+            g.db, current_app.extensions["email_provider"],
+            user=g.current_user,
+            password=request.form.get("password", ""),
+            confirmed=request.form.get("confirm_delete") == "yes")
+    except user_service.UserError as exc:
+        return render_template("portal/account_privacy.html",
+                               error=str(exc)), 400
+    security.logout_user()
+    return render_template("auth/account_deleted.html")

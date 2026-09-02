@@ -259,6 +259,49 @@ def complete_password_reset(db, raw_token: str, password: str) -> User | None:
     return user
 
 
+def delete_own_account(db, provider: EmailProvider, *, user: User,
+                       password: str, confirmed: bool) -> None:
+    """Self-service END-USER account deletion: deactivate and ANONYMIZE
+    the login identity rather than hard-deleting the row.
+
+    Why not DELETE: messages.user_id is ON DELETE CASCADE (a hard delete
+    would silently erase the contractor's message audit trail) and jobs,
+    actuals, and capture sessions reference the user for business
+    history. Tombstoning the row removes the personal identifier (the
+    email) and all access while every business record stays consistent.
+
+    Effects: confirmation email to the real address first, then all live
+    tokens revoked, email replaced with a tombstone, password hash
+    cleared, status disabled, and every session invalidated. Jobs,
+    messages, and past email_events are retained (email_events keep the
+    honest record of what was actually sent)."""
+    if user.role != "end_user":
+        raise UserError("Only customer accounts can be deleted here.")
+    if not confirmed:
+        raise UserError("Tick the confirmation box to delete your account.")
+    if (not user.password_hash
+            or not security.verify_password(user.password_hash, password)):
+        raise UserError("That password is not correct.")
+    deliver(db, provider, to=user.email,
+            subject="Your Manors.ai account was deleted",
+            template="account_deleted",
+            body=("Your Manors.ai BuilderSim account was deleted at your "
+                  "request. You can no longer log in, and your email "
+                  "address has been removed from the account.\n\n"
+                  "Project records held by your contractor are retained "
+                  "for their business history.\n\n"
+                  "If you did not request this, contact your contractor."))
+    now = utcnow()
+    for token in user.tokens:
+        if token.consumed_at is None and token.revoked_at is None:
+            token.revoked_at = now
+    user.email = f"deleted-{user.public_id}@account.invalid"
+    user.password_hash = None
+    user.status = "disabled"
+    user.disabled_at = now
+    user.session_epoch += 1
+
+
 def disable_user(db, user: User) -> None:
     user.status = "disabled"
     user.disabled_at = utcnow()

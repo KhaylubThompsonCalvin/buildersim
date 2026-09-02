@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% set active_tab = 'account' %}
+{% block title %}Data &amp; Privacy{% endblock %}
+{% block content %}
+<h1>Data &amp; Privacy</h1>
+<p class="muted"><a href="{{ url_for('portal.account') }}">Back to Account</a></p>
+
+<div class="card">
+  <h2 style="margin-top:0">Your data here</h2>
+  <p>Your account holds your email address and login. Your contractor's
+    project records (jobs, measurements, proposals, messages they sent
+    you) are their business history and stay with them.</p>
+</div>
+
+<div class="card" style="margin-top:14px; border:1px solid #b4433a">
+  <h2 style="margin-top:0; color:#b4433a">Danger Zone</h2>
+  <p><strong>Delete account.</strong> This is permanent. What happens:</p>
+  <ul>
+    <li>You are signed out immediately and the account can never log
+      in again.</li>
+    <li>Your email address is removed from the account.</li>
+    <li>Every sign-in link and reset link stops working.</li>
+    <li>A confirmation email is sent to you.</li>
+    <li>Your contractor keeps their project records, without your email
+      attached to the account.</li>
+  </ul>
+  <form method="post" action="{{ url_for('portal.account_delete') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+    <label class="field">
+      <span class="name">Current password</span>
+      <input type="password" name="password" required
+             autocomplete="current-password">
+    </label>
+    <label style="display:flex; gap:8px; align-items:flex-start; margin:10px 0">
+      <input type="checkbox" name="confirm_delete" value="yes">
+      <span>I understand this permanently deletes my account and cannot
+        be undone.</span>
+    </label>
+    <button class="btn" type="submit"
+            style="background:#b4433a; color:#fff; border-color:#b4433a">
+      Delete account</button>
+  </form>
+</div>
+{% endblock %}

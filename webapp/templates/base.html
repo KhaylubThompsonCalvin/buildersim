@@ -26,6 +26,7 @@
     <span class="rail-mark">manors<span class="dot" style="color:var(--chalk)">.</span>ai</span>
     <a href="{{ url_for('portal.home') }}" class="{{ 'active' if active_tab == 'portal' }}"><span class="glyph">⌂</span><span>My jobs</span></a>
     <a href="{{ url_for('portal.messages') }}" class="{{ 'active' if active_tab == 'messages' }}"><span class="glyph">✉</span><span>Messages</span></a>
+    <a href="{{ url_for('portal.account') }}" class="{{ 'active' if active_tab == 'account' }}"><span class="glyph">◉</span><span>Account</span></a>
   </nav>
   {% endif %}
   <div class="shell-main">
