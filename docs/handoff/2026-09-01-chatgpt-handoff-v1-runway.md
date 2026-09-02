@@ -1,5 +1,11 @@
 # Manors.ai Handoff: v1 Completion Runway (2026-09-01)
 
+> SUPERSEDED for current status by
+> [2026-09-01-chatgpt-handoff-v1-owner-acceptance.md](2026-09-01-chatgpt-handoff-v1-owner-acceptance.md)
+> (adds account recovery, real transactional email with owner-verified
+> delivery, the customer Account/Delete area, and the provider
+> incident safeguards; HEAD and test counts here are historical).
+
 This handoff SUPERSEDES
 [2026-09-01-chatgpt-handoff-current-state.md](2026-09-01-chatgpt-handoff-current-state.md),
 which remains the best plain-language guide to the database and the
