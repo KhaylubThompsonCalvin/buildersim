@@ -1,9 +1,18 @@
 # Owner Guide: Real Email Delivery
 
-Status: software COMPLETE; sending real mail is OWNER CREDENTIAL
-REQUIRED (a transactional email account and DNS records only you can
-authorize). Nothing here weakens verification: an account with an
-unverified email can never log in, in any mode, ever.
+Status (2026-09-02): software COMPLETE and PARTIALLY OWNER-VERIFIED.
+You created the Resend account, verified manors.ai for sending,
+configured the local .env, and PHYSICALLY received both the test email
+and a real signup verification email in Gmail; a real END_USER
+activated and logged in. Still pending in a real mailbox: Forgot
+password and resend verification (steps 6 and 7 below). Production
+SMTP/BASE_URL for a public host remains OWNER CREDENTIAL REQUIRED.
+Nothing here weakens verification: an account with an unverified email
+can never log in, in any mode, ever.
+
+Runtime check whenever something looks off: open /healthz on the
+RUNNING server and read email_provider. If it says outbox while you
+expected smtp, you are talking to a stale or unconfigured process.
 
 ## The ideas, in plain language
 
@@ -99,5 +108,7 @@ an OWNER DECISION.
 5. Run email-status, then email-test, then confirm the message
    physically arrived in your inbox.
 
-Until step 5 happens in a real mailbox, real delivery stays
-NOT YET OWNER-VERIFIED.
+Steps 1 through 5 were completed and owner-verified on 2026-09-01
+(test email physically received). The signup verification flow was
+also owner-verified for real. Remaining real-mailbox checks: Forgot
+password (step 6) and resend verification (step 7).

@@ -1,5 +1,10 @@
 # Manors.ai Handoff: V1 Owner Acceptance Phase (2026-09-01, end of day)
 
+> SUPERSEDED by
+> [2026-09-02-chatgpt-handoff-current.md](2026-09-02-chatgpt-handoff-current.md)
+> (adds the 17-section tour, refreshed automated acceptance evidence,
+> owner return package, and the acceptance-preparation documents).
+
 SUPERSEDES [2026-09-01-chatgpt-handoff-v1-runway.md](2026-09-01-chatgpt-handoff-v1-runway.md)
 (which supersedes the current-state handoff; keep both for background).
 A fresh session should be able to resume from THIS document alone.

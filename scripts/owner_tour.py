@@ -14,7 +14,7 @@ Usage (from the repository root):
     .venv\\Scripts\\python scripts\\owner_tour.py --headless   (self-check)
 
 Flags:
-    --section N     run only section N (1..16)
+    --section N     run only section N (1..17)
     --pause         wait for Enter between sections
     --slow-mo MS    delay per browser action (default 600, headed)
     --headless      no visible browser (used by the automated self-check)
@@ -472,6 +472,80 @@ class Tour:
         assert status == 403, status
         say(f"/admin/ answers {status} FORBIDDEN for self-registered")
         say("accounts, exactly as for invited ones.")
+
+    @section(17, "Customer Account area and self-service deletion")
+    def s17(self) -> None:
+        email = "tour-delete@manors.local"
+        password = "tour-delete-" + secrets.token_urlsafe(6)
+        say("A customer manages their own account: Profile, Security, and")
+        say("Data & Privacy. Creating a disposable customer to show the")
+        say("whole thing, deletion included (isolated tour data only):")
+        self.goto("/auth/signup")
+        if "/auth/signup" not in self.page.url:
+            self.page.click("button:has-text('Log out')")
+            self.page.wait_for_url(re.compile("login"))
+            self.goto("/auth/signup")
+        self.page.fill("input[name=email]", email)
+        self.page.fill("input[name=password]", password)
+        self.page.fill("input[name=confirm]", password)
+        self.page.click("button:has-text('Create account')")
+        self.page.wait_for_load_state()
+        self.login_admin()
+        self.goto("/admin/outbox")
+        links = re.findall(r"/auth/verify/[A-Za-z0-9_\-]+",
+                           self.page.content())
+        assert links, "verification link not found"
+        self.goto("/auth/login")
+        self.page.click("button:has-text('Log out')")
+        self.page.wait_for_url(re.compile("login"))
+        for link in links:  # only the newest link works; try them all
+            self.goto(link)
+            if "Email verified" in self.page.content():
+                break
+        self.page.click("a:has-text('Log in')")
+        self.page.wait_for_load_state()
+        self.page.fill("input[name=email]", email)
+        self.page.fill("input[name=password]", password)
+        self.page.click("button:has-text('Log in')")
+        self.page.wait_for_url(re.compile("/portal"))
+        say("The third tab: Account.")
+        self.page.click("a:has-text('Account')")
+        self.page.wait_for_load_state()
+        body = self.page.content()
+        assert "Profile" in body and "Security" in body
+        assert email in body
+        say("Profile shows only their own identity; Security routes")
+        say("password changes through the one existing reset flow.")
+        self.page.click("a:has-text('Open Data & Privacy')")
+        self.page.wait_for_load_state()
+        assert "Danger Zone" in self.page.content()
+        say("Delete account lives in a marked Danger Zone: current")
+        say("password plus an explicit confirmation, never one click.")
+        say("Wrong password first, to show it fails safely:")
+        self.page.fill("input[name=password]", "wrong-password-x")
+        self.page.check("input[name=confirm_delete]")
+        self.page.click("button:has-text('Delete account')")
+        self.page.wait_for_load_state()
+        assert "not correct" in self.page.content()
+        say("Refused. Now the real deletion:")
+        self.page.fill("input[name=password]", password)
+        self.page.check("input[name=confirm_delete]")
+        self.page.click("button:has-text('Delete account')")
+        self.page.wait_for_load_state()
+        assert "Account deleted" in self.page.content()
+        say("Signed out with a neutral confirmation. Their login is dead:")
+        self.goto("/auth/login")
+        self.page.fill("input[name=email]", email)
+        self.page.fill("input[name=password]", password)
+        self.page.click("button:has-text('Log in')")
+        self.page.wait_for_load_state()
+        assert "did not work" in self.page.content()
+        say("Generic refusal. And YOUR records survive: the admin Users")
+        say("list shows a disabled account with an anonymized address,")
+        say("and any jobs or messages for that customer remain intact.")
+        self.login_admin()
+        self.goto("/admin/users")
+        assert "deleted-" in self.page.content()
 
     # -- utilities ------------------------------------------------------------
 

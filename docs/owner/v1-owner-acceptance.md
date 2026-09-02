@@ -1,9 +1,9 @@
 # Manors.ai v1 Owner Acceptance
 
 Status: READY FOR OWNER. Every software-only v1 phase is built and
-machine-accepted (323 automated tests, a 30-check full Playwright
-acceptance plus an 8-check restart pass and a 44-check self-signup
-acceptance, five viewports). What remains is
+machine-accepted (365 automated tests; Playwright acceptance: 30-check
+full product, 8-check restart pass, 54-check signup/account, 75-check
+authentication; five viewports). What remains is
 YOU: the human acceptance below, plus the two categories nothing can
 substitute for (your devices, your credentials).
 
@@ -21,9 +21,9 @@ safety; 8 onward is the product walkthrough. Check items off as you go.
    /admin/database, sqlite3, SELECTs, follow a job across tables).
 4. **Watch the Owner Tour**:
    `.venv\Scripts\python scripts\owner_tour.py --pause`
-   All 16 sections, at your pace, against isolated demo data.
+   All 17 sections, at your pace, against isolated demo data.
 5. **Run the automated tests yourself**:
-   `.venv\Scripts\python -m pytest` (expect 323 passed) and
+   `.venv\Scripts\python -m pytest` (expect 365 passed) and
    `.venv\Scripts\python -m cli.validate_packs` (13 assemblies). The
    test-to-demo map (docs/owner/owner-tour-test-map.md) tells you what
    each protection is called and where it lives.
@@ -60,15 +60,22 @@ safety; 8 onward is the product walkthrough. Check items off as you go.
     still only exist when you record them.
 19. **Verify end-user permissions yourself**: as the customer, try
     /admin, another job's URL, and the price book; watch the denials.
+    Then accept the Account area and Delete account flow with a
+    DISPOSABLE test account (exact steps:
+    docs/owner/customer-account-area.md; the tour demonstrates it in
+    section 17).
 20. **What remains OWNER DEVICE REQUIRED**: real capture (RoomPlan on a
     LiDAR iPhone, ARCore, Bluetooth laser, RGB depth). The device API,
     credentials, and contract are live and tested; a native client needs
     your hardware and toolchains
     (docs/superpowers/specs/2026-09-01-measurement-hardware-research.md).
 21. **What remains OWNER CREDENTIAL REQUIRED**: going live (host, domain,
-    HTTPS) and real email (SMTP account); both fully prepared in
-    docs/owner/production-deployment.md. Also OWNER DECISION REQUIRED:
-    whether to trial 1build for live material pricing
+    HTTPS, production SMTP/BASE_URL); prepared in
+    docs/owner/production-deployment.md. Real LOCAL email is already
+    owner-verified for the test message and signup verification;
+    still pending in a real mailbox: Forgot password and resend
+    verification (docs/owner/email-setup.md). Also OWNER DECISION
+    REQUIRED: whether to trial 1build for live material pricing
     (docs/superpowers/specs/2026-09-01-material-price-intelligence.md).
 
 When all boxes are checked, v1 human acceptance is yours to declare.

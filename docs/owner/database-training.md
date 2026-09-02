@@ -5,6 +5,34 @@ uses YOUR real application, not textbook abstractions. Nothing in the labs
 can damage your data (Lab 7 makes a backup before you touch anything
 else anyway).
 
+## Owner Database Training: Resume Here
+
+Where you paused (2026-09-01): Lesson 1 (what the database file is,
+tables, rows, columns) was completed conceptually, and Lesson 2
+(primary keys, foreign keys, users to jobs) was delivered with its
+teach-back still open. NEXT: answer the Lesson 2 teach-back, then
+continue with the read-only join below and Lab 6.
+
+Exact command to resume (read-only, cannot change anything), from
+`C:\Users\Admin\Projects\buildersim`:
+
+```
+sqlite3 "file:instance/buildersim.sqlite?mode=ro"
+```
+
+then:
+
+```sql
+SELECT jobs.name, users.email
+  FROM jobs LEFT JOIN users ON users.id = jobs.owner_user_id;
+```
+
+Expected CONCEPT (not a promised output): each job paired with its
+owner's email, or an empty owner where no customer is assigned; the
+pairing exists purely because jobs.owner_user_id stores a users.id.
+Teach-back you still owe: if a job's owner_user_id is 2, what does the
+database know, and what would NULL mean instead?
+
 Sources of truth this document draws from: `docs/database/schema.md`
 (exact columns), `docs/database/runbook.md` (exact commands), and the live
 application at `/admin/database`.
@@ -108,6 +136,14 @@ status active, verified 2026-08-31`. Connects to: almost everything (jobs
 owned, tokens, messages). Direct edits: NEVER (password hashes and
 session epochs live here; use the Users admin page or the CLI). UI:
 /admin/users.
+A customer who deletes their own account becomes a TOMBSTONE row:
+status disabled, no password hash, and an anonymized email like
+`deleted-<id>@account.invalid`. The row stays so their jobs and your
+message history stay consistent; only the personal identifier and all
+access are gone. Spot them with:
+```
+SELECT id, email, status FROM users WHERE email LIKE 'deleted-%';
+```
 ```
 SELECT id, email, role, status, verified_at FROM users;
 ```

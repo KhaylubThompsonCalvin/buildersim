@@ -92,6 +92,24 @@ configuration state without printing secrets. Until real SMTP
 credentials exist, no mail can leave: OWNER CREDENTIAL REQUIRED.
 Delivery outcomes are recorded honestly per attempt in email_events.
 
+## Production activation checklist (all OWNER CREDENTIAL REQUIRED)
+
+Everything below is prepared software-side and tested locally; none of
+it can be done without your accounts and approval:
+
+1. Choose a host/VM provider and a public domain plan (OWNER DECISION).
+2. Point DNS at the host; configure the reverse proxy and HTTPS.
+3. Set the environment from the block above in the host's secret
+   store, including BUILDERSIM_BASE_URL=https://your-public-origin so
+   emailed links leave localhost behind.
+4. First boot per this runbook (db-upgrade, admin-create,
+   email-status, serve).
+5. Verify https://yourdomain/healthz shows status ok, database true,
+   migrations_current true, and email_provider smtp.
+6. flask email-test to your own inbox from the production host.
+7. Point an uptime monitor at /healthz (OWNER DECISION which one).
+8. Decide the off-site backup cadence for instance/Backups/.
+
 ## What is deliberately NOT decided here
 
 Host/provider choice, domain, backup off-siting cadence, and uptime

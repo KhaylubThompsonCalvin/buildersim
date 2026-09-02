@@ -219,6 +219,59 @@ def main() -> int:
               "end_user" in (row.inner_text() if row.count() else ""))
         logout_if_needed()
 
+        # --- Account area and self-service deletion --------------------------
+        goto("/auth/login")
+        page.fill("input[name=email]", SIGNUP_EMAIL)
+        page.fill("input[name=password]", SIGNUP_PASSWORD)
+        page.click("button:has-text('Log in')")
+        page.wait_for_load_state()
+        check("Account tab present in customer nav",
+              page.locator("nav a:has-text('Account')").is_visible())
+        page.click("nav a:has-text('Account')")
+        page.wait_for_load_state()
+        active = page.evaluate(
+            "() => document.querySelector('nav a.active')?.textContent"
+            " || ''")
+        check("Account nav state is active", "Account" in active, active)
+        body = page.content()
+        check("profile shows own email only",
+              SIGNUP_EMAIL in body and ADMIN_EMAIL not in body)
+        check("security routes to the existing reset flow",
+              "/auth/forgot" in body)
+        page.click("a:has-text('Open Data & Privacy')")
+        page.wait_for_load_state()
+        check("delete lives in a Danger Zone",
+              "Danger Zone" in page.content())
+        page.fill("input[name=password]", "wrong-password-x")
+        page.check("input[name=confirm_delete]")
+        page.click("button:has-text('Delete account')")
+        page.wait_for_load_state()
+        check("wrong-password deletion refused",
+              "not correct" in page.content())
+        page.fill("input[name=password]", SIGNUP_PASSWORD)
+        page.check("input[name=confirm_delete]")
+        page.click("button:has-text('Delete account')")
+        page.wait_for_load_state()
+        check("deletion confirms neutrally and signs out",
+              "Account deleted" in page.content())
+        goto("/auth/login")
+        page.fill("input[name=email]", SIGNUP_EMAIL)
+        page.fill("input[name=password]", SIGNUP_PASSWORD)
+        page.click("button:has-text('Log in')")
+        page.wait_for_load_state()
+        check("deleted account login fails generically",
+              "did not work" in page.content())
+        page.fill("input[name=email]", ADMIN_EMAIL)
+        page.fill("input[name=password]", admin_password)
+        page.click("button:has-text('Log in')")
+        page.wait_for_load_state()
+        goto("/admin/users")
+        check("admin sees the tombstoned disabled account",
+              "deleted-" in page.content())
+        check("real email address gone from the account row",
+              SIGNUP_EMAIL not in page.content())
+        logout_if_needed()
+
         # --- responsive pass -------------------------------------------------
         for width, height in VIEWPORTS:
             page.set_viewport_size({"width": width, "height": height})

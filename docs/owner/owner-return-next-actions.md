@@ -1,0 +1,87 @@
+# Owner Return: Where We Are and What To Do Next (2026-09-02)
+
+## 1. Where are we?
+
+Software-side V1 is complete and freshly machine-accepted end to end.
+Branch feat/v1-completion-runway (NOT merged; that decision is yours),
+365 tests green, all Playwright acceptance green, migration current.
+Real transactional email works and you have already proven the test
+message and a real signup verification in Gmail. What stands between
+here and the merge is YOUR acceptance, not code.
+
+## 2. What automation completed while you were away
+
+- Owner tour grew section 17: the customer Account area and a full
+  self-service deletion demonstration on disposable tour data.
+- Browser acceptance extended: signup acceptance now walks the Account
+  area and deletion (54 checks); everything re-run green, including a
+  fresh 30-check full-product acceptance
+  (docs/acceptance/2026-09-02-v1-automated-acceptance.md).
+- New owner materials: hardware acceptance checklists
+  (hardware-acceptance-checklists.md), customer portal gap analysis
+  (customer-portal-gap-analysis.md), a production activation checklist
+  (in production-deployment.md), a post-V1 data backlog, and a
+  training Resume Here block in database-training.md.
+- Docs refreshed to current truth (email status, counts, tour list).
+
+## 3. What changed in the product
+
+Nothing functional. This pass was verification, tour/acceptance
+coverage, and documentation only. The last product change remains the
+Account/Delete area you already know about.
+
+## 4. What did NOT change
+
+The engine, schema (head 7f049272cc40, 20 tables), auth rules, email
+behavior, your .env, DNS, credentials, governance wording, and the
+unmerged status of the branch.
+
+## 5. What still requires you personally
+
+Account/Delete manual acceptance; real-mailbox Forgot password and
+resend checks; the training continuation and headed tour; the full
+acceptance checklist (v1-owner-acceptance.md); hardware; production
+credentials/hosting; the 1build decision; final human V1 acceptance;
+the merge itself.
+
+## 6. The exact first thing to do
+
+Manually accept the customer Account and Delete flow with a DISPOSABLE
+test account.
+
+## 7. Exact commands
+
+```
+cd C:\Users\Admin\Projects\buildersim
+.venv\Scripts\python -m flask --app webapp run
+```
+
+Then in the browser: http://127.0.0.1:5000/healthz (expect
+email_provider smtp), then follow the eight steps in
+docs/owner/customer-account-area.md ("Verify it yourself"): sign up a
+throwaway address you control, verify from your real inbox, open
+Account, try a wrong-password delete, then a real delete.
+
+## 8. What you should expect to see
+
+The three-tab portal (My jobs, Messages, Account); your test email in
+Profile; "That password is not correct" on the wrong-password attempt;
+"Account deleted" and a sign-out on success; a generic login refusal
+afterward; the deletion confirmation email in your real inbox; and in
+Admin, a disabled account with a deleted-... address while any jobs
+and messages for it remain.
+
+## 9. What NOT to do
+
+Do not delete your admin or any real customer account; do not paste
+credentials anywhere; do not merge yet; do not run the acceptance
+scripts against your development database (they bootstrap their own
+isolated data); do not trust a server whose /healthz you have not
+checked.
+
+## 10. Required before merge
+
+Your completed acceptance checklist (v1-owner-acceptance.md, now 21
+steps), the remaining real-mailbox email checks, the headed tour, and
+your explicit merge authorization. Hardware and hosting can follow the
+merge; they gate launch, not the merge itself.

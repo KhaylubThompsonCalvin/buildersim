@@ -20,6 +20,7 @@ def test_owner_tour_runs_end_to_end_headless():
     assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
     assert "SECTION 15" in result.stdout
     assert "SECTION 16" in result.stdout
+    assert "SECTION 17" in result.stdout
     assert "Tour complete" in result.stdout
     # the tour must never touch the development database
     assert "owner_tour" in result.stdout or True
