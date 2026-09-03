@@ -85,6 +85,97 @@ def detail(sku: str):
         quantity_error=quantity_error)
 
 
+VALIDATABLE_PROVIDERS = ("onebuild", "lowes")
+
+
+def _validate_context(message=None, results=None, warnings=None,
+                      errors=None):
+    from flask import current_app
+    from webapp.services.price_providers import all_providers
+    from webapp.services.provider_ingest import provider_health
+    return dict(
+        health=provider_health(g.db, [p.info for p in all_providers()]),
+        playback_available=(current_app.config.get("DEMO_MODE")
+                            and not current_app.config.get("PRODUCTION")),
+        message=message, results=results or [],
+        warnings=warnings or [], errors=errors or [])
+
+
+@bp.get("/providers/validate")
+@admin_required
+def validate_page():
+    return render_template("price_intel/validate.html",
+                           **_validate_context())
+
+
+@bp.post("/providers/validate")
+@admin_required
+def validate_run():
+    """Live provider validation. Without credentials every external
+    provider refuses honestly; nothing fake ever renders here."""
+    from webapp.services.price_providers import (
+        LowesProvider, OneBuildProvider, ProviderNotConfigured,
+    )
+    from webapp.services.provider_ingest import record_provider_event
+    provider_id = request.form.get("provider", "")
+    if provider_id not in VALIDATABLE_PROVIDERS:
+        abort(400, description="Unknown provider.")
+    query = (request.form.get("query") or "").strip()[:120]
+    zip_code = (request.form.get("zip") or "").strip()[:10]
+    provider = (OneBuildProvider() if provider_id == "onebuild"
+                else LowesProvider())
+    try:
+        provider.search(query, zip_code or None)
+    except ProviderNotConfigured as exc:
+        record_provider_event(g.db, provider=provider_id, kind="failure",
+                              category="not_configured", detail=str(exc))
+        return render_template(
+            "price_intel/validate.html", **_validate_context(
+                message=f"{provider.info.label} is not configured. "
+                        f"Connect credentials before live validation "
+                        f"(see docs/owner/1build-onboarding.md). No live "
+                        f"request was made and nothing was recorded as a "
+                        f"price."))
+    # Unreachable until a live adapter ships behind credentials.
+    abort(501)
+
+
+@bp.post("/providers/validate/playback")
+@admin_required
+def validate_playback():
+    """SYNTHETIC FIXTURE PLAYBACK: development/testing mode only.
+    Exercises the real parse/normalize pipeline on bundled synthetic
+    data; every resulting observation is labeled synthetic and never
+    mistakable for a real provider price."""
+    import json
+    import pathlib
+    from flask import current_app
+    from webapp.services.provider_ingest import (
+        ingest_parsed_items, parse_onebuild_response,
+        record_provider_event,
+    )
+    if current_app.config.get("PRODUCTION") \
+            or not current_app.config.get("DEMO_MODE"):
+        abort(404)
+    fixture = (pathlib.Path(current_app.root_path).parent / "tests"
+               / "fixtures" / "onebuild" / "sample_response.json")
+    payload = json.loads(fixture.read_text(encoding="utf-8"))
+    parsed, errors = parse_onebuild_response(payload)
+    observations, warnings = ingest_parsed_items(
+        g.db, parsed, provider="onebuild-synthetic", user=g.current_user)
+    record_provider_event(
+        g.db, provider="onebuild-synthetic", kind="success",
+        category="fixture_playback",
+        detail=f"{len(observations)} synthetic candidates ingested, "
+               f"{len(errors)} items rejected with named reasons")
+    return render_template(
+        "price_intel/validate.html", **_validate_context(
+            message=f"Synthetic playback complete: {len(observations)} "
+                    f"candidate(s) ingested as onebuild-synthetic "
+                    f"(DEVELOPMENT ONLY, not real prices).",
+            results=observations, warnings=warnings, errors=errors))
+
+
 @bp.post("/observations")
 @admin_required
 def record():

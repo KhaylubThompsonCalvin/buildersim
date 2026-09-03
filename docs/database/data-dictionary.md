@@ -92,3 +92,12 @@ service; unaccepted rows have no effect on estimating.
 pack_quantity, attributes_json), all optional, so two prices are only
 matched to the same product on named evidence; matching suggests, a
 human link confirms, and unlinked rows never enter comparison.
+
+## provider_events (added 2026-09-03)
+
+Append-only provider diagnostics (validation successes and categorized
+failures). Sensitivity: internal-only. detail is sanitized and bounded;
+API keys, headers, and account data can never appear here. Observation
+raw_evidence_json/evidence_sha256 (same date) hold the allowlisted,
+size-bounded provider snapshot and its fingerprint for auditing
+normalization mismatches.

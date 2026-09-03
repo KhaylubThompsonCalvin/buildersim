@@ -351,6 +351,8 @@ INDEX: ix_messages_user ['user_id']
 | upc | VARCHAR(32) | yes | identity metadata |
 | pack_quantity | VARCHAR(16) | yes | identity metadata |
 | attributes_json | TEXT | yes | structured facts (grade/species/length) |
+| raw_evidence_json | TEXT | yes | sanitized allowlisted provider snapshot, bounded |
+| evidence_sha256 | VARCHAR(64) | yes | fingerprint of the snapshot |
 | observed_at | DATETIME | no |  |
 | valid_until | DATE | yes |  |
 | confidence | VARCHAR(16) | no |  |
@@ -363,6 +365,19 @@ INDEX: ix_messages_user ['user_id']
 CHECK: `confidence IN ('confirmed', 'seed')`. An observation is a
 CANDIDATE price, never automatically the estimating price; only an
 explicit admin Accept writes price_book (with history).
+
+### provider_events
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| provider | VARCHAR(32) | no | indexed |
+| kind | VARCHAR(16) | no | CHECK success/failure |
+| category | VARCHAR(32) | no | e.g. not_configured / fixture_playback / malformed |
+| detail | VARCHAR(500) | yes | sanitized, bounded; never secrets |
+| created_at | DATETIME | no |  |
+
+Append-only provider diagnostics for the validation harness health
+panel.
 
 ### price_book
 | Column | Type | Null | Notes |

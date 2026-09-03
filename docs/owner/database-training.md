@@ -48,7 +48,7 @@ server, no service, no password on the file itself (the application layer
 does authentication). It is the most widely deployed database on earth and
 is exactly right for a single-operator tool.
 
-**Table.** One kind of record. Your database has 21 tables (20 domain
+**Table.** One kind of record. Your database has 22 tables (21 domain
 tables plus Alembic's one bookkeeping table). `users` holds accounts;
 `jobs` holds jobs; `bid_revisions` holds sealed bids.
 
@@ -124,7 +124,7 @@ needed, backing up first). This flow has been exercised for real.
 the rows. You never need to touch it to operate the product, but that
 file is the schema's single source in code.
 
-## Part 2: The 21-table tour
+## Part 2: The 22-table tour
 
 For each table: what it stores, an example row (conceptually), its
 connections, whether you should EVER edit it directly, where it appears
@@ -227,6 +227,16 @@ fees means UNKNOWN, a named gap, never free. Direct edits: avoid; use
 ```
 SELECT sku, provider, unit_price, uom, delivery_cost, accepted_at
   FROM material_price_observations ORDER BY observed_at DESC;
+```
+
+### provider_events
+Diagnostics for external price providers: validation successes and
+honestly categorized failures (not configured, malformed, and so on).
+Append-only; never contains secrets. Direct edits: avoid. UI: the
+Provider validation page's health panel.
+```
+SELECT provider, kind, category, created_at FROM provider_events
+  ORDER BY id DESC;
 ```
 
 ### price_book

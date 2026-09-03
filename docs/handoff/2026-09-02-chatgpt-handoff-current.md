@@ -29,13 +29,14 @@ Repo `C:\Users\Admin\Projects\buildersim` (GitHub
 KhaylubThompsonCalvin/buildersim). Branch **feat/v1-completion-runway**
 (NOT merged; merge is an owner decision). Latest feature commit: the
 two-way messaging change of 2026-09-02. Migration
-current = head = `efe240d24d43` (identity metadata on
-082ce88af0bc); 21 tables.
-**413 pytest passed, 0 failures** (2 network tests deselected by
+current = head = `10deb2c5bab1` (provider evidence and events
+on efe240d24d43); 22 tables.
+**427 pytest passed, 0 failures** (2 network tests deselected by
 design); 13 assemblies; owner tour **17/17** sections self-checked
 (section 16 now includes the two-way messaging demo); Playwright
-acceptance all green (2026-09-03): v1 32/32 (now covering Price
-Intelligence), signup + Account/Delete + messaging 60/60, auth 75/75
+acceptance all green (2026-09-03): v1 35/35 (now covering the
+provider validation harness), signup + Account/Delete + messaging
+60/60, auth 75/75
 (docs/acceptance/2026-09-02-v1-automated-acceptance.md).
 
 ## 4. What is built (automated complete)
@@ -108,6 +109,27 @@ supplier reference and source filename. 1build verified live
 over widget when the owner decides; Lowe's portal still VERIFY AT
 ONBOARDING (docs/owner/material-source-credibility.md).
 
+## 4e. Provider validation harness (added 2026-09-03, later session)
+
+Admin-only /price-intelligence/providers/validate: the safe path to
+the FIRST real external provider. Provider-neutral ingestion pipeline
+(RAW -> PARSE with named errors -> NORMALIZED candidate via verified
+unit aliases only, no conversion -> identity evidence -> human review);
+sanitized allowlisted raw-evidence snapshots with SHA-256 fingerprints
+(8KB bound, never headers/tokens); append-only provider_events
+diagnostics with an honest health panel; deterministic Source
+disagreement explanations when credible sources conflict; a clearly
+marked DEVELOPMENT-ONLY synthetic fixture playback exercising the real
+pipeline (labeled onebuild-synthetic, hidden in production).
+Unconfigured providers refuse with a recorded not_configured event and
+zero requests; the 1build field vocabulary lives in ONE map
+(webapp/services/provider_ingest.py) marked INFERRED for onboarding
+correction; readiness spec
+docs/superpowers/specs/2026-09-03-1build-provider-readiness.md;
+onboarding runbook docs/owner/1build-onboarding.md; controlled sample
+plan docs/owner/material-provider-validation-sample.md. 14 tests in
+tests/test_provider_ingest.py.
+
 ## 5. Acceptance status
 
 **OWNER VERIFIED (real world):** Resend account + manors.ai sending
@@ -123,7 +145,8 @@ tour (17 sections); full checklist docs/owner/v1-owner-acceptance.md
 (21 steps); hardware (docs/owner/hardware-acceptance-checklists.md,
 OWNER DEVICE REQUIRED); production hosting/HTTPS/SMTP/BASE_URL
 (activation checklist in production-deployment.md, OWNER CREDENTIAL
-REQUIRED); 1build decision; final human V1 acceptance; merge
+REQUIRED); Lowe's onboarding and 1build decisions (runbook + sample plan
+ready); final human V1 acceptance; merge
 authorization.
 
 ## 6. Deferred post-V1 (documented, not started)

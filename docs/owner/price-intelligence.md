@@ -55,6 +55,19 @@ directly with history); each priced row now ALSO appears here as an
 accepted supplier_csv observation with its import timestamp, so the
 book and the intelligence view tell one story.
 
+## Provider validation harness
+
+Price Intelligence, Provider validation: test an external provider
+with a SMALL controlled sample before trusting it. Without credentials
+every external provider honestly reports Not configured and no request
+is made; the health panel shows configuration state, observation
+coverage, and the last success/failure per provider (names and
+categories only, never secrets). In development a clearly marked
+SYNTHETIC fixture playback exercises the real parse/normalize pipeline
+on bundled test data (labeled onebuild-synthetic everywhere; absent in
+production). Onboarding runbook: docs/owner/1build-onboarding.md;
+sample plan: docs/owner/material-provider-validation-sample.md.
+
 ## The price review journey
 
 1. MATERIAL: what are we pricing? (pick it on the index)

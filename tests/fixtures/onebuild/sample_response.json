@@ -1,0 +1,75 @@
+{
+  "_comment": "UNMISTAKABLY SYNTHETIC 1build-SHAPED TEST DATA. Every value is invented for tests; nothing here is a real 1build price.",
+  "items": [
+    {
+      "id": "SYN-1B-001",
+      "name": "SYNTHETIC stud 2x4x96 KD SPF",
+      "unit": "EA",
+      "rate": "1.23",
+      "sourceType": "MATERIAL",
+      "brand": "SynBrand",
+      "model": "SYN-96",
+      "upc": "000000000001",
+      "pack": "1",
+      "zip": "97201",
+      "availability": "synthetic in stock",
+      "updatedAt": "2026-09-03T00:00:00Z"
+    },
+    {
+      "id": "SYN-1B-002",
+      "name": "SYNTHETIC stud 2x4x116 KD SPF (different length)",
+      "unit": "EA",
+      "rate": "2.34",
+      "sourceType": "MATERIAL",
+      "brand": "SynBrand",
+      "model": "SYN-116",
+      "zip": "97201"
+    },
+    {
+      "id": "SYN-1B-003",
+      "name": "SYNTHETIC stud 2x4x96 KD SPF bundle",
+      "unit": "BOX",
+      "rate": "345.67",
+      "sourceType": "MATERIAL",
+      "brand": "SynBrand",
+      "pack": "294",
+      "zip": "97201"
+    },
+    {
+      "id": "SYN-1B-004",
+      "name": "SYNTHETIC drywall sheet 4x8 half inch, no brand given",
+      "unit": "SHEET",
+      "rate": "4.56",
+      "sourceType": "MATERIAL",
+      "zip": "97201"
+    },
+    {
+      "id": "SYN-1B-005",
+      "name": "SYNTHETIC framing labor",
+      "unit": "HR",
+      "rate": "78.90",
+      "sourceType": "LABOR"
+    },
+    {
+      "id": "SYN-1B-006",
+      "name": "SYNTHETIC item with missing rate",
+      "unit": "EA",
+      "sourceType": "MATERIAL"
+    },
+    {
+      "id": "SYN-1B-001",
+      "name": "SYNTHETIC duplicate of the first item",
+      "unit": "EA",
+      "rate": "1.23",
+      "sourceType": "MATERIAL"
+    },
+    {
+      "id": "SYN-1B-007",
+      "name": "SYNTHETIC board foot item with unrecognized unit",
+      "unit": "BF",
+      "rate": "0.73",
+      "sourceType": "MATERIAL",
+      "unexpectedField": "providers may add fields; parsing must not break"
+    }
+  ]
+}

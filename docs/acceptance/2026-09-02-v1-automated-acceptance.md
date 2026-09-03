@@ -67,3 +67,13 @@ landed: **413 pytest passed** (2 network deselected), 13 assemblies,
 v1 acceptance 32/32 including the reworked dashboard in the
 18-surface x 5-viewport overflow sweep, signup/account/messaging
 60/60, auth 75/75, tour 17/17.
+
+## Addendum 3 (2026-09-03, provider validation harness)
+
+Re-verified after the provider readiness phase: **427 pytest passed**
+(2 network deselected), 13 assemblies, v1 acceptance **35/35** (adds
+the validation harness with honest provider statuses, synthetic
+playback through the real pipeline, and proof the Price Book is
+untouched; customer denial matrix extended with the validate route),
+signup 60/60 and auth 75/75 unaffected, tour 17/17. Migration head
+10deb2c5bab1, 22 tables. No live provider call exists in any test.

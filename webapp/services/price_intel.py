@@ -189,6 +189,7 @@ def compare(entry: PriceBookEntry,
             "landed_ranking": landed_ranking,
             "landed_blocker": landed_blocker,
             "delta_vs_book": delta_vs_book,
+            "disagreement": explain_disagreement(entry, rows),
             "source_count": len({r["observation"].provider for r in rows})}
 
 
@@ -322,6 +323,69 @@ def link_observation(db, *, observation: MaterialPriceObservation,
     observation.sku = sku
     db.flush()
     return observation
+
+
+def explain_disagreement(entry: PriceBookEntry, rows: list[dict]) -> list[str]:
+    """Deterministic plain-English conflict explanation when credible
+    sources disagree. Never picks a winner, never scores, never calls
+    an AI; every sentence derives from stored fields."""
+    comparable = [r for r in rows
+                  if r["level"] in (UNIT_COMPARABLE, LANDED_COMPARABLE)]
+    by_provider: dict[str, dict] = {}
+    for row in comparable:
+        provider = row["observation"].provider
+        current = by_provider.get(provider)
+        if current is None or (row["observation"].observed_at
+                               > current["observation"].observed_at):
+            by_provider[provider] = row
+    picks = list(by_provider.values())
+    if len(picks) < 2:
+        return []
+    prices = {Decimal(r["observation"].unit_price) for r in picks}
+    if len(prices) < 2:
+        return []
+    sentences = ["These sources disagree."]
+    low = min(picks, key=lambda r: Decimal(r["observation"].unit_price))
+    high = max(picks, key=lambda r: Decimal(r["observation"].unit_price))
+    difference = (Decimal(high["observation"].unit_price)
+                  - Decimal(low["observation"].unit_price))
+    sentences.append(
+        f"{low['observation'].provider} shows "
+        f"{low['observation'].unit_price}/{low['observation'].uom} while "
+        f"{high['observation'].provider} shows "
+        f"{high['observation'].unit_price}/{high['observation'].uom}: a "
+        f"difference of {difference} per {entry.unit}.")
+    newest = max(picks, key=lambda r: r["observation"].observed_at)
+    oldest = min(picks, key=lambda r: r["observation"].observed_at)
+    if newest["observation"].observed_at.date() \
+            != oldest["observation"].observed_at.date():
+        sentences.append(
+            f"The {newest['observation'].provider} observation is newer "
+            f"({newest['observation'].observed_at.strftime('%Y-%m-%d')} vs "
+            f"{oldest['observation'].observed_at.strftime('%Y-%m-%d')}).")
+    models = {r["observation"].model_number for r in picks
+              if r["observation"].model_number}
+    if len(models) > 1:
+        sentences.append(
+            "These products may not be identical: the model numbers "
+            "differ (" + ", ".join(sorted(models)) + ").")
+    brands = {r["observation"].brand for r in picks
+              if r["observation"].brand}
+    if len(brands) > 1:
+        sentences.append(
+            "The brands differ (" + ", ".join(sorted(brands)) + ").")
+    zips = {r["observation"].location_zip for r in picks
+            if r["observation"].location_zip}
+    if len(zips) > 1:
+        sentences.append(
+            "They were observed for different locations ("
+            + ", ".join(sorted(zips)) + ").")
+    if any(r["observation"].delivery_cost is None for r in picks):
+        sentences.append(
+            f"The lower unit price is not automatically the better buy: "
+            f"delivery is unresolved for at least one source, so "
+            f"BuilderSim cannot call either the lowest landed cost.")
+    return sentences
 
 
 def accept_observation(db, *, observation: MaterialPriceObservation,

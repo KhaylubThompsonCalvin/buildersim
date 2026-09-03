@@ -562,6 +562,35 @@ class MaterialPriceObservation(Base):
         ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utcnow)
+    #: Sanitized raw-evidence snapshot: allowlisted provider fields only
+    #: (never headers, tokens, or account data), bounded in size, admin
+    #: rendered escaped. evidence_sha256 fingerprints the snapshot so a
+    #: normalization mismatch can be audited later.
+    raw_evidence_json: Mapped[str | None] = mapped_column(Text)
+    evidence_sha256: Mapped[str | None] = mapped_column(String(64))
+
+
+class ProviderEvent(Base):
+    """Append-only provider diagnostics: validation successes and
+    honestly categorized failures. detail is sanitized and bounded;
+    secrets never reach this table."""
+
+    __tablename__ = "provider_events"
+    __table_args__ = (
+        CheckConstraint("kind IN ('success', 'failure')",
+                        name="provider_events_kind"),
+        Index("ix_provider_events_provider", "provider"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    #: e.g. validated / not_configured / timeout / auth / rate_limit /
+    #: malformed / empty / normalization
+    category: Mapped[str] = mapped_column(String(32), nullable=False)
+    detail: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
 
 
 # --- actuals (future estimate-vs-actual; append-only) ------------------------

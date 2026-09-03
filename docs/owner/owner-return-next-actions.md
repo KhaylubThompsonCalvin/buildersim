@@ -39,7 +39,12 @@ signals, plain-language contextual help across hard concepts,
 identity metadata + cautious human-confirmed matching for
 observations, and deterministic "Why this price?" evidence. 413 tests
 total, all browser acceptance green, migrations through efe240d24d43
-(21 tables).
+(21 tables). A further phase (2026-09-03, later session) added the
+provider validation harness: the safe path to the first real external
+price provider, with raw evidence, honest failure states, disagreement
+explanations, and a complete 1build onboarding runbook
+(docs/owner/1build-onboarding.md) plus a 9-material controlled sample
+plan. 427 tests, migration 10deb2c5bab1, 22 tables.
 
 ## 4. What did NOT change
 

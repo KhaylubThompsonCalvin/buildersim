@@ -222,6 +222,28 @@ with sync_playwright() as pw:
     check("csv import visible as accepted supplier observation",
           "supplier_csv" in page.content()
           and "accepted" in page.content())
+    page.goto(BASE + "/price-intelligence/providers/validate")
+    body = page.content()
+    check("provider validation surface with honest statuses",
+          "Provider health" in body and "Not configured" in body
+          and "Owner decision required" in body)
+    csrf = csrf_of(page)
+    page.evaluate(
+        """async (t) => await fetch('/price-intelligence/providers/validate',
+           {method: 'POST', headers: {'Content-Type':
+            'application/x-www-form-urlencoded', 'X-CSRF-Token': t},
+            body: 'provider=onebuild&query=controlled+sample&zip=97201'})""",
+        csrf)
+    page.click("button:has-text('Run synthetic playback')")
+    page.wait_for_load_state()
+    body = page.content()
+    check("synthetic playback labeled and pipelined",
+          "Synthetic playback complete" in body and "SYNTHETIC" in body
+          and "Raw source evidence" in body
+          and "rejected with named reasons" in body)
+    page.goto(BASE + "/price-book/V1-IMP")
+    check("price book unchanged by provider validation",
+          "9.99" in page.content())
 
     # ===== SECURITY as the customer =====
     login(page, *CUSTOMER)
@@ -234,7 +256,8 @@ with sync_playwright() as pw:
     for path in ("/admin/", "/admin/database", "/admin/devices",
                  "/admin/analytics", "/schedule", "/admin/crews",
                  f"/jobs/{slug}", "/price-book", "/settings",
-                 "/price-intelligence/"):
+                 "/price-intelligence/",
+                 "/price-intelligence/providers/validate"):
         denials[path] = page.evaluate(
             "async p => (await fetch(p, {redirect: 'manual'})).status", path)
     check("customer denied all internal surfaces",

@@ -83,6 +83,15 @@
   {% endif %}
 </div>
 
+{% if comparison.disagreement %}
+<div class="card" style="margin-top:12px; border-color: var(--gap)">
+  <div class="eyebrow" style="color: var(--gap)">Source disagreement</div>
+  <ul class="src" style="margin:6px 0 0">
+    {% for sentence in comparison.disagreement %}<li>{{ sentence }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
 <h2 style="margin-top:18px">Candidate observations</h2>
 {% for r in comparison.rows %}
 {% set o = r.observation %}
