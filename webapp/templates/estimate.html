@@ -113,6 +113,12 @@
           <div class="line total"><span class="label">Price</span>{{ money(j.rollup.price, 'big') }}</div>
           <p class="muted" style="margin: 2px 0 0; text-align: right">
             margin {{ '{:.1%}'.format(j.rollup.margin_pct) }} · equivalent markup {{ '{:.1%}'.format(j.rollup.equivalent_markup_pct) }}</p>
+            {% from "components/macros.html" import explain %}
+            {{ explain("What does this mean?",
+               "Margin is the part of the sale price left after the
+                estimated job costs. Markup is the same money expressed
+                as a percentage ON TOP of cost; both numbers describe
+                one price.") }}
           <div class="line"><span class="label">Tax</span>{{ money(j.rollup.tax) }}</div>
           <div class="line"><span class="label">Total</span>{{ money(j.rollup.total) }}</div>
         {% endif %}

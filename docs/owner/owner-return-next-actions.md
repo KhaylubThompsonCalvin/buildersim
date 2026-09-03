@@ -30,8 +30,16 @@ One stakeholder-requested feature landed after the checkpoint:
 TWO-WAY MESSAGING. Customers can now reply (general and job-scoped),
 with server-side attribution, Customer/Contractor labels on both
 sides, and full retention through restart and account deletion. See
-docs/owner/customer-messaging.md; 14 new tests (379 total), browser
-acceptance and tour updated. Everything else is unchanged.
+docs/owner/customer-messaging.md. After that, two more phases landed
+on 2026-09-03: the Price Intelligence foundation
+(docs/owner/price-intelligence.md) and the admin journey + material
+credibility pass (docs/owner/admin-dashboard-guide.md and
+material-source-credibility.md): an action dashboard with real-data
+signals, plain-language contextual help across hard concepts,
+identity metadata + cautious human-confirmed matching for
+observations, and deterministic "Why this price?" evidence. 413 tests
+total, all browser acceptance green, migrations through efe240d24d43
+(21 tables).
 
 ## 4. What did NOT change
 

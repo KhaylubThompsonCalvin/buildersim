@@ -158,7 +158,8 @@ IMPORT_HEADERS = ("sku", "item", "unit", "cost", "supplier", "quoted_on",
                   "confidence")
 
 
-def import_csv(db, text: str, *, user: User | None = None) -> dict:
+def import_csv(db, text: str, *, user: User | None = None,
+               source_name: str = "") -> dict:
     """Supplier catalog import: same columns as the seed books
     (sku,item,unit,cost,supplier,quoted_on,confidence). Every row goes
     through the SAME validation as manual entry, so confirmed rows still
@@ -201,11 +202,15 @@ def import_csv(db, text: str, *, user: User | None = None) -> dict:
         # without a cost carry no observable price, so none is recorded.
         if kwargs["cost"].strip():
             from webapp.services import price_intel
+            source = kwargs["supplier"].strip() or "supplier"
+            if source_name:
+                source += f", file {source_name}"
             observation = price_intel.record_observation(
                 db, item=kwargs["item"], unit_price=kwargs["cost"],
                 uom=kwargs["unit"], provider="supplier_csv", sku=sku,
+                provider_ref=sku,  # the supplier's own reference
                 confidence=kwargs["confidence"],
-                note=f"csv import ({kwargs['supplier'].strip() or 'supplier'})",
+                note=f"csv import ({source})",
                 user=user)
             observation.accepted_at = utcnow()
             observation.accepted_by_id = user.id if user else None

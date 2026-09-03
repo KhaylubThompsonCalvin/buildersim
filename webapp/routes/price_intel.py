@@ -41,9 +41,13 @@ def index():
                    func.count(MaterialPriceObservation.id))
         .filter(MaterialPriceObservation.sku.isnot(None))
         .group_by(MaterialPriceObservation.sku).all())
-    unlinked = (g.db.query(MaterialPriceObservation)
-                .filter(MaterialPriceObservation.sku.is_(None))
-                .order_by(MaterialPriceObservation.id.desc()).limit(20).all())
+    unlinked_rows = (g.db.query(MaterialPriceObservation)
+                     .filter(MaterialPriceObservation.sku.is_(None))
+                     .order_by(MaterialPriceObservation.id.desc())
+                     .limit(20).all())
+    unlinked = [{"observation": row,
+                 "suggestions": price_intel.suggest_matches(g.db, row)}
+                for row in unlinked_rows]
     return render_template(
         "price_intel/index.html", entries=entries, counts=counts,
         unlinked=unlinked, providers=provider_panel(), q=query,
@@ -95,12 +99,34 @@ def record():
             delivery_cost=form.get("delivery_cost", ""),
             fees=form.get("fees", ""), source_url=form.get("source_url", ""),
             confidence=form.get("confidence", "confirmed"),
+            brand=form.get("brand", ""),
+            model_number=form.get("model_number", ""),
+            upc=form.get("upc", ""),
+            pack_quantity=form.get("pack_quantity", ""),
             note=form.get("note", ""), user=g.current_user)
     except price_intel.PriceIntelError as exc:
         abort(400, description=str(exc))
     if observation.sku:
         return redirect(url_for("price_intel.detail", sku=observation.sku))
     return redirect(url_for("price_intel.index"))
+
+
+@bp.post("/observations/<public_id>/link")
+@admin_required
+def link(public_id: str):
+    """The explicit human confirmation of product identity. Matching
+    only ever SUGGESTS; this click is what makes prices comparable."""
+    observation = (g.db.query(MaterialPriceObservation)
+                   .filter_by(public_id=public_id).one_or_none())
+    if observation is None:
+        abort(404)
+    try:
+        price_intel.link_observation(
+            g.db, observation=observation,
+            sku=request.form.get("sku", ""))
+    except price_intel.PriceIntelError as exc:
+        abort(400, description=str(exc))
+    return redirect(url_for("price_intel.detail", sku=observation.sku))
 
 
 @bp.post("/observations/<public_id>/accept")

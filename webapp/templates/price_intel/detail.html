@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/macros.html" import confidence_badge %}
+{% from "components/macros.html" import confidence_badge, explain %}
 {% set active_tab = 'pricebook' %}
 {% block title %}Price Intelligence: {{ entry.sku }}{% endblock %}
 {% block content %}
@@ -41,6 +41,9 @@
     from {{ comparison.lowest_unit.observation.provider }}</span>
   <p class="src" style="margin:4px 0 0">This is a unit-price claim only,
     never a landed-cost claim.</p>
+  {{ explain("What does this mean?",
+     "Cheapest price for one comparable unit. It does not include
+      unknown delivery or fees, so it is not a delivered-cost claim.") }}
   {% if comparison.delta_vs_book is not none %}
   <p class="src" style="margin:4px 0 0">
     {{ comparison.delta_vs_book }}% vs the current book cost ·
@@ -51,6 +54,11 @@
 
 <div class="card" style="margin-top:12px">
   <div class="eyebrow">Landed-cost comparison</div>
+  {{ explain("What does this mean?",
+     "Item price plus the known cost to actually get it to the job
+      (delivery and fees) for the quantity you entered. It exists only
+      when every one of those numbers is known; BuilderSim never fills
+      an unknown with zero.") }}
   {% if comparison.landed_ranking %}
   <div class="table-scroll">
   <table class="ledger">
@@ -110,6 +118,12 @@
   <p class="src" style="margin:6px 0 0">Named gaps:
     {% for gap in r.gaps %}{{ gap }}{% if not loop.last %}; {% endif %}{% endfor %}</p>
   {% endif %}
+  <details style="margin-top:6px">
+    <summary class="src" style="cursor:pointer">Why this price?</summary>
+    <ul class="src" style="margin:6px 0 0">
+      {% for sentence in r.why %}<li>{{ sentence }}</li>{% endfor %}
+    </ul>
+  </details>
   {% if not o.accepted_at %}
   <form method="post"
         action="{{ url_for('price_intel.accept', public_id=o.public_id) }}"

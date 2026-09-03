@@ -58,3 +58,12 @@ denial matrix extended with /price-intelligence), signup/account/
 messaging 60/60, auth 75/75. Migration head 082ce88af0bc, 21 tables.
 My Jobs re-audit: no misleading or broken customer UI found; no V1
 blocker (docs/owner/customer-portal-gap-analysis.md stands).
+
+## Addendum 2 (2026-09-03, admin journey + credibility pass)
+
+Re-verified after the action dashboard, contextual help, identity
+metadata (migration efe240d24d43), matching, and explainability
+landed: **413 pytest passed** (2 network deselected), 13 assemblies,
+v1 acceptance 32/32 including the reworked dashboard in the
+18-surface x 5-viewport overflow sweep, signup/account/messaging
+60/60, auth 75/75, tour 17/17.

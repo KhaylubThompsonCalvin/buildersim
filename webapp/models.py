@@ -542,6 +542,14 @@ class MaterialPriceObservation(Base):
     delivery_cost: Mapped[str | None] = mapped_column(String(32))
     fees: Mapped[str | None] = mapped_column(String(32))
     source_url: Mapped[str | None] = mapped_column(String(500))
+    #: Canonical identity metadata: enough to tell whether two prices
+    #: refer to the SAME product. All optional (named gaps when absent);
+    #: attributes_json holds structured facts like grade/species/length.
+    brand: Mapped[str | None] = mapped_column(String(128))
+    model_number: Mapped[str | None] = mapped_column(String(128))
+    upc: Mapped[str | None] = mapped_column(String(32))
+    pack_quantity: Mapped[str | None] = mapped_column(String(16))
+    attributes_json: Mapped[str | None] = mapped_column(Text)
     observed_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utcnow)
     valid_until: Mapped[date | None] = mapped_column(Date)

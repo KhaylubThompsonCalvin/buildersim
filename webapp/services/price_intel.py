@@ -58,6 +58,9 @@ def record_observation(db, *, item: str, unit_price: str, uom: str,
                        availability: str = "", delivery_cost: str = "",
                        fees: str = "", source_url: str = "",
                        confidence: str = "confirmed", note: str = "",
+                       brand: str = "", model_number: str = "",
+                       upc: str = "", pack_quantity: str = "",
+                       attributes_json: str = "",
                        observed_at: datetime | None = None,
                        user: User | None = None) -> MaterialPriceObservation:
     """Record a REAL observation the admin (or an import) actually saw.
@@ -84,6 +87,11 @@ def record_observation(db, *, item: str, unit_price: str, uom: str,
         delivery_cost=str(delivery) if delivery is not None else None,
         fees=str(fee_value) if fee_value is not None else None,
         source_url=url or None,
+        brand=brand.strip() or None,
+        model_number=model_number.strip() or None,
+        upc=upc.strip() or None,
+        pack_quantity=pack_quantity.strip() or None,
+        attributes_json=attributes_json.strip() or None,
         observed_at=observed_at or utcnow(),
         confidence=confidence, note=note.strip() or None,
         created_by_id=user.id if user else None,
@@ -137,7 +145,8 @@ def compare(entry: PriceBookEntry,
     for observation in observations:
         verdict = classify(observation, book_uom=entry.unit, today=today,
                            window_days=window_days)
-        rows.append({"observation": observation, **verdict})
+        rows.append({"observation": observation, **verdict,
+                     "why": why_this_price(observation, verdict)})
     unit_candidates = [r for r in rows
                        if r["level"] in (UNIT_COMPARABLE, LANDED_COMPARABLE)]
     lowest_unit = None
@@ -181,6 +190,138 @@ def compare(entry: PriceBookEntry,
             "landed_blocker": landed_blocker,
             "delta_vs_book": delta_vs_book,
             "source_count": len({r["observation"].provider for r in rows})}
+
+
+_PROVIDER_SENTENCES = {
+    "supplier_csv": "This price came from your supplier CSV import.",
+    "manual": "You recorded this observation yourself.",
+}
+
+
+def why_this_price(observation: MaterialPriceObservation,
+                   verdict: dict) -> list[str]:
+    """Deterministic plain-English evidence, built ONLY from stored
+    metadata. No AI, no inference: every sentence maps to a field."""
+    sentences = [
+        _PROVIDER_SENTENCES.get(
+            observation.provider,
+            f"This price was observed via provider "
+            f"'{observation.provider}'."),
+        (f"It was observed on "
+         f"{observation.observed_at.strftime('%Y-%m-%d')} "
+         f"({verdict['age_days']} day"
+         f"{'s' if verdict['age_days'] != 1 else ''} ago)."),
+    ]
+    if observation.sku:
+        sentences.append(
+            f"It is linked to material {observation.sku}"
+            + (" via the supplier's own SKU."
+               if observation.provider_ref == observation.sku
+               else " (a link you or an import confirmed)."))
+    identity_bits = [b for b in (
+        f"brand {observation.brand}" if observation.brand else None,
+        f"model {observation.model_number}" if observation.model_number
+        else None,
+        f"UPC {observation.upc}" if observation.upc else None,
+        f"pack of {observation.pack_quantity}" if observation.pack_quantity
+        else None) if b]
+    if identity_bits:
+        sentences.append("Identity on record: "
+                         + ", ".join(identity_bits) + ".")
+    if observation.location_zip:
+        sentences.append(f"It was seen for ZIP {observation.location_zip}.")
+    if observation.availability:
+        sentences.append(f"Availability was recorded as "
+                         f"'{observation.availability}'.")
+    if observation.delivery_cost is None:
+        sentences.append(
+            "Delivery is unknown, so we can compare unit price but "
+            "cannot declare the cheapest delivered cost.")
+    if verdict["level"] == NOT_COMPARABLE:
+        sentences.append("It is NOT comparable right now: "
+                         + "; ".join(verdict["reasons"]) + ".")
+    return sentences
+
+
+MATCH_EXACT = "EXACT"
+MATCH_STRONG = "STRONG"
+MATCH_POSSIBLE = "POSSIBLE"
+
+
+def _tokens(text: str) -> set[str]:
+    return {t for t in "".join(
+        c.lower() if c.isalnum() else " " for c in text).split()
+        if len(t) > 2}
+
+
+def suggest_matches(db, observation: MaterialPriceObservation,
+                    limit: int = 3) -> list[dict]:
+    """Cautious matching for an UNLINKED observation: suggests which
+    price book material it may refer to, with a named basis. Suggestions
+    NEVER make prices comparable by themselves; a human must confirm the
+    link explicitly (only linked observations enter comparison).
+
+    EXACT: the supplier's own reference equals a book SKU, or a UPC /
+    brand+model identity already confirmed for that SKU matches.
+    STRONG: brand, unit, and pack all present and matching an already
+    linked observation for the SKU.
+    POSSIBLE: descriptions overlap; human review required."""
+    if observation.sku:
+        return []
+    suggestions: list[dict] = []
+    entries = db.query(PriceBookEntry).all()
+    linked = (db.query(MaterialPriceObservation)
+              .filter(MaterialPriceObservation.sku.isnot(None)).all())
+    linked_by_sku: dict[str, list[MaterialPriceObservation]] = {}
+    for row in linked:
+        linked_by_sku.setdefault(row.sku, []).append(row)
+    for entry in entries:
+        level = None
+        basis = None
+        if observation.provider_ref and observation.provider_ref == entry.sku:
+            level, basis = MATCH_EXACT, "supplier reference equals this SKU"
+        else:
+            for known in linked_by_sku.get(entry.sku, ()):
+                if observation.upc and observation.upc == known.upc:
+                    level, basis = MATCH_EXACT, "same UPC as a confirmed observation"
+                    break
+                if (observation.brand and observation.model_number
+                        and observation.brand == known.brand
+                        and observation.model_number == known.model_number):
+                    level, basis = MATCH_EXACT, "same brand and model as a confirmed observation"
+                    break
+                if (observation.brand and known.brand
+                        and observation.brand == known.brand
+                        and observation.uom == known.uom
+                        and observation.pack_quantity
+                        and observation.pack_quantity == known.pack_quantity):
+                    level, basis = MATCH_STRONG, "brand, unit, and pack match a confirmed observation"
+        if level is None:
+            overlap = _tokens(observation.item) & _tokens(entry.item)
+            union = _tokens(observation.item) | _tokens(entry.item)
+            if union and len(overlap) / len(union) >= 0.5 \
+                    and observation.uom.lower() == entry.unit.lower():
+                level, basis = MATCH_POSSIBLE, "similar description; human review required"
+        if level is not None:
+            suggestions.append({"entry": entry, "level": level,
+                                "basis": basis})
+    order = {MATCH_EXACT: 0, MATCH_STRONG: 1, MATCH_POSSIBLE: 2}
+    suggestions.sort(key=lambda s: order[s["level"]])
+    return suggestions[:limit]
+
+
+def link_observation(db, *, observation: MaterialPriceObservation,
+                     sku: str) -> MaterialPriceObservation:
+    """The explicit human confirmation that an observation refers to a
+    book material. Required before any comparison can see it."""
+    sku = sku.strip().upper()
+    if observation.sku:
+        raise PriceIntelError("This observation is already linked.")
+    if not db.query(PriceBookEntry).filter_by(sku=sku).one_or_none():
+        raise PriceIntelError(f"No price book entry for {sku}.")
+    observation.sku = sku
+    db.flush()
+    return observation
 
 
 def accept_observation(db, *, observation: MaterialPriceObservation,

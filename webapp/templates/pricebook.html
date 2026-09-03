@@ -13,6 +13,12 @@
   confidence level. Seed placeholders and deactivated rows are excluded from
   every total: a missing number is never invented. Changing the book never
   touches sealed revisions; it affects new pricing and explicit Reprice.</p>
+{% from "components/macros.html" import explain %}
+{{ explain("What does confidence mean?",
+   "Confirmed: we know where this value came from and when it was
+    recorded, so estimates may use it. Seed: starter or reference data;
+    BuilderSim does not trust it like a confirmed source and leaves it
+    out of every total until you confirm a real cost and date.") }}
 
 <form method="post" action="{{ url_for('pages.price_book_new') }}" class="card">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

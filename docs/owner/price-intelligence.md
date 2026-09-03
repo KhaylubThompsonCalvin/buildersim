@@ -55,6 +55,22 @@ directly with history); each priced row now ALSO appears here as an
 accepted supplier_csv observation with its import timestamp, so the
 book and the intelligence view tell one story.
 
+## The price review journey
+
+1. MATERIAL: what are we pricing? (pick it on the index)
+2. CURRENT: what price is BuilderSim using now, and is it eligible?
+3. ALTERNATIVES: what other credible observations exist? (candidates,
+   with identity and provenance; matching for unlinked ones is in
+   docs/owner/material-source-credibility.md)
+4. COMPARE: what can actually be compared? (the three honest levels)
+5. GAPS: what do we still not know? (named, never zero-filled)
+6. DECIDE: keep the current price, or Accept a candidate.
+7. RESULT: future estimates can use the new price; existing sealed
+   estimates did not change.
+
+Full lineage stays one click away ("Why this price?", source links);
+the first view stays decision-and-action.
+
 ## Manual acceptance steps (owner)
 
 1. Open Price book, click Price Intelligence; read the provider panel.

@@ -88,3 +88,7 @@ NULL means unknown, never zero or free. unit_price is Decimal-as-TEXT.
 accepted_at/accepted_by_id record the explicit human acceptance that
 copied the value into price_book through the history-snapshotting
 service; unaccepted rows have no effect on estimating.
+2026-09-03 addition: identity metadata (brand, model_number, upc,
+pack_quantity, attributes_json), all optional, so two prices are only
+matched to the same product on named evidence; matching suggests, a
+human link confirms, and unlinked rows never enter comparison.

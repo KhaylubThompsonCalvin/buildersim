@@ -64,3 +64,36 @@ Status: NOT CONFIGURED.
 Unit-conversion guessing (differing UOMs stay NOT COMPARABLE until a
 verified conversion rule ships), trend charts from sparse points,
 forecasts, scraping of any kind, and any automatic book mutation.
+
+## Addendum (2026-09-03, later session): identity, matching, readiness
+
+- Identity metadata added to observations (migration efe240d24d43):
+  brand, model_number, upc, pack_quantity, attributes_json; all
+  optional named gaps. Purpose: tell whether two prices refer to the
+  SAME product, so a 2x4x96 KD SPF stud is never silently compared
+  with a different grade, species, length, or pack.
+- Cautious cross-source matching (suggest-only, never authoritative):
+  EXACT (supplier reference equals a book SKU, or UPC / brand+model
+  matches an already confirmed observation), STRONG (brand, unit, and
+  pack match a confirmed observation), POSSIBLE (description token
+  overlap at matching unit; human review required), else NOT MATCHED.
+  Suggestions never make prices comparable; only the explicit human
+  link does, and unlinked observations never enter comparison. No LLM
+  is used for identity.
+- Deterministic explainability: "Why this price?" sentences are built
+  field-by-field from stored metadata (provider, observed date, link
+  basis, identity on record, location, availability, and the delivery
+  consequence), never by an AI call.
+- 1build VERIFIED live on 2026-09-03 from 1build.com: current API plus
+  embeddable widget; 68M live costs across materials, labor,
+  equipment, and assemblies; 3,000+ US counties; ~25k items.
+  RECOMMENDATION when the owner decides to integrate: the BACKEND API
+  over the embedded widget, because every returned rate can then be
+  stored as a normalized MaterialPriceObservation with full
+  traceability, keys stay server-side (.env), and the admin UX stays
+  our own minimal surface. Widget would bypass observation storage and
+  put keys in the client. Still OWNER DECISION/CREDENTIAL REQUIRED.
+- Lowe's developer portal re-checked 2026-09-03: still a JS-rendered
+  portal unreadable in this session; capabilities remain VERIFY AT
+  ONBOARDING; adapter design unchanged (catalog metadata + local live
+  observation; no checkout). OWNER ONBOARDING/CREDENTIAL REQUIRED.

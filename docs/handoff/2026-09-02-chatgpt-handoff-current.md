@@ -29,9 +29,9 @@ Repo `C:\Users\Admin\Projects\buildersim` (GitHub
 KhaylubThompsonCalvin/buildersim). Branch **feat/v1-completion-runway**
 (NOT merged; merge is an owner decision). Latest feature commit: the
 two-way messaging change of 2026-09-02. Migration
-current = head = `082ce88af0bc` (adds material_price_observations on
-7f049272cc40); 21 tables.
-**398 pytest passed, 0 failures** (2 network tests deselected by
+current = head = `efe240d24d43` (identity metadata on
+082ce88af0bc); 21 tables.
+**413 pytest passed, 0 failures** (2 network tests deselected by
 design); 13 assemblies; owner tour **17/17** sections self-checked
 (section 16 now includes the two-way messaging demo); Playwright
 acceptance all green (2026-09-03): v1 32/32 (now covering Price
@@ -86,6 +86,27 @@ var NAMES in docs/owner/price-intelligence.md. CSV imports now also
 record accepted supplier_csv observations. 19 tests in
 tests/test_price_intel.py; readiness notes in
 docs/superpowers/specs/2026-09-03-price-intelligence-foundation.md.
+
+## 4d. Admin journey + material credibility (added 2026-09-03)
+
+The Today dashboard is now an action surface: real-data-only signals
+(work blocks today, customer messages awaiting reply, prices past
+their staleness window) each with a direct action link, rendered only
+when nonzero; a journey strip for new installs (Customer > Job >
+Measure > Estimate > Proposal > Schedule > Work > Actuals >
+Analytics). Plain-language contextual help ("What does this mean?",
+"Why this price?") explains needs-attention, confidence, sealed
+estimates, margin/markup, lowest unit price, and landed cost in place;
+copy is drawn from code behavior (docs/owner/admin-dashboard-guide.md).
+Observations gained identity metadata (brand/model/UPC/pack/attributes,
+migration efe240d24d43) and cautious matching (EXACT/STRONG/POSSIBLE
+suggest-only; the explicit human link is what makes prices comparable;
+unlinked rows never compare; no LLM identity). Deterministic
+"Why this price?" evidence per candidate; CSV observations carry the
+supplier reference and source filename. 1build verified live
+2026-09-03 (API + widget, 3,000+ counties); backend API recommended
+over widget when the owner decides; Lowe's portal still VERIFY AT
+ONBOARDING (docs/owner/material-source-credibility.md).
 
 ## 5. Acceptance status
 

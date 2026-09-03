@@ -32,9 +32,31 @@ def dashboard():
         if gap.kind in ("unresolved", "seed", "setting")
     )
     recent = sorted(jobs, key=lambda j: j.priced_on, reverse=True)[:5]
+
+    # Action signals from REAL data only; each renders only when nonzero.
+    from webapp.models import Message, ScheduleBlock
+    today = utcnow().date()
+    scheduled_today = (
+        g.db.query(ScheduleBlock)
+        .filter(ScheduleBlock.work_date == today,
+                ScheduleBlock.status.in_(("planned", "started"))).count())
+    # A customer thread awaits a reply when its NEWEST message was
+    # written by the customer (author id equals the thread's user id).
+    latest_by_user: dict[int, Message] = {}
+    for message in g.db.query(Message).order_by(Message.id).all():
+        latest_by_user[message.user_id] = message
+    awaiting_reply = sum(
+        1 for m in latest_by_user.values()
+        if m.created_by_id is not None and m.created_by_id == m.user_id)
+    windows = settings_service.get_group(g.db, "staleness_windows")
+    stale_prices = sum(
+        1 for e in g.db.query(PriceBookEntry).all()
+        if pb.entry_status(e, today=today, windows=windows)["stale"])
     return render_template(
         "dashboard.html", jobs=jobs, needs_attention=needs_attention,
         open_gaps=open_gaps, recent=recent,
+        scheduled_today=scheduled_today, awaiting_reply=awaiting_reply,
+        stale_prices=stale_prices,
     )
 
 
@@ -109,7 +131,10 @@ def price_book_import():
             **_book_context(error="The file must be UTF-8 CSV.")), 400
     backup_database(current_app.config["DATABASE"], label="pre-import")
     try:
-        report = pb.import_csv(g.db, text, user=g.current_user)
+        import os as _os
+        safe_name = _os.path.basename(upload.filename or "")[:80]
+        report = pb.import_csv(g.db, text, user=g.current_user,
+                               source_name=safe_name)
     except pb.PriceBookError as exc:
         return render_template(
             "pricebook.html", **_book_context(error=str(exc))), 400

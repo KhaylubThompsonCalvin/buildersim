@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/macros.html" import job_card, money, gap_badge %}
+{% from "components/macros.html" import job_card, money, gap_badge, explain %}
 {% set active_tab = 'dashboard' %}
 {% block title %}Today{% endblock %}
 {% block content %}
@@ -7,6 +7,35 @@
 <h1>Today</h1>
 <p class="muted">{{ jobs | length }} active job{{ 's' if jobs | length != 1 }} ·
   {{ open_gaps }} number{{ 's' if open_gaps != 1 }} still need{{ '' if open_gaps != 1 else 's' }} a source</p>
+
+{% if scheduled_today or awaiting_reply or stale_prices %}
+<section class="card flat">
+  <div class="eyebrow">Next actions</div>
+  <div class="stack">
+    {% if scheduled_today %}
+    <div class="row">
+      <span>{{ scheduled_today }} work block{{ 's' if scheduled_today != 1 }} scheduled today</span>
+      <span class="spacer"></span>
+      <a class="btn btn-quiet" href="{{ url_for('schedule.week_view') }}">Open schedule</a>
+    </div>
+    {% endif %}
+    {% if awaiting_reply %}
+    <div class="row">
+      <span>{{ awaiting_reply }} customer message{{ 's' if awaiting_reply != 1 }} awaiting your reply</span>
+      <span class="spacer"></span>
+      <a class="btn btn-quiet" href="{{ url_for('admin.communications') }}">Open communications</a>
+    </div>
+    {% endif %}
+    {% if stale_prices %}
+    <div class="row">
+      <span>{{ stale_prices }} price{{ 's' if stale_prices != 1 }} past {{ 'its' if stale_prices == 1 else 'their' }} staleness window</span>
+      <span class="spacer"></span>
+      <a class="btn btn-quiet" href="{{ url_for('price_intel.index') }}">Review prices</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
 
 {% if needs_attention %}
 <section class="card flat" style="border-color: var(--gap)">
@@ -24,6 +53,11 @@
       </div>
     {% endfor %}
   </div>
+  {{ explain("What does this mean?",
+     "These estimates are missing information. BuilderSim will not
+      pretend a missing value is zero, so the totals stay incomplete
+      until every number has a real source. Open the job to see exactly
+      which numbers still need one.") }}
 </section>
 {% endif %}
 
@@ -37,5 +71,16 @@
     {% for j in recent %}{{ job_card(j) }}{% endfor %}
   </div>
 </section>
+
+{% if jobs | length < 3 %}
+<section class="card flat" style="margin-top:14px">
+  <div class="eyebrow">How BuilderSim flows</div>
+  <p class="src" style="margin:6px 0 0">Customer &gt; Job &gt; Measure &gt;
+    Estimate &gt; Proposal &gt; Schedule &gt; Do the work &gt; Actuals &gt;
+    Analytics. Price Intelligence supports your estimates; Messages
+    connect you and the customer. Start with + New job, or invite a
+    customer from Admin.</p>
+</section>
+{% endif %}
 
 {% endblock %}

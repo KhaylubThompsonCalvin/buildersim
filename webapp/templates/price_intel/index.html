@@ -70,11 +70,37 @@
 
 {% if unlinked %}
 <div class="card" style="margin-top:12px">
-  <div class="eyebrow">Observations not yet linked to a SKU</div>
-  {% for o in unlinked %}
+  <div class="eyebrow">Observations not yet linked to a material</div>
+  <p class="src" style="margin:4px 0 8px">Unlinked observations are never
+    compared. Suggestions below are only suggestions; YOUR confirmation
+    is what makes a price comparable.</p>
+  {% for u in unlinked %}
+  {% set o = u.observation %}
   <div style="padding:6px 0; border-bottom:1px solid var(--line)">
     <strong>{{ o.item }}</strong> · {{ o.unit_price }}/{{ o.uom }} ·
     <span class="src">{{ o.provider }} · {{ o.observed_at.strftime('%Y-%m-%d') }}</span>
+    {% for s in u.suggestions %}
+    <div class="row" style="margin-top:4px">
+      <span class="badge badge-{{ 'confirmed' if s.level == 'EXACT' else 'medium' if s.level == 'STRONG' else 'neutral' }}">{{ s.level }}</span>
+      <span class="src">{{ s.entry.sku }}: {{ s.basis }}</span>
+      <span class="spacer"></span>
+      <form method="post"
+            action="{{ url_for('price_intel.link', public_id=o.public_id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="sku" value="{{ s.entry.sku }}">
+        <button class="btn btn-quiet" type="submit">Confirm link to {{ s.entry.sku }}</button>
+      </form>
+    </div>
+    {% else %}
+    <div class="src" style="margin-top:4px">NOT MATCHED to any material
+      yet; record identity details or link it manually below.</div>
+    {% endfor %}
+    <form method="post" class="row" style="margin-top:4px; gap:6px"
+          action="{{ url_for('price_intel.link', public_id=o.public_id) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="text" name="sku" placeholder="Link to SKU..." style="max-width:160px">
+      <button class="btn btn-quiet" type="submit">Link</button>
+    </form>
   </div>
   {% endfor %}
 </div>
@@ -110,6 +136,16 @@
         <option value="confirmed">confirmed</option>
         <option value="seed">seed</option>
       </select></label>
+  </div>
+  <div class="row" style="gap:10px; flex-wrap:wrap">
+    <label class="field" style="max-width:140px"><span class="name">Brand (optional)</span>
+      <input type="text" name="brand"></label>
+    <label class="field" style="max-width:140px"><span class="name">Model # (optional)</span>
+      <input type="text" name="model_number"></label>
+    <label class="field" style="max-width:140px"><span class="name">UPC (optional)</span>
+      <input type="text" name="upc"></label>
+    <label class="field" style="max-width:110px"><span class="name">Pack qty (optional)</span>
+      <input type="text" name="pack_quantity"></label>
   </div>
   <label class="field"><span class="name">Source URL (optional)</span>
     <input type="text" name="source_url" placeholder="https://"></label>

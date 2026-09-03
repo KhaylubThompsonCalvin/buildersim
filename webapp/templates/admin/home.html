@@ -50,6 +50,11 @@
     <h2>Price book</h2>
     <p class="muted">Material prices with supplier, date, and confidence.</p>
   </div></a>
+  <a class="joblink" href="{{ url_for('price_intel.index') }}"><div class="card">
+    <h2>Price intelligence</h2>
+    <p class="muted">Observed candidate prices beside your book: honest
+      comparison, named gaps, explicit acceptance. Supports estimating.</p>
+  </div></a>
   {% if not config.PRODUCTION %}
   <a class="joblink" href="{{ url_for('admin.outbox') }}"><div class="card">
     <h2>Dev email outbox <span class="badge badge-sim">DEVELOPMENT ONLY</span></h2>

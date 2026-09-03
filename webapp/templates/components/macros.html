@@ -24,6 +24,16 @@
   <span class="badge badge-sim">SIMULATED</span>
 {%- endmacro %}
 
+{# Plain-language contextual help: progressive disclosure in place.
+   Label stays professional; the body is extremely plain English drawn
+   from how the code actually behaves. #}
+{% macro explain(label, text) -%}
+  <details class="help-tip" style="display:inline-block; margin:2px 0">
+    <summary class="src" style="cursor:pointer; user-select:none">{{ label }}</summary>
+    <div class="src" style="max-width:420px; padding:6px 8px; margin-top:4px; border:1px solid var(--line); border-radius:6px">{{ text }}</div>
+  </details>
+{%- endmacro %}
+
 {# The provenance chip: value + source, inseparable. #}
 {% macro provenance(ref) -%}
   <div class="row" style="gap:6px">

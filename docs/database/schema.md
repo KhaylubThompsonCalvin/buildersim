@@ -346,6 +346,11 @@ INDEX: ix_messages_user ['user_id']
 | delivery_cost | VARCHAR(32) | yes | named gap when NULL, never zero |
 | fees | VARCHAR(32) | yes | named gap when NULL, never zero |
 | source_url | VARCHAR(500) | yes | http(s) only |
+| brand | VARCHAR(128) | yes | identity metadata (named gap when NULL) |
+| model_number | VARCHAR(128) | yes | identity metadata |
+| upc | VARCHAR(32) | yes | identity metadata |
+| pack_quantity | VARCHAR(16) | yes | identity metadata |
+| attributes_json | TEXT | yes | structured facts (grade/species/length) |
 | observed_at | DATETIME | no |  |
 | valid_until | DATE | yes |  |
 | confidence | VARCHAR(16) | no |  |
