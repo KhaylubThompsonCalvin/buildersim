@@ -48,7 +48,7 @@ server, no service, no password on the file itself (the application layer
 does authentication). It is the most widely deployed database on earth and
 is exactly right for a single-operator tool.
 
-**Table.** One kind of record. Your database has 20 tables (19 domain
+**Table.** One kind of record. Your database has 21 tables (20 domain
 tables plus Alembic's one bookkeeping table). `users` holds accounts;
 `jobs` holds jobs; `bid_revisions` holds sealed bids.
 
@@ -124,7 +124,7 @@ needed, backing up first). This flow has been exercised for real.
 the rows. You never need to touch it to operate the product, but that
 file is the schema's single source in code.
 
-## Part 2: The 20-table tour
+## Part 2: The 21-table tour
 
 For each table: what it stores, an example row (conceptually), its
 connections, whether you should EVER edit it directly, where it appears
@@ -216,6 +216,17 @@ page.
 ```
 SELECT job_id, revision_number, reason, price, total, priced_on
   FROM bid_revisions ORDER BY job_id, revision_number;
+```
+
+### material_price_observations
+Observed CANDIDATE prices (a quote you saw, a supplier CSV row, later
+live provider data). Never an estimating price by itself: only your
+explicit Accept in Price Intelligence writes the book. NULL delivery or
+fees means UNKNOWN, a named gap, never free. Direct edits: avoid; use
+/price-intelligence. UI: Price book, Price Intelligence.
+```
+SELECT sku, provider, unit_price, uom, delivery_cost, accepted_at
+  FROM material_price_observations ORDER BY observed_at DESC;
 ```
 
 ### price_book

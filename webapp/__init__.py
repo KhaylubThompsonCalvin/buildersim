@@ -225,6 +225,7 @@ def create_app(config: dict | None = None) -> Flask:
     from webapp.routes import auth as auth_routes
     from webapp.routes import jobs, measure, pages
     from webapp.routes import portal as portal_routes
+    from webapp.routes import price_intel as price_intel_routes
     from webapp.routes import schedule as schedule_routes
 
     app.register_blueprint(auth_routes.bp)
@@ -232,6 +233,7 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(device_api_routes.bp)
     app.register_blueprint(admin_routes.bp)
     app.register_blueprint(portal_routes.bp)
+    app.register_blueprint(price_intel_routes.bp)
     app.register_blueprint(schedule_routes.bp)
     app.register_blueprint(pages.bp)
     app.register_blueprint(jobs.bp)

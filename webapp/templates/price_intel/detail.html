@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import confidence_badge %}
+{% set active_tab = 'pricebook' %}
+{% block title %}Price Intelligence: {{ entry.sku }}{% endblock %}
+{% block content %}
+<div class="row">
+  <h1 style="margin:0">{{ entry.sku }}</h1>
+  <span class="spacer"></span>
+  <a class="btn btn-quiet" href="{{ url_for('price_intel.index') }}">All materials</a>
+</div>
+<p class="muted">{{ entry.item }}</p>
+
+<div class="card">
+  <div class="eyebrow">Current estimating price</div>
+  <div class="row" style="gap:16px; flex-wrap:wrap">
+    <span class="money big">{{ entry.cost if entry.cost is not none else 'no sourced value' }}</span>
+    <span>per {{ entry.unit }}</span>
+    {{ confidence_badge(entry.confidence) }}
+    <span class="src">{{ 'supplier ' + entry.supplier if entry.supplier else 'no supplier recorded' }}
+      · {{ 'quoted ' + entry.quoted_on.isoformat() if entry.quoted_on else 'no quote date' }}</span>
+  </div>
+  <p class="src" style="margin:6px 0 0">{{ status.reason }}</p>
+</div>
+
+<form method="get" class="card" style="margin-top:12px">
+  <div class="row" style="gap:10px">
+    <label class="field" style="max-width:160px">
+      <span class="name">Quantity for landed comparison</span>
+      <input type="text" name="qty" value="{{ quantity }}">
+    </label>
+    <button class="btn" type="submit" style="align-self:flex-end">Compare</button>
+  </div>
+  {% if quantity_error %}<div class="form-error">{{ quantity_error }}</div>{% endif %}
+</form>
+
+{% if comparison.lowest_unit %}
+<div class="card" style="margin-top:12px">
+  <div class="eyebrow">Lowest observed comparable unit price</div>
+  <span class="money big">{{ comparison.lowest_unit.observation.unit_price }}</span>
+  <span>per {{ comparison.lowest_unit.observation.uom }}
+    from {{ comparison.lowest_unit.observation.provider }}</span>
+  <p class="src" style="margin:4px 0 0">This is a unit-price claim only,
+    never a landed-cost claim.</p>
+  {% if comparison.delta_vs_book is not none %}
+  <p class="src" style="margin:4px 0 0">
+    {{ comparison.delta_vs_book }}% vs the current book cost ·
+    {{ comparison.source_count }} source(s) observed</p>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card" style="margin-top:12px">
+  <div class="eyebrow">Landed-cost comparison</div>
+  {% if comparison.landed_ranking %}
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>#</th><th>Provider</th><th>Unit price</th>
+      <th>Delivery</th><th>Fees</th><th>Landed total</th></tr></thead>
+    <tbody>
+      {% for r in comparison.landed_ranking %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ r.observation.provider }}</td>
+        <td class="money">{{ r.observation.unit_price }}</td>
+        <td class="money">{{ r.observation.delivery_cost }}</td>
+        <td class="money">{{ r.observation.fees }}</td>
+        <td class="money"><strong>{{ r.landed_total }}</strong></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="muted" style="margin:0">{{ comparison.landed_blocker }}</p>
+  {% endif %}
+</div>
+
+<h2 style="margin-top:18px">Candidate observations</h2>
+{% for r in comparison.rows %}
+{% set o = r.observation %}
+<div class="card" style="margin-bottom:10px">
+  <div class="row" style="flex-wrap:wrap; gap:8px">
+    <strong>{{ o.provider }}</strong>
+    <span class="badge badge-{{ 'confirmed' if r.level == 'LANDED-COST COMPARABLE' else 'medium' if r.level == 'UNIT-PRICE COMPARABLE' else 'unresolved' }}">{{ r.level }}</span>
+    {{ confidence_badge(o.confidence) }}
+    {% if o.accepted_at %}<span class="badge badge-confirmed"><span class="tick"></span>accepted {{ o.accepted_at.strftime('%Y-%m-%d') }}</span>{% endif %}
+    <span class="spacer"></span>
+    <span class="src">observed {{ o.observed_at.strftime('%Y-%m-%d %H:%M') }}
+      ({{ r.age_days }}d ago)</span>
+  </div>
+  <div class="row" style="gap:14px; flex-wrap:wrap; margin-top:6px">
+    <span class="money big">{{ o.unit_price }}</span>
+    <span>per {{ o.uom }}</span>
+    <span class="src">{{ o.item }}</span>
+  </div>
+  <div class="src" style="margin-top:4px">
+    {{ 'ZIP ' + o.location_zip if o.location_zip else 'location unknown' }}
+    · {{ o.availability if o.availability else 'availability unknown' }}
+    · {{ 'delivery ' + o.delivery_cost if o.delivery_cost is not none else 'delivery unresolved' }}
+    · {{ 'fees ' + o.fees if o.fees is not none else 'fees unresolved' }}
+    {% if o.source_url %} · <a href="{{ o.source_url }}" rel="noopener noreferrer" target="_blank">source</a>{% endif %}
+    {% if o.note %} · {{ o.note }}{% endif %}
+  </div>
+  {% if r.reasons %}
+  <div class="form-error" style="margin-top:6px">
+    {% for reason in r.reasons %}{{ reason }}{% if not loop.last %}; {% endif %}{% endfor %}
+  </div>
+  {% endif %}
+  {% if r.gaps %}
+  <p class="src" style="margin:6px 0 0">Named gaps:
+    {% for gap in r.gaps %}{{ gap }}{% if not loop.last %}; {% endif %}{% endfor %}</p>
+  {% endif %}
+  {% if not o.accepted_at %}
+  <form method="post"
+        action="{{ url_for('price_intel.accept', public_id=o.public_id) }}"
+        style="margin-top:8px">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn" type="submit">Accept into Price Book</button>
+    <span class="src">Writes {{ o.unit_price }}/{{ o.uom }} from
+      {{ o.provider }} (observed {{ o.observed_at.strftime('%Y-%m-%d') }})
+      into {{ entry.sku }} with history; sealed estimates never change;
+      Reprice stays explicit.</span>
+  </form>
+  {% endif %}
+</div>
+{% else %}
+<div class="empty"><p>No observations for this material yet. Record one
+  from the Price Intelligence page when you actually see a price.</p></div>
+{% endfor %}
+{% endblock %}

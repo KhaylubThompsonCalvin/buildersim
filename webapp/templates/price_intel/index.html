@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import confidence_badge %}
+{% set active_tab = 'pricebook' %}
+{% block title %}Price Intelligence{% endblock %}
+{% block content %}
+<div class="row">
+  <h1 style="margin:0">Price Intelligence</h1>
+  <span class="spacer"></span>
+  <a class="btn btn-quiet" href="{{ url_for('pages.price_book') }}">Price book</a>
+</div>
+<p class="muted">Observed candidate prices beside your active estimating
+  book. An observation NEVER changes the book by itself; only your
+  explicit Accept does, with full lineage. Unknown values are named
+  gaps, never zeros.</p>
+
+<div class="card">
+  <div class="eyebrow">Providers</div>
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>Provider</th><th>Kind</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for p in providers %}
+      <tr>
+        <td><strong>{{ p.label }}</strong></td>
+        <td><span class="badge badge-neutral">{{ p.kind }}</span></td>
+        <td>{{ p.status }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<form method="get" class="card" style="margin-top:12px">
+  <div class="row" style="gap:10px; flex-wrap:wrap">
+    <label class="field" style="flex:1; min-width:180px">
+      <span class="name">Search materials</span>
+      <input type="text" name="q" value="{{ q }}" placeholder="SKU or description">
+    </label>
+    <label class="field" style="max-width:140px">
+      <span class="name">Location ZIP</span>
+      <input type="text" name="zip" value="{{ zip_code }}" maxlength="10">
+    </label>
+    <button class="btn" type="submit" style="align-self:flex-end">Filter</button>
+  </div>
+</form>
+
+<div class="card" style="margin-top:12px">
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>SKU</th><th>Item</th><th>Current cost</th><th>Unit</th>
+      <th>Confidence</th><th>Observations</th></tr></thead>
+    <tbody>
+      {% for e in entries %}
+      <tr>
+        <td><a href="{{ url_for('price_intel.detail', sku=e.sku) }}"><strong>{{ e.sku }}</strong></a></td>
+        <td>{{ e.item }}</td>
+        <td class="money">{{ e.cost if e.cost is not none else 'no sourced value' }}</td>
+        <td>{{ e.unit }}</td>
+        <td>{{ confidence_badge(e.confidence) }}</td>
+        <td>{{ counts.get(e.sku, 0) }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No price book entries match.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+{% if unlinked %}
+<div class="card" style="margin-top:12px">
+  <div class="eyebrow">Observations not yet linked to a SKU</div>
+  {% for o in unlinked %}
+  <div style="padding:6px 0; border-bottom:1px solid var(--line)">
+    <strong>{{ o.item }}</strong> · {{ o.unit_price }}/{{ o.uom }} ·
+    <span class="src">{{ o.provider }} · {{ o.observed_at.strftime('%Y-%m-%d') }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<form method="post" action="{{ url_for('price_intel.record') }}"
+      class="card" style="margin-top:12px">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="eyebrow">Record an observation you actually saw</div>
+  <p class="muted" style="margin:4px 0 8px">A quote, a shelf price, a
+    listing. Leave unknown fields empty; they become named gaps.</p>
+  <div class="row" style="gap:10px; flex-wrap:wrap">
+    <label class="field"><span class="name">SKU (optional)</span>
+      <input type="text" name="sku"></label>
+    <label class="field" style="flex:1; min-width:160px"><span class="name">Item</span>
+      <input type="text" name="item" required></label>
+    <label class="field" style="max-width:110px"><span class="name">Unit price</span>
+      <input type="text" name="unit_price" required></label>
+    <label class="field" style="max-width:90px"><span class="name">UOM</span>
+      <input type="text" name="uom" required></label>
+  </div>
+  <div class="row" style="gap:10px; flex-wrap:wrap">
+    <label class="field" style="max-width:110px"><span class="name">ZIP</span>
+      <input type="text" name="location_zip" maxlength="10"></label>
+    <label class="field" style="max-width:130px"><span class="name">Availability</span>
+      <input type="text" name="availability" placeholder="in stock"></label>
+    <label class="field" style="max-width:110px"><span class="name">Delivery cost</span>
+      <input type="text" name="delivery_cost"></label>
+    <label class="field" style="max-width:90px"><span class="name">Fees</span>
+      <input type="text" name="fees"></label>
+    <label class="field"><span class="name">Confidence</span>
+      <select name="confidence">
+        <option value="confirmed">confirmed</option>
+        <option value="seed">seed</option>
+      </select></label>
+  </div>
+  <label class="field"><span class="name">Source URL (optional)</span>
+    <input type="text" name="source_url" placeholder="https://"></label>
+  <label class="field"><span class="name">Note (optional)</span>
+    <input type="text" name="note"></label>
+  <button class="btn btn-primary" type="submit">Record observation</button>
+</form>
+{% endblock %}

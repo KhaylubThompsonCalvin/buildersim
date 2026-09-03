@@ -78,3 +78,13 @@ Excluded: error (may quote submitted payload fragments), client_ref
 users (all columns), auth_tokens (all), messages (bodies),
 email_events (bodies, provider errors), app_settings, job_settings,
 work_items inputs, bid_revisions.snapshot_json.
+
+## material_price_observations (added 2026-09-03)
+
+Candidate/observed prices for price intelligence. Sensitivity:
+internal-only (contractor economics; never exposed to the portal).
+Nullable delivery_cost/fees/availability/location_zip are NAMED GAPS:
+NULL means unknown, never zero or free. unit_price is Decimal-as-TEXT.
+accepted_at/accepted_by_id record the explicit human acceptance that
+copied the value into price_book through the history-snapshotting
+service; unaccepted rows have no effect on estimating.

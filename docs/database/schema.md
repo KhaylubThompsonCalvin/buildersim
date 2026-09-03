@@ -330,6 +330,35 @@ CHECK: `kind IN ('invitation', 'password_reset', 'proposal_available', 'job_upda
 
 INDEX: ix_messages_user ['user_id']
 
+### material_price_observations
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| public_id | VARCHAR(32) | no | UNIQUE |
+| sku | VARCHAR(64) | yes | matching price_book sku when known |
+| item | VARCHAR(255) | no |  |
+| provider | VARCHAR(32) | no | supplier_csv / manual / future live ids |
+| provider_ref | VARCHAR(128) | yes |  |
+| unit_price | VARCHAR(32) | no | Decimal-as-TEXT |
+| uom | VARCHAR(16) | no |  |
+| location_zip | VARCHAR(10) | yes | named gap when NULL |
+| availability | VARCHAR(32) | yes | named gap when NULL |
+| delivery_cost | VARCHAR(32) | yes | named gap when NULL, never zero |
+| fees | VARCHAR(32) | yes | named gap when NULL, never zero |
+| source_url | VARCHAR(500) | yes | http(s) only |
+| observed_at | DATETIME | no |  |
+| valid_until | DATE | yes |  |
+| confidence | VARCHAR(16) | no |  |
+| note | TEXT | yes |  |
+| accepted_at | DATETIME | yes | set by explicit admin Accept only |
+| accepted_by_id | INTEGER | yes | FK users.id ON DELETE SET NULL |
+| created_by_id | INTEGER | yes | FK users.id ON DELETE SET NULL |
+| created_at | DATETIME | no |  |
+
+CHECK: `confidence IN ('confirmed', 'seed')`. An observation is a
+CANDIDATE price, never automatically the estimating price; only an
+explicit admin Accept writes price_book (with history).
+
 ### price_book
 | Column | Type | Null | Notes |
 |---|---|---|---|

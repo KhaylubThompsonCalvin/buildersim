@@ -194,4 +194,19 @@ def import_csv(db, text: str, *, user: User | None = None) -> dict:
                 created += 1
         except PriceBookError as exc:
             errors.append((line_number, str(exc)))
+            continue
+        # Priced rows also land in price intelligence as supplier_csv
+        # observations, marked accepted immediately because this import
+        # wrote the book directly (preserved existing behavior). Rows
+        # without a cost carry no observable price, so none is recorded.
+        if kwargs["cost"].strip():
+            from webapp.services import price_intel
+            observation = price_intel.record_observation(
+                db, item=kwargs["item"], unit_price=kwargs["cost"],
+                uom=kwargs["unit"], provider="supplier_csv", sku=sku,
+                confidence=kwargs["confidence"],
+                note=f"csv import ({kwargs['supplier'].strip() or 'supplier'})",
+                user=user)
+            observation.accepted_at = utcnow()
+            observation.accepted_by_id = user.id if user else None
     return {"created": created, "updated": updated, "errors": errors}

@@ -29,12 +29,13 @@ Repo `C:\Users\Admin\Projects\buildersim` (GitHub
 KhaylubThompsonCalvin/buildersim). Branch **feat/v1-completion-runway**
 (NOT merged; merge is an owner decision). Latest feature commit: the
 two-way messaging change of 2026-09-02. Migration
-current = head = `7f049272cc40`; 20 tables; no pending schema work.
-**379 pytest passed, 0 failures** (2 network tests deselected by
+current = head = `082ce88af0bc` (adds material_price_observations on
+7f049272cc40); 21 tables.
+**398 pytest passed, 0 failures** (2 network tests deselected by
 design); 13 assemblies; owner tour **17/17** sections self-checked
 (section 16 now includes the two-way messaging demo); Playwright
-acceptance all green on 2026-09-02: v1 30/30, signup + Account/Delete
-+ messaging 60/60, auth 75/75
+acceptance all green (2026-09-03): v1 32/32 (now covering Price
+Intelligence), signup + Account/Delete + messaging 60/60, auth 75/75
 (docs/acceptance/2026-09-02-v1-automated-acceptance.md).
 
 ## 4. What is built (automated complete)
@@ -67,6 +68,24 @@ generated for customer messages (admin notification email = documented
 future enhancement), and threads survive restart and tombstoning.
 Owner guide: docs/owner/customer-messaging.md. 14 tests in
 tests/test_messaging.py.
+
+## 4c. Price Intelligence foundation (added 2026-09-03)
+
+Admin-only /price-intelligence: observed CANDIDATE prices beside the
+active book (new append-only material_price_observations table;
+NULL = named gap, never zero). Deterministic comparison: NOT
+COMPARABLE / UNIT-PRICE COMPARABLE / LANDED-COST COMPARABLE; landed
+claims require quantity plus known delivery and fees for every
+candidate, otherwise the strongest claim is "lowest observed
+comparable unit price" with the blocker named. Explicit Accept writes
+the book through the normal history service; sealed revisions never
+move. Provider boundary with honest statuses: internal and supplier
+CSV active; Lowe's (owner onboarding required), 1build (owner
+decision), benchmark (reference-only) refuse to run unconfigured; env
+var NAMES in docs/owner/price-intelligence.md. CSV imports now also
+record accepted supplier_csv observations. 19 tests in
+tests/test_price_intel.py; readiness notes in
+docs/superpowers/specs/2026-09-03-price-intelligence-foundation.md.
 
 ## 5. Acceptance status
 

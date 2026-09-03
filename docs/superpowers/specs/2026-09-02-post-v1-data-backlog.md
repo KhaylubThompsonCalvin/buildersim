@@ -15,7 +15,12 @@ otherwise.
    REAL recorded actuals accumulate, per-assembly productivity rates
    can be tuned from evidence; tuning from fewer than a handful of
    real jobs would be inventing numbers, so it waits.
-3. **Live material pricing provider.** Supplier CSV import is live and
+3. **Live material pricing provider.** UPDATE 2026-09-03: the software
+   foundation now exists (observation table, comparison engine,
+   provider boundary, admin surface; see
+   2026-09-03-price-intelligence-foundation.md). What remains is purely
+   owner-gated: Lowe's onboarding, the 1build decision, or neither.
+   Original note: Supplier CSV import is live and
    tested (500-row cap, per-row errors, backup-first; re-verified in
    the current suite). 1build remains OWNER DECISION REQUIRED (paid).
    No retailer scraping exists anywhere, verified by review; the

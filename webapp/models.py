@@ -508,6 +508,54 @@ class PriceCacheEntry(Base):
         DateTime, nullable=False, default=utcnow)
 
 
+class MaterialPriceObservation(Base):
+    """An OBSERVED candidate price from some source. NEVER automatically
+    an estimating price: the active book changes only through an explicit
+    admin Accept, which writes price_book via the normal
+    history-snapshotting service and stamps accepted_at/by here.
+
+    Nullable columns are NAMED GAPS, not zeros: a missing delivery_cost
+    means delivery is UNKNOWN and blocks landed-cost claims; it is never
+    treated as free shipping. Money is Decimal-as-TEXT throughout."""
+
+    __tablename__ = "material_price_observations"
+    __table_args__ = (
+        # literal SQL: a one-element tuple repr would break SQLite
+        CheckConstraint("confidence IN ('confirmed', 'seed')",
+                        name="mpo_confidence"),
+        Index("ix_mpo_sku", "sku"),
+        Index("ix_mpo_observed", "observed_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    #: Matching price_book sku when known; NULL for not-yet-linked items.
+    sku: Mapped[str | None] = mapped_column(String(64))
+    item: Mapped[str] = mapped_column(String(255), nullable=False)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    provider_ref: Mapped[str | None] = mapped_column(String(128))
+    unit_price: Mapped[str] = mapped_column(String(32), nullable=False)
+    uom: Mapped[str] = mapped_column(String(16), nullable=False)
+    location_zip: Mapped[str | None] = mapped_column(String(10))
+    availability: Mapped[str | None] = mapped_column(String(32))
+    delivery_cost: Mapped[str | None] = mapped_column(String(32))
+    fees: Mapped[str | None] = mapped_column(String(32))
+    source_url: Mapped[str | None] = mapped_column(String(500))
+    observed_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    valid_until: Mapped[date | None] = mapped_column(Date)
+    confidence: Mapped[str] = mapped_column(String(16), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime)
+    accepted_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
 # --- actuals (future estimate-vs-actual; append-only) ------------------------
 
 class Actual(Base):

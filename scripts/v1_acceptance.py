@@ -213,6 +213,15 @@ with sync_playwright() as pw:
     check("analytics with real data",
           "Labor variance" in page.content()
           and "Jobs by status" in page.content())
+    page.goto(BASE + "/price-intelligence/")
+    body = page.content()
+    check("price intelligence page with honest provider panel",
+          "Not configured" in body and "Owner decision required" in body
+          and "V1-IMP" in body)
+    page.goto(BASE + "/price-intelligence/V1-IMP")
+    check("csv import visible as accepted supplier observation",
+          "supplier_csv" in page.content()
+          and "accepted" in page.content())
 
     # ===== SECURITY as the customer =====
     login(page, *CUSTOMER)
@@ -224,7 +233,8 @@ with sync_playwright() as pw:
     denials = {}
     for path in ("/admin/", "/admin/database", "/admin/devices",
                  "/admin/analytics", "/schedule", "/admin/crews",
-                 f"/jobs/{slug}", "/price-book", "/settings"):
+                 f"/jobs/{slug}", "/price-book", "/settings",
+                 "/price-intelligence/"):
         denials[path] = page.evaluate(
             "async p => (await fetch(p, {redirect: 'manual'})).status", path)
     check("customer denied all internal surfaces",

@@ -35,7 +35,10 @@ acceptance and tour updated. Everything else is unchanged.
 
 ## 4. What did NOT change
 
-The engine, schema (head 7f049272cc40, 20 tables), auth rules, email
+The engine, auth rules (schema gained ONE new table on 2026-09-03:
+material_price_observations for Price Intelligence, migration
+082ce88af0bc, applied automatically on next start with a pre-migration
+backup), email
 behavior, your .env, DNS, credentials, governance wording, and the
 unmerged status of the branch.
 
@@ -51,7 +54,9 @@ the merge itself.
 
 Manually accept the customer Account and Delete flow with a DISPOSABLE
 test account, and while that account exists, run the 7-step messaging
-acceptance in docs/owner/customer-messaging.md.
+acceptance in docs/owner/customer-messaging.md. After that, walk the
+6-step Price Intelligence acceptance in
+docs/owner/price-intelligence.md (admin-only, no credentials needed).
 
 ## 7. Exact commands
 
