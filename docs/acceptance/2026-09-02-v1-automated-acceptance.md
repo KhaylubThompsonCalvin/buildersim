@@ -46,3 +46,15 @@ Branch feat/v1-completion-runway; feature code through `520d666`.
 
 No real email was sent, no hardware touched, nothing deployed, and no
 owner-only item was marked complete.
+
+## Addendum (2026-09-03)
+
+Re-verified after two-way messaging and the Price Intelligence
+foundation landed: **398 pytest passed** (2 network deselected), 13
+assemblies, owner tour 17/17 (messaging demo absorbed into section
+16), v1 acceptance now **32/32** (adds the Price Intelligence provider
+panel and the accepted supplier_csv observation checks; customer
+denial matrix extended with /price-intelligence), signup/account/
+messaging 60/60, auth 75/75. Migration head 082ce88af0bc, 21 tables.
+My Jobs re-audit: no misleading or broken customer UI found; no V1
+blocker (docs/owner/customer-portal-gap-analysis.md stands).
