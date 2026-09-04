@@ -21,7 +21,17 @@ handshake exists yet; a client targets one version.
 - Missing/malformed/unknown/revoked/expired credentials: HTTP 401 with a
   generic body (no enumeration). Wrong scope: 403. Rate limited: 429.
 
-## Endpoint
+## Endpoints
+
+### GET /api/device/v1/jobs (added on the native-client branch)
+
+Job selection for capture clients: same bearer credential and scope
+(choosing WHERE to ingest is part of ingesting; no new scope exists).
+Response: `{"contract": "device-capture/v1", "jobs": [{"slug", "name",
+"status"}]}`: those three fields only; a device can never read
+measurements, estimates, customers, or prices.
+
+### Ingestion endpoint
 
 ```
 POST /api/device/v1/jobs/<job_public_id>/measurements
@@ -50,6 +60,10 @@ Content-Type: application/json
 
 - `provider_id` (required): a registered provider id. Simulated/dev
   providers are rejected when the server runs in production.
+  The REAL native iOS client uses `ios-roomplan` (registered
+  non-simulated, so it works in production; the server cannot run it,
+  only receive from it). `external-fixture` remains the dev-only
+  contract fixture provider.
 - `client_ref` (optional, max 128): idempotency key. Retrying the same
   submission returns the ORIGINAL capture session with
   `idempotent_replay: true` and duplicates nothing. Use the capture's

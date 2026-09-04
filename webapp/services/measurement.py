@@ -226,6 +226,29 @@ class ExternalFixtureProvider:
                              device_info="external bridge fixture")
 
 
+class IosRoomPlanProvider:
+    """The REAL native iOS RoomPlan client (native/ios/BuilderSimCapture)
+    submits through the device ingestion API under this provider id.
+    NOT simulated: it stays available in production. Nothing on the
+    server can run it; measurements only ever arrive FROM the device,
+    land unverified behind the confirm/correct gate, and physical
+    accuracy remains an owner-device acceptance, never a code claim."""
+
+    info = ProviderInfo(
+        id="ios-roomplan", type="external_device",
+        label="iOS RoomPlan (LiDAR)", version="1",
+        simulated=False, available=True, requires_confirmation=True,
+        supported_units=("ft", "m"),
+        supported_methods=("lidar_roomplan",),
+        device_requirements="iPhone Pro / iPad Pro with LiDAR, iOS 17+",
+        description="Native RoomPlan capture client; ingestion-only.")
+
+    def capture(self, payload: dict) -> CaptureResult:
+        raise MeasurementError(
+            "ios-roomplan captures arrive from the device through the "
+            "ingestion API; the server cannot run this provider.")
+
+
 # --- registry ----------------------------------------------------------------
 
 _REGISTRY: dict[str, object] = {}
@@ -254,6 +277,7 @@ register(ManualMeasurementProvider())
 register(SimulatedRoomScanProvider())
 register(ImportedMeasurementProvider())
 register(ExternalFixtureProvider())
+register(IosRoomPlanProvider())
 
 
 # --- ingestion (the one write path) ------------------------------------------

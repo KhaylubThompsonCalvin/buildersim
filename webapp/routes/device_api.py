@@ -26,6 +26,28 @@ ALLOWED_BODY_KEYS = {"provider_id", "client_ref", "device_info",
                      "measurements"}
 
 
+@bp.get("/jobs")
+def list_jobs():
+    """Job selection for capture clients: slug, name, status only. Same
+    credential and scope as ingestion (choosing WHERE to ingest is part
+    of ingesting); a device still cannot read measurements, estimates,
+    customers, or anything else."""
+    try:
+        authenticate(g.db, request.headers.get("Authorization"))
+    except DeviceScopeError:
+        return jsonify(error="This credential lacks the required scope."), 403
+    except DeviceRateLimited:
+        return jsonify(error="Rate limit exceeded; retry later."), 429
+    except DeviceAuthError:
+        return jsonify(error="Invalid device credential."), 401
+    from webapp.models import Job
+    rows = g.db.query(Job).order_by(Job.id.desc()).all()
+    return jsonify(
+        contract="device-capture/v1",
+        jobs=[{"slug": r.public_id, "name": r.name, "status": r.status}
+              for r in rows]), 200
+
+
 @bp.post("/jobs/<slug>/measurements")
 def submit(slug: str):
     try:
