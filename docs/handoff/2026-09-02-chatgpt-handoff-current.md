@@ -1,5 +1,10 @@
 # Manors.ai Handoff: Current State (2026-09-02)
 
+> SUPERSEDED by
+> [2026-09-03-chatgpt-handoff-pre-merge.md](2026-09-03-chatgpt-handoff-pre-merge.md)
+> (the frozen V1 scope, the consolidated final owner acceptance
+> package, and current pre-merge evidence).
+
 SUPERSEDES [2026-09-01-chatgpt-handoff-v1-owner-acceptance.md](2026-09-01-chatgpt-handoff-v1-owner-acceptance.md).
 A fresh session resumes from THIS document alone.
 

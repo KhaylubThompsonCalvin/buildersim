@@ -1,5 +1,10 @@
 # Manors.ai v1 Owner Acceptance
 
+> SUPERSEDED as the acceptance sequence by
+> [final-v1-owner-acceptance.md](final-v1-owner-acceptance.md), the
+> single consolidated pre-merge package. This document remains a valid
+> detailed walkthrough reference.
+
 Status: READY FOR OWNER. Every software-only v1 phase is built and
 machine-accepted (379 automated tests; Playwright acceptance: 30-check
 full product, 8-check restart pass, 60-check signup/account/messaging,

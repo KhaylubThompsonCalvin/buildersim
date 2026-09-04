@@ -1,4 +1,18 @@
-# Owner Return: Where We Are and What To Do Next (2026-09-02)
+# Owner Return: Where We Are and What To Do Next (updated 2026-09-03, pre-merge)
+
+WHERE ARE WE? **V1 software is complete. All safe machine acceptance
+is green (427 tests, browser acceptance, 17-section tour, security and
+persistence passes). What remains is your manual acceptance and the
+merge decision.** The ONE document to follow now is
+docs/owner/final-v1-owner-acceptance.md: nine parts, from a 2-minute
+health check to the final declaration. Priority order: Part 1 health
+check (shortest, highest value), Part 4 real-email inbox checks (5
+minutes, completes the email story), Part 2 admin walkthrough, Part 3
+customer walkthrough (delete step waivable on your explicit word),
+Part 6 headed tour, Part 5 training, then Part 9: "I ACCEPT V1" and
+the merge call. Hardware and production credentials gate later
+launch steps, not the merge. Everything below is the earlier detail,
+kept for reference.
 
 ## 1. Where are we?
 

@@ -283,6 +283,31 @@ class Tour:
         say("Current value 5.25; the history keeps 5.00 with who and when.")
         say("Confidence and staleness: a confirmed price in its window is")
         say("included; seed placeholders and stale flags are honesty marks.")
+        say("Behind the book sits PRICE INTELLIGENCE: candidate prices")
+        say("beside your active one, never changing it by themselves:")
+        self.goto("/price-intelligence/")
+        assert "Not configured" in self.page.content()
+        say("The provider panel is honest: internal and supplier CSV are")
+        say("active; Lowe's and 1build refuse to run without YOUR")
+        say("credentials. Recording an observed price for TOUR-1:")
+        self.page.fill("form[action$='/observations'] input[name=sku]",
+                       "TOUR-1")
+        self.page.fill("form[action$='/observations'] input[name=item]",
+                       "Tour demo item")
+        self.page.fill(
+            "form[action$='/observations'] input[name=unit_price]", "4.80")
+        self.page.fill("form[action$='/observations'] input[name=uom]", "ea")
+        self.page.click("button:has-text('Record observation')")
+        self.page.wait_for_url(re.compile("/price-intelligence/TOUR-1"))
+        body = self.page.content()
+        assert "Lowest observed comparable unit price" in body
+        assert "delivery unresolved" in body
+        say("4.80 is the lowest observed UNIT price, with delivery")
+        say("honestly unresolved: BuilderSim will not call it the best")
+        say("landed cost. Accepting it into the book is YOUR click, with")
+        say("history; sealed estimates never move. The validation harness")
+        say("(Provider validation) is where a future live provider gets")
+        say("proven safely before you trust it.")
 
     @section(8, "Settings")
     def s08(self) -> None:

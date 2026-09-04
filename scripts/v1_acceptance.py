@@ -299,7 +299,10 @@ with sync_playwright() as pw:
                 f"/jobs/{slug}/actuals", "/schedule", "/admin/",
                 "/admin/users", "/admin/database", "/admin/devices",
                 "/admin/crews", "/admin/analytics",
-                "/admin/measurement-providers", "/price-book", "/settings"]
+                "/admin/measurement-providers", "/price-book", "/settings",
+                "/price-intelligence/", "/price-intelligence/V1-IMP",
+                "/price-intelligence/providers/validate",
+                "/admin/communications"]
     for width, height in ((360, 800), (390, 844), (768, 1024),
                           (1280, 800), (1440, 900)):
         page.set_viewport_size({"width": width, "height": height})
@@ -309,7 +312,7 @@ with sync_playwright() as pw:
                 "document.documentElement.scrollWidth - window.innerWidth")
             if overflow > 2:
                 overflow_hits.append(f"{width}x{height} {path} +{overflow}px")
-    check("no overflow: 18 surfaces x 5 viewports", not overflow_hits,
+    check("no overflow: 22 surfaces x 5 viewports", not overflow_hits,
           str(overflow_hits[:4]))
 
     # labels + focus
