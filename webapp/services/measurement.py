@@ -249,6 +249,31 @@ class IosRoomPlanProvider:
             "ingestion API; the server cannot run this provider.")
 
 
+class AndroidArCoreProvider:
+    """The REAL native Android ARCore Depth client
+    (native/android/BuilderSimCapture) submits through the device
+    ingestion API under this provider id. NOT simulated: available in
+    production; ingestion-only (the server cannot run it); everything
+    lands unverified behind the confirm/correct gate; physical accuracy
+    remains an owner-device acceptance, never a code claim."""
+
+    info = ProviderInfo(
+        id="android-arcore", type="external_device",
+        label="Android ARCore Depth", version="1",
+        simulated=False, available=True, requires_confirmation=True,
+        supported_units=("ft", "m"),
+        supported_methods=("arcore_depth",),
+        device_requirements="ARCore-supported Android 7.0+ phone with "
+                            "Depth API support",
+        description="Native ARCore point-to-point capture client; "
+                    "ingestion-only.")
+
+    def capture(self, payload: dict) -> CaptureResult:
+        raise MeasurementError(
+            "android-arcore captures arrive from the device through the "
+            "ingestion API; the server cannot run this provider.")
+
+
 # --- registry ----------------------------------------------------------------
 
 _REGISTRY: dict[str, object] = {}
@@ -278,6 +303,7 @@ register(SimulatedRoomScanProvider())
 register(ImportedMeasurementProvider())
 register(ExternalFixtureProvider())
 register(IosRoomPlanProvider())
+register(AndroidArCoreProvider())
 
 
 # --- ingestion (the one write path) ------------------------------------------
