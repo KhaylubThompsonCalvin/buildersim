@@ -1,5 +1,11 @@
 # Manors.ai Handoff: Pre-Merge State (2026-09-03)
 
+> SUPERSEDED as the current handoff by
+> [2026-09-06-chatgpt-handoff-current.md](2026-09-06-chatgpt-handoff-current.md)
+> and the [master completion map](2026-09-06-buildersim-master-completion-map.md)
+> (which add both native measurement tracks). This document remains
+> the definitive frozen-V1-scope record.
+
 SUPERSEDES [2026-09-02-chatgpt-handoff-current.md](2026-09-02-chatgpt-handoff-current.md).
 A fresh session resumes from THIS document alone.
 
