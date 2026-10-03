@@ -225,12 +225,28 @@ main.content { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding:
 
 label.field { display: block; margin-bottom: 12px; }
 label.field .name { display: block; font-weight: 600; font-size: .85rem; margin-bottom: 4px; }
-input[type="text"], input[type="number"], select {
+/* every text-like field shares one look; email, password, date, and time used
+   to fall back to the browser default (tiny, unaligned) on the auth pages,
+   the schedule, and the price book */
+input[type="text"], input[type="number"], input[type="email"], input[type="password"],
+input[type="date"], input[type="time"], input[type="search"], input[type="tel"],
+input[type="url"], select, textarea {
   width: 100%; min-height: var(--tap); padding: 10px 12px;
   border: 1px solid var(--line); border-radius: 8px;
   font: 1rem var(--sans); background: var(--card); color: var(--ink);
 }
-input:focus, select:focus { border-color: var(--chalk); outline: none; }
+textarea { min-height: 96px; line-height: 1.45; resize: vertical; }
+input:focus, select:focus, textarea:focus {
+  border-color: var(--chalk); outline: none; box-shadow: 0 0 0 3px var(--chalk-soft);
+}
+input[type="checkbox"], input[type="radio"] { accent-color: var(--chalk); width: 18px; height: 18px; vertical-align: middle; }
+input[type="file"] { font: .9rem var(--sans); color: var(--ink-soft); }
+input[type="file"]::file-selector-button {
+  min-height: 36px; margin-right: 10px; padding: 6px 14px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  font: 600 .85rem var(--sans); cursor: pointer;
+}
+input[type="file"]::file-selector-button:hover { border-color: var(--chalk); }
 .form-error {
   background: var(--gap-soft); color: var(--gap); border-radius: 8px;
   padding: 10px 12px; font-size: .88rem; font-weight: 600; margin-bottom: 12px;
@@ -286,6 +302,25 @@ input:focus, select:focus { border-color: var(--chalk); outline: none; }
 /* lineage drawer */
 details.lineage-drawer summary { cursor: pointer; font-weight: 600; color: var(--chalk); min-height: var(--tap); display: flex; align-items: center; }
 details.lineage-drawer[open] summary { margin-bottom: 8px; }
+
+/* ---------- sign-in pages: the form, beside what the product promises ---------- */
+.auth-layout { display: grid; gap: 22px; max-width: 920px; margin: 6vh auto 0; align-items: start; }
+@media (min-width: 860px) { .auth-layout { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 36px; } }
+.auth-layout .btn-row { align-items: center; }
+.promise {
+  background: var(--stage); color: var(--stage-ink); border-radius: 14px; padding: 24px 22px;
+}
+.promise h2 { color: #fff; font-size: 1.2rem; margin-bottom: 4px; }
+.promise .lede { color: #9FB0BC; font-size: .9rem; margin: 0 0 16px; }
+.promise ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.promise li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; }
+.promise .mark {
+  width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+  font: 700 .8rem var(--mono); background: rgba(234, 240, 249, .12); color: var(--stage-ink);
+}
+.promise li strong { display: block; color: #fff; font-size: .95rem; }
+.promise li span.text { color: #B9C6D0; font-size: .85rem; }
+.promise .sample { margin-top: 18px; padding-top: 14px; border-top: 1px dashed #3D4E5C; display: flex; flex-wrap: wrap; gap: 8px; }
 
 .empty {
   text-align: center; color: var(--ink-soft); padding: 36px 16px;

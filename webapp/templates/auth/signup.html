@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Create account{% endblock %}
+{% from "components/promise.html" import promise_panel %}
 {% block content %}
-<div style="max-width: 420px; margin: 8vh auto 0">
+<div class="auth-layout">
+<div>
   <h1>Create account</h1>
   <p class="muted">For customers. You will get an email with a link to
     verify your address before you can log in. Mistyped your email last
@@ -31,5 +33,7 @@
       <a class="btn btn-quiet" href="{{ url_for('auth.login') }}">Log in instead</a>
     </div>
   </form>
+</div>
+{{ promise_panel() }}
 </div>
 {% endblock %}

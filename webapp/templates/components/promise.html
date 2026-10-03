@@ -1,0 +1,19 @@
+{% macro promise_panel() %}
+<aside class="promise" aria-label="What manors.ai promises">
+  <h2>Bids you can defend.</h2>
+  <p class="lede">Estimating for skilled trades, built on one rule: never invent a number.</p>
+  <ul>
+    <li><span class="mark">1</span><div><strong>Every number has a source</strong>
+      <span class="text">Each price and measurement carries where it came from, when, and how sure we are.</span></div></li>
+    <li><span class="mark">2</span><div><strong>A gap is named, never a zero</strong>
+      <span class="text">Anything still unsourced shows up as a visible hole you can fix, not a quiet guess.</span></div></li>
+    <li><span class="mark">3</span><div><strong>The work comes first</strong>
+      <span class="text">The software stays in the background so contractors and homeowners can get real work done.</span></div></li>
+  </ul>
+  <div class="sample" aria-hidden="true">
+    <span class="badge badge-confirmed"><span class="tick"></span>confirmed</span>
+    <span class="badge badge-seed"><span class="tick"></span>seed</span>
+    <span class="badge badge-gap"><span class="tick"></span>1 gap</span>
+  </div>
+</aside>
+{% endmacro %}
