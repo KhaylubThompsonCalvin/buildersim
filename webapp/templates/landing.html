@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Estimating for skilled trades{% endblock %}
+{% set hide_tagline = true %}
+{% block content %}
+<div class="landing">
+
+  <section class="landing-hero">
+    <div>
+      <div class="eyebrow">Manors Bid · by manors.ai</div>
+      <h1>Bids you can defend.</h1>
+      <p class="landing-lede">Estimating for skilled trades. Measure the job, confirm what you measured, and price it with a source behind every number.</p>
+      <div class="btn-row">
+        <a class="btn btn-primary landing-cta" href="{{ url_for('auth.login') }}">Log in</a>
+        <a class="btn" href="#homeowners">Invited by your contractor?</a>
+      </div>
+    </div>
+    <div class="landing-preview" aria-label="Example of an estimate line with its sources">
+      <div class="eyebrow">Example</div>
+      <div class="lp-row"><span>Wall 1 - length</span><strong>12.5 ft</strong><span class="badge badge-confirmed"><span class="tick"></span>confirmed</span></div>
+      <div class="lp-row"><span>Wall 1 - height</span><strong>8 ft</strong><span class="badge badge-confirmed"><span class="tick"></span>confirmed</span></div>
+      <div class="lp-row lp-result"><span>Wall 1 - drywall</span><strong>100 sf</strong><span class="src">12.5 ft x 8 ft</span></div>
+      <div class="lp-row"><span>Ceiling height</span><strong>?</strong><span class="badge badge-gap"><span class="tick"></span>gap, named</span></div>
+    </div>
+  </section>
+
+  <section class="landing-steps" aria-label="How a bid comes together">
+    <h2>How a bid comes together</h2>
+    <ol>
+      <li class="card">
+        <span class="landing-num">1</span>
+        <strong>Measure</strong>
+        <p>Type sizes in by hand, import them, or open a job link on any phone to send site photos and sizes. No app to install.</p>
+      </li>
+      <li class="card">
+        <span class="landing-num">2</span>
+        <strong>Confirm</strong>
+        <p>Nothing from a phone or a scan prices the job until you confirm it. Confirmed walls, doors, and rooms suggest the work, with the arithmetic shown.</p>
+      </li>
+      <li class="card">
+        <span class="landing-num">3</span>
+        <strong>Price and propose</strong>
+        <p>Every line shows where its number came from. Anything still missing is named, never counted as zero. Your customer approves the proposal online.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="landing-split">
+    <aside class="promise" aria-label="The three rules">
+      <h2>Built on three rules</h2>
+      <ul>
+        <li><span class="mark">1</span><div><strong>Every number has a source</strong>
+          <span class="text">Each price and measurement carries where it came from, when, and how sure it is.</span></div></li>
+        <li><span class="mark">2</span><div><strong>A gap is named, never a zero</strong>
+          <span class="text">Anything still unsourced shows up as a visible hole you can fix, not a quiet guess.</span></div></li>
+        <li><span class="mark">3</span><div><strong>The work comes first</strong>
+          <span class="text">The software stays in the background so contractors and homeowners can get real work done.</span></div></li>
+      </ul>
+    </aside>
+    <div id="homeowners" class="card landing-home">
+      <div class="eyebrow">For homeowners</div>
+      <h2>Your contractor invited you</h2>
+      <p>Your contractor uses Manors Bid to prepare your estimate. With an account you can read your proposal, see what it is based on, send messages, and approve it when you are ready.</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="{{ url_for('auth.signup') }}">Create your account</a>
+        <a class="btn btn-quiet" href="{{ url_for('auth.login') }}">I already have one</a>
+      </div>
+      <p class="muted" style="font-size:.82rem; margin: 10px 0 0">After you create your account, your contractor connects your job to it.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

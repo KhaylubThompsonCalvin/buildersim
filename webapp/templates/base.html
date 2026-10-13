@@ -43,7 +43,7 @@
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
           <button class="btn btn-quiet" type="submit">Log out</button>
         </form>
-      {% else %}
+      {% elif not hide_tagline %}
         <span class="muted">Bids you can defend</span>
       {% endif %}
     </header>

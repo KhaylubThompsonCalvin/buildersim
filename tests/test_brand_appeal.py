@@ -90,3 +90,25 @@ def test_recently_used_work_comes_first(admin_client):
     html = admin_client.get("/jobs/basement-chen/work/new").get_data(as_text=True)
     assert "Recently used" in html
     assert html.index("Recently used") < html.index(">framing<")
+
+
+# --- landing page (2026-10-12): what this is, before the login -----------------
+
+def test_landing_explains_the_product_and_leads_to_login_and_signup(client):
+    html = client.get("/").get_data(as_text=True)
+    assert "How a bid comes together" in html and "Built on three rules" in html
+    assert 'href="/auth/login"' in html and 'href="/auth/signup"' in html
+    assert "$" not in html                       # no prices or price claims on the front door
+    assert html.count("Bids you can defend") == 1   # said once, in the hero
+
+
+def test_landing_makes_no_promise_the_app_does_not_keep(client):
+    html = client.get("/").get_data(as_text=True)
+    assert "your contractor connects your job" in html   # jobs are linked by hand (admin)
+    for claim in ("free trial", "Book a demo", "Start free", "AI-powered"):
+        assert claim not in html
+
+
+def test_logged_in_users_skip_the_landing(admin_client):
+    html = admin_client.get("/").get_data(as_text=True)
+    assert "How a bid comes together" not in html and "Log out" in html

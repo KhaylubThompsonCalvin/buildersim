@@ -17,7 +17,7 @@ bp = Blueprint("pages", __name__)
 @bp.get("/")
 def dashboard():
     if g.current_user is None:
-        return redirect(url_for("auth.login"))
+        return render_template("landing.html")    # what this is, before the login
     if g.current_user.role != "admin":
         return redirect(url_for("portal.home"))
     jobs = g.store.all_jobs()
