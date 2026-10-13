@@ -765,6 +765,56 @@ class DeviceCredential(Base):
     use_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
+# --- phone capture links ------------------------------------------------------
+
+class PhoneLink(Base):
+    """A short-lived link that lets a phone's browser send photos and
+    measurements to ONE job, with no app install and no login (the pattern
+    of a contractor texting a capture link). Only the SHA-256 digest of the
+    secret is stored; the link is shown once, expires, and can be revoked.
+    Everything it sends lands unverified behind the confirm gate."""
+
+    __tablename__ = "phone_links"
+    __table_args__ = (Index("ix_phone_links_job", "job_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    secret_hash: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False)
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime)
+    use_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class JobPhoto(Base):
+    """A site photo attached to a job. The file lives under the instance
+    folder; the row holds its provenance. Phones send a re-encoded JPEG,
+    so location and camera metadata never reach the server."""
+
+    __tablename__ = "job_photos"
+    __table_args__ = (Index("ix_job_photos_job", "job_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    phone_link_id: Mapped[int | None] = mapped_column(
+        ForeignKey("phone_links.id", ondelete="SET NULL"))
+    caption: Mapped[str | None] = mapped_column(String(140))
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
 # --- application settings ----------------------------------------------------
 
 class AppSetting(Base):

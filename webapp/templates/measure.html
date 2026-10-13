@@ -19,8 +19,8 @@
           title="{{ info.description }}">{{ info.label }}</span>
   {% endfor %}
   </div>
-  <p class="muted" style="font-size:.78rem; margin: 8px 0 0">By hand and import work
-    today. The phone and tablet scanning apps are built but not yet tested on real
+  <p class="muted" style="font-size:.78rem; margin: 8px 0 0">By hand, import, and the
+    phone link work today. The phone and tablet scanning apps are built but not yet tested on real
     devices, so the scan on this page is a simulated preview. Scanned values arrive
     unverified until you confirm them.</p>
 </details>
@@ -28,6 +28,8 @@
 <div id="stage">
   {% include "measure/" + state + ".html" %}
 </div>
+
+{% include "measure/phone_panel.html" %}
 
 <p style="margin-top: 14px">
   <a href="{{ url_for('jobs.estimate', slug=j.slug) }}">← Back to estimate</a>

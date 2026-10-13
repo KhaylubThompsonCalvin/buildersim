@@ -9,7 +9,8 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 
 from flask import (
-    Blueprint, abort, g, redirect, render_template, request, url_for,
+    Blueprint, abort, current_app, g, redirect, render_template, request,
+    send_file, url_for,
 )
 
 from webapp.security import admin_required
@@ -67,7 +68,69 @@ def measure(slug: str):
     if state not in STATES:
         state = "review" if view.measurements else "capability"
     error = ERRORS.get(request.args.get("error", ""))
-    return render_template("measure.html", j=view, state=state, error=error)
+    return render_template("measure.html", j=view, state=state, error=error,
+                           **_phone_context(view))
+
+
+def _phone_context(view, new_link=None) -> dict:
+    from webapp.services import phone
+    return {"phone_links": phone.active_links(g.db, view.row),
+            "job_photos": phone.photos(g.db, view.row), "new_link": new_link}
+
+
+@bp.post("/phone-link")
+@admin_required
+def phone_link(slug: str):
+    """Make a phone capture link and show it ONCE (QR code and text).
+    Rendered on the POST response on purpose: the secret is never put in a
+    redirect URL, a log line, or the database."""
+    import segno
+    from markupsafe import Markup
+    from webapp.services import phone
+    view = _job_or_404(slug)
+    link, token = phone.create_link(g.db, view.row, g.current_user)
+    base = (current_app.config.get("BASE_URL") or request.host_url).rstrip("/")
+    url = base + url_for("phone.capture", token=token)
+    qr = segno.make(url, error="m").svg_inline(scale=4, dark="#22303A", light="#FFFFFF")
+    host = request.host.split(":")[0]
+    new_link = {"url": url, "qr": Markup(qr),
+                "expires": link.expires_at.strftime("%b %d, %I:%M %p"),
+                "local_only": not current_app.config.get("BASE_URL")
+                and host in ("127.0.0.1", "localhost")}
+    state = "review" if view.measurements else "capability"
+    response = current_app.make_response(render_template(
+        "measure.html", j=view, state=state, error=None,
+        **_phone_context(view, new_link)))
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@bp.post("/phone-link/<link_id>/revoke")
+@admin_required
+def phone_link_revoke(slug: str, link_id: str):
+    from webapp.models import PhoneLink
+    from webapp.services import phone
+    view = _job_or_404(slug)
+    link = g.db.query(PhoneLink).filter_by(public_id=link_id, job_id=view.row.id).one_or_none()
+    if link is None:
+        abort(404)
+    phone.revoke(g.db, link)
+    return redirect(url_for("measure.measure", slug=view.slug) + "#phone")
+
+
+@bp.get("/photo/<photo_id>")
+@admin_required
+def photo(slug: str, photo_id: str):
+    from webapp.models import JobPhoto
+    from webapp.services import phone
+    view = _job_or_404(slug)
+    row = g.db.query(JobPhoto).filter_by(public_id=photo_id, job_id=view.row.id).one_or_none()
+    if row is None:
+        abort(404)
+    path = phone.photo_path(current_app.config, view.row, row)
+    if not path.is_file():
+        abort(404)
+    return send_file(path, mimetype="image/jpeg", max_age=0)
 
 
 @bp.get("/state/<state>")

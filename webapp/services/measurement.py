@@ -274,6 +274,26 @@ class AndroidArCoreProvider:
             "ingestion API; the server cannot run this provider.")
 
 
+class PhoneLinkProvider:
+    """A phone's browser opened through a phone capture link
+    (services/phone.py): sizes read off a tape or laser on site, sent from
+    the phone, unverified until the contractor confirms them. Photos travel
+    the same link but are not measurements."""
+
+    info = ProviderInfo(
+        id="phone-link", type="external_device",
+        label="Phone link (any phone)", version="1",
+        simulated=False, available=True, requires_confirmation=True,
+        supported_units=("ft",),
+        supported_methods=("manual", "laser"),
+        device_requirements="any phone with a browser and a camera",
+        description="A job link opened on a phone: photos and sizes, no app install.")
+
+    def capture(self, payload: dict) -> CaptureResult:
+        raise MeasurementError(
+            "phone-link sizes arrive from the phone page; the server cannot run it.")
+
+
 # --- registry ----------------------------------------------------------------
 
 _REGISTRY: dict[str, object] = {}
@@ -304,6 +324,7 @@ register(ImportedMeasurementProvider())
 register(ExternalFixtureProvider())
 register(IosRoomPlanProvider())
 register(AndroidArCoreProvider())
+register(PhoneLinkProvider())
 
 
 # --- ingestion (the one write path) ------------------------------------------

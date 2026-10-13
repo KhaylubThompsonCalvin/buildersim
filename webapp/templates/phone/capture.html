@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Site capture · Manors Bid</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="phone-page">
+<main class="phone-wrap">
+  <div class="phone-brand"><span class="product-name">Manors Bid</span> · site capture</div>
+  <h1 style="margin: 4px 0 2px">{{ job.name }}</h1>
+  <p class="muted" style="margin:0 0 12px">Photos and sizes you send go to the office. Sizes wait there until the contractor confirms them.</p>
+
+  {% if sent %}<div class="phone-ok" role="status">Sent: {{ sent }}</div>{% endif %}
+  {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
+
+  <section class="card" style="margin-bottom: 12px">
+    <div class="eyebrow">1 · Take photos</div>
+    <form id="photo-form" method="post" action="{{ url_for('phone.send_photo', token=token) }}" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label class="btn btn-primary phone-camera">
+        Open the camera
+        <input id="photo-input" type="file" name="photo" accept="image/*" capture="environment" hidden>
+      </label>
+      <input type="text" name="caption" id="photo-caption" maxlength="140" placeholder="What is this? (optional, e.g. north wall)" style="margin-top:8px">
+      <noscript><button class="btn" type="submit" style="margin-top:8px">Send photo</button></noscript>
+    </form>
+    <p id="photo-status" class="muted" style="margin: 8px 0 0" aria-live="polite">{{ photo_count }} photo{{ '' if photo_count == 1 else 's' }} on this job.</p>
+  </section>
+
+  <section class="card" style="margin-bottom: 12px">
+    <div class="eyebrow">2 · Send a size</div>
+    <form method="post" action="{{ url_for('phone.send_measurement', token=token) }}" class="phone-measure">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="phone-grid">
+        <label>What
+          <select name="kind" id="kind">
+            {% for k in kinds %}<option value="{{ k }}">{{ k | title }}</option>{% endfor %}
+          </select>
+        </label>
+        <label id="number-field">Number
+          <input type="number" name="number" min="1" max="30" value="1" inputmode="numeric">
+        </label>
+        <label>Which size
+          <select name="part" id="part"></select>
+        </label>
+        <label>Measured with
+          <select name="method">
+            <option value="manual">Tape measure</option>
+            <option value="laser">Laser measure</option>
+          </select>
+        </label>
+        <label>Feet
+          <input type="number" name="feet" min="0" step="1" inputmode="numeric" required>
+        </label>
+        <label>Inches
+          <input type="number" name="inches" min="0" max="11.99" step="0.25" inputmode="decimal" value="0">
+        </label>
+      </div>
+      <button class="btn btn-primary" type="submit" style="margin-top:10px; width:100%">Send this size</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="eyebrow">Sent from phones</div>
+    {% if measurements %}
+      <ul class="phone-list">
+      {% for m in measurements %}
+        <li><span>{{ m.label }}</span> <strong>{{ m.value }} {{ m.unit }}</strong>
+          <span class="badge {{ 'badge-confirmed' if m.usable else 'badge-gap' }}">{{ 'confirmed' if m.usable else 'waiting for the office' }}</span></li>
+      {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted" style="margin:0">Nothing yet.</p>
+    {% endif %}
+  </section>
+  <p class="muted" style="font-size:.78rem; margin-top: 12px">This link works for {{ job.name }} only and stops working when it expires or the contractor turns it off. Photos are shrunk on this phone before sending, which removes location data.</p>
+</main>
+<script>
+(function () {
+  var kinds = {{ kinds | tojson }};
+  var kind = document.getElementById("kind"), part = document.getElementById("part"),
+      number = document.getElementById("number-field");
+  function parts() {
+    var spec = kinds[kind.value]; part.innerHTML = "";
+    spec[0].forEach(function (p) { var o = document.createElement("option"); o.value = p; o.textContent = p; part.appendChild(o); });
+    number.style.display = spec[1] ? "" : "none";
+  }
+  kind.addEventListener("change", parts); parts();
+
+  var input = document.getElementById("photo-input"), status = document.getElementById("photo-status"),
+      form = document.getElementById("photo-form");
+  input.addEventListener("change", function () {
+    var file = input.files && input.files[0]; if (!file) return;
+    status.textContent = "Preparing the photo...";
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      var max = 1600, scale = Math.min(1, max / Math.max(img.width, img.height));
+      var c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(function (blob) {
+        var data = new FormData(form); data.set("photo", blob, "photo.jpg");
+        status.textContent = "Sending...";
+        fetch(form.action, {method: "POST", body: data, headers: {"Accept": "application/json"}})
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res.ok) { location.href = location.pathname + "?sent=Photo"; }
+            else { status.textContent = res.error; }
+          })
+          .catch(function () { status.textContent = "The photo did not send. Check the signal and try again."; });
+      }, "image/jpeg", 0.82);
+    };
+    img.onerror = function () { status.textContent = "That file is not a photo this page can read."; };
+    img.src = url;
+  });
+})();
+</script>
+</body>
+</html>
