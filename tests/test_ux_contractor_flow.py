@@ -187,3 +187,40 @@ def test_proposal_step_names_open_gaps_instead_of_saying_ready(admin_client):
     html = admin_client.get("/jobs/kitchen-smith").get_data(as_text=True)
     assert "preview ready; 1 number still needs a source first" in html
     assert "1 number still needs a source" in html
+
+
+# --- walkthrough prep: sample data can never pass for real data ---------------
+
+def test_sample_prices_and_wages_are_tagged_on_the_estimate(admin_client):
+    html = admin_client.get("/jobs/kitchen-smith").get_data(as_text=True)
+    assert "Prices are samples, not real quotes." in html                # ribbon (no internal words: customers see it too)
+    assert "SAMPLE DATA: these prices and wages come from a fictional supplier" in html
+    assert html.count(">SAMPLE</span>") >= 4                              # each sample line
+    assert "Stored sample wage file, not a live BLS lookup" in html
+    assert "Fictional sample supplier, not a real quote" in html
+
+
+def test_lineage_explains_what_confirmed_means_for_samples(admin_client):
+    html = admin_client.get("/jobs/kitchen-smith/lineage").get_data(as_text=True)
+    assert '"Golden" is a fictional sample supplier' in html
+    assert "not looked up live" in html
+    assert ">SAMPLE</span>" in html
+    # the sources themselves are unchanged (display only)
+    assert "book:Golden" in html and "bls:oews:47-2031" in html
+
+
+def test_proposal_and_price_book_say_sample(admin_client):
+    assert "Not a real quote." in admin_client.get("/jobs/kitchen-smith/proposal").get_data(as_text=True)
+    assert ">SAMPLE</span>" in admin_client.get("/price-book").get_data(as_text=True)
+
+
+def test_sample_tag_is_silent_outside_demo_mode(app):
+    with app.test_request_context():
+        tmpl = app.jinja_env.from_string(
+            '{% from "components/macros.html" import sample_tag %}'
+            "{{ sample_tag('book:Golden', None) }}|{{ sample_tag('bls:oews:x', '') }}|"
+            "{{ sample_tag('book:Acme Lumber', 'demo') }}|{{ sample_tag('book:Golden', 'demo') }}")
+        out = tmpl.render()
+    parts = out.split("|")
+    assert parts[0].strip() == "" and parts[1].strip() == "" and parts[2].strip() == ""
+    assert "SAMPLE" in parts[3]

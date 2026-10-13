@@ -271,7 +271,7 @@ def create_app(config: dict | None = None) -> Flask:
     def _globals() -> dict:
         return {
             "demo_notice": (
-                "Demo workspace: sample data throughout."
+                "Demo workspace: sample data throughout. Prices are samples, not real quotes."
                 if app.config["DEMO_MODE"] else None),
             "store": g.get("store"),
             "current_user": g.get("current_user"),

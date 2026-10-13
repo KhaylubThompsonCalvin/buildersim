@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/macros.html" import money, confidence_badge, status_badge, quality_meter, provenance %}
+{% from "components/macros.html" import money, confidence_badge, status_badge, quality_meter, provenance, sample_tag %}
 {% set active_tab = 'jobs' %}
 {% block title %}{{ j.name }}{% endblock %}
 {% block content %}
@@ -71,7 +71,7 @@
             <td>{{ line.description }}<div class="src">{{ line.sku }}</div></td>
             <td class="num">{{ line.qty }} {{ line.unit }}</td>
             <td class="num">{{ money(line.extended) }}</td>
-            <td>{{ confidence_badge(line.unit_cost.confidence) }}</td>
+            <td>{{ confidence_badge(line.unit_cost.confidence) }} {{ sample_tag(line.unit_cost.source, demo_notice) }}</td>
           </tr>
           {% endfor %}
           {% for line in item.labor_lines %}
@@ -79,7 +79,7 @@
             <td>{{ line.trade }}<div class="src">SOC {{ line.soc_code }}</div></td>
             <td class="num">{{ line.hours }} hr</td>
             <td class="num">{{ money(line.extended) }}</td>
-            <td>{{ confidence_badge(line.base_wage.confidence) }}</td>
+            <td>{{ confidence_badge(line.base_wage.confidence) }} {{ sample_tag(line.base_wage.source, demo_notice) }}</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -114,6 +114,7 @@
   <div>
     <section class="card">
       <div class="eyebrow">Internal: never shown to the client</div>
+      {% if demo_notice %}<div class="sample-note" role="note">SAMPLE DATA: these prices and wages come from a fictional supplier and a stored sample wage file. This is not a real quote.</div>{% endif %}
       {% if not j.rollup.cost_only and j.report.resolved_lines == 0 %}
       <div class="cost-only" style="margin-bottom: 10px">
         Nothing sourced yet: every line is an open gap, so these totals are

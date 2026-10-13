@@ -3,12 +3,17 @@
 For: a contractor trying BuilderSim for the first time, with the owner watching and **not explaining**. Goal: learn where the product is clear and where it is confusing. Everything here is **DEMO DATA**; no price on screen is a verified real-world price.
 
 ## Before (owner, 10 minutes)
-1. From the repository root run `.venv\Scripts\python scripts\walkthrough_server.py`. It starts a fresh, isolated demo database; email is never sent.
-2. Open the address it prints and sign in with the email and the one-run password it prints.
-3. Check the dark ribbon at the top says "Demo workspace: sample data throughout." Leave the browser on the **Today** page.
-4. Have this page's feedback table and the question list ready (printed or on a second screen). Write down your prediction: which task do you think will confuse him most?
+1. Close any earlier walkthrough or owner-tour window (Ctrl+C). Only one demo can run at a time; the launcher tells you if one is still open.
+2. From the repository root run `.venv\Scripts\python scripts\walkthrough_server.py`. It starts a fresh, isolated demo database; email is never sent.
+3. Open the address it prints and sign in with the email and the one-run password it prints.
+4. Check the dark ribbon at the top says "Demo workspace: sample data throughout. Prices are samples, not real quotes." Leave the browser on the **Today** page.
+5. Have the feedback sheet ready (vault: `01 Projects/manors.ai/docs/BuilderSim Walkthrough Feedback Sheet.md`, printed or on a second screen). Write down your prediction: which task do you think will confuse him most?
+6. Ask his trade. The app can price only a framed interior wall by hand today; if he works in another trade, tell him the scenario is a stand-in.
 
-**Say only this:** "This is an early estimating tool. I want to see where it's clear and where it isn't, so please think out loud. You can't break anything; it's all sample data. I'm testing the software, not you."
+**Say this first:** "This is an early estimating tool. **Every price and wage in it is sample data, not a real quote:** the supplier is made up and the labor rate comes from a stored sample file. I want to see where it's clear and where it isn't, so please think out loud. You can't break anything. I'm testing the software, not you."
+
+## Reset (any time)
+If something gets into a strange state, or before a second person tries it: press Ctrl+C in the launcher window, run the launcher again, and sign in with the new password it prints. Every run starts from the same fresh demo data. Your development database is never touched.
 
 ## The scenario (read it to him)
 "A homeowner, Ms. Rivera, wants one interior wall framed in her bathroom remodel, ZIP 97202. You measured the wall with a tape: **12 feet long, 8 feet high**. Use the app to get to a price you could show her, then plan the work for next week."
@@ -23,7 +28,7 @@ For: a contractor trying BuilderSim for the first time, with the owner watching 
 | 5 | See what Ms. Rivera would see | he opens the proposal |
 | 6 | Put the work on next week's schedule | a work block shows on the job's schedule |
 | 7 | Find last week's open jobs and how the business is doing | he opens Jobs, then Reports |
-| 8 | Give Ms. Rivera a login to see her job | he finds Customers and the portal access invite |
+| 8 | Give Ms. Rivera a login **and** let her see this job | Customers: enter her email, choose "Customer (portal access)", Invite; on her page that opens, choose the Rivera job under "Jobs owned by this user" and press Assign job; the job is listed there |
 
 If he is stuck for about 60 seconds, ask "What are you looking for?", then let him continue or move to the next task. Count that as **needed help**.
 
@@ -51,12 +56,12 @@ If he is stuck for about 60 seconds, ask "What are you looking for?", then let h
 
 Record answers with the rules of the Customer Interview Guide in the owner's vault (anonymous role, consent before quoting).
 
-## Known limitations (tell him only if he asks, and record that he asked)
-- **All prices are demo values.** The price book holds sample and seed entries; a price marked "seed" or a named gap is not a real supplier price. Never quote a customer from this build.
+## Other known limitations (tell him only if he asks, and record that he asked)
+- **All prices and wages are samples** (also said in the opening script). "Golden" is a fictional supplier; the carpenter wage is read from a stored sample file, not looked up live. They show a SAMPLE tag. Never quote a customer from this build.
 - **Measuring by hand feeds the estimate for one interior wall (Wall A, length and height in feet).** Other hand measurements are kept as traced notes, not priced.
 - **The room scan is a simulated preview.** The phone and tablet scanning apps are built but not yet tested on real devices.
 - **Labor rates are demo wages recorded for the Portland area (ZIPs 97201 to 97230).**
-- **Customer portal access is an invitation by email;** in this demo the email is held in the dev outbox (Admin, System, Dev email outbox), never sent.
+- **Customer portal access is an invitation by email;** in this demo the email is held in the dev outbox (More or Admin, System, Dev email outbox), never sent, so Ms. Rivera cannot actually sign in during the walkthrough. Task 8 ends when her job is assigned.
 - This is the UX branch `ux/contractor-flow`; it is not merged or deployed.
 
 ## After (owner, 15 minutes)

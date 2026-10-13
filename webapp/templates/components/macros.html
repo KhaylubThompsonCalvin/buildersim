@@ -12,6 +12,15 @@
   <span class="badge badge-{{ confidence }}"><span class="tick"></span>{{ confidence }}</span>
 {%- endmacro %}
 
+{#- Demo mode only: values whose source is the fictional sample supplier
+    (Golden, from webapp/demo_data) or the stored BLS wage file (not a live
+    lookup) wear a SAMPLE tag. Display only; sources and math are unchanged. -#}
+{% macro sample_tag(source, demo) -%}
+  {%- if demo and source and (source.startswith('book:Golden') or source.startswith('bls:')) -%}
+  <span class="badge badge-sim" title="{{ 'Stored sample wage file, not a live BLS lookup' if source.startswith('bls:') else 'Fictional sample supplier, not a real quote' }}">SAMPLE</span>
+  {%- endif -%}
+{%- endmacro %}
+
 {% macro status_badge(status) -%}
   <span class="badge badge-status-{{ status }}">{{ status }}</span>
 {%- endmacro %}

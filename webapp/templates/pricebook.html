@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/macros.html" import confidence_badge %}
+{% from "components/macros.html" import confidence_badge, sample_tag %}
 {% set active_tab = 'pricebook' %}
 {% block title %}Price book{% endblock %}
 {% block content %}
@@ -120,7 +120,7 @@
         <td>{{ e.supplier or '' }}</td>
         <td class="src">{{ e.quoted_on.isoformat() if e.quoted_on else '' }}</td>
         <td>
-          {{ confidence_badge(e.confidence) }}
+          {{ confidence_badge(e.confidence) }} {{ sample_tag('book:' ~ (e.supplier or ''), demo_notice) }}
           {% if status.stale %}<span class="badge badge-stale"><span class="tick"></span>stale</span>{% endif %}
         </td>
       </tr>
