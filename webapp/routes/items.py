@@ -32,8 +32,26 @@ def _usable_by_unit(view) -> dict[str, list]:
 @bp.get("/new")
 @admin_required
 def choose(slug: str):
+    """Pick the work: optional search (?q=, matched against the name, trade,
+    and inputs) and the assemblies used most recently across all jobs."""
+    from webapp.models import WorkItemRow
+    q = (request.args.get("q") or "").strip().lower()
+    trades = g.store.assemblies_by_trade()
+    if q:
+        trades = {t: [a for a in group
+                      if q in f"{a.name} {a.trade} {a.id} {' '.join(i.label for i in a.inputs)}".lower()]
+                  for t, group in trades.items()}
+        trades = {t: group for t, group in trades.items() if group}
+    recent: list = []
+    for (assembly_id,) in (g.db.query(WorkItemRow.assembly_id)
+                           .order_by(WorkItemRow.id.desc()).limit(50)):
+        a = g.store.assembly(assembly_id)
+        if a is not None and a not in recent:
+            recent.append(a)
+        if len(recent) == 4:
+            break
     return render_template("work_choose.html", j=_job_or_404(slug),
-                           trades=g.store.assemblies_by_trade())
+                           trades=trades, q=q, recent=[] if q else recent)
 
 
 def _form(view, assembly, error=None, form=None, status=200):

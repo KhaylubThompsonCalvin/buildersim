@@ -25,7 +25,7 @@ from webapp.models import AppSetting
 
 SEED_DEFAULTS: dict[str, dict] = {
     "business": {
-        "name": "Manors.ai BuilderSim",
+        "name": "Manors Bid",
         "proposal_terms": "Proposal valid 30 days. Work scheduled on acceptance.",
     },
     "estimating_defaults": {

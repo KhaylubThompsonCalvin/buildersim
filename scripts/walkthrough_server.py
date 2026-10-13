@@ -1,4 +1,4 @@
-"""Start BuilderSim for a hands-on contractor walkthrough.
+"""Start Manors Bid for a hands-on contractor walkthrough.
 
 A fresh, isolated, clearly labeled DEMO database (the owner-tour bootstrap):
 development data is never touched and email goes to the dev outbox only, so
@@ -43,7 +43,7 @@ def main() -> int:
         return 1
     env = dict(os.environ, BUILDERSIM_DATABASE=str(owner_tour.TOUR_DB),
                BUILDERSIM_SECRET_KEY="walkthrough", BUILDERSIM_EMAIL_PROVIDER="outbox")
-    print("BuilderSim walkthrough: DEMO data only; email is never sent.")
+    print("Manors Bid walkthrough: DEMO data only; email is never sent.")
     print(f"Open   http://127.0.0.1:{a.port}/")
     print(f"Email  {owner_tour.ADMIN_EMAIL}")
     print(f"Password (this run only)  {password}")

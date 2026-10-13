@@ -304,7 +304,7 @@ class Tour:
         assert "Lowest observed comparable unit price" in body
         assert "delivery unresolved" in body
         say("4.80 is the lowest observed UNIT price, with delivery")
-        say("honestly unresolved: BuilderSim will not call it the best")
+        say("honestly unresolved: Manors Bid will not call it the best")
         say("landed cost. Accepting it into the book is YOUR click, with")
         say("history; sealed estimates never move. The validation harness")
         say("(Provider validation) is where a future live provider gets")

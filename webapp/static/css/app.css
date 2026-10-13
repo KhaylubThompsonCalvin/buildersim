@@ -363,6 +363,44 @@ details.lineage-drawer[open] summary { margin-bottom: 8px; }
   .more-menu[open] .stack { position: static; min-width: 0; margin-top: 4px; }
 }
 .admin-section { margin-top: 18px; }
+
+/* ---------- Manors Bid brand and appeal (2026-10-12) ---------- */
+:root { --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; }
+h1, .promise h2 { font-family: var(--serif); font-weight: 700; letter-spacing: -0.01em; }
+h1 { font-size: 1.7rem; }
+.product-name {
+  margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--line);
+  font-family: var(--serif); font-weight: 700; font-size: 1.05rem; color: var(--ink);
+}
+.promise-brand { font-family: var(--serif); font-weight: 700; font-size: 1.1rem; margin-bottom: 6px; }
+.promise-brand span { font-family: var(--sans); font-weight: 500; font-size: .8rem; opacity: .7; margin-left: 4px; }
+.card { box-shadow: 0 1px 2px rgba(34, 48, 58, .05); }
+.priceline {
+  position: sticky; top: 0; z-index: 15;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px;
+  margin: 12px 0 0; padding: 10px 14px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(34, 48, 58, .06);
+}
+.priceline .pl-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); margin-right: 4px; }
+.priceline .money { font-weight: 700; }
+.priceline .pl-total { font-size: 1.15rem; }
+.priceline .pl-evidence { font-size: .85rem; color: var(--ok, #2E7D4F); }
+.priceline .pl-evidence.pl-gap { color: var(--gap); font-weight: 600; }
+.priceline .pl-warn { color: var(--gap); font-weight: 600; font-size: .85rem; }
+.priceline .pl-link { margin-left: auto; font-size: .85rem; }
+.item-subtotal { font-size: .85rem; color: var(--ink-soft); }
+.item-subtotal .money { color: var(--ink); font-weight: 700; }
+.work-search { margin: 6px 0 4px; }
+.product-name, .wordmark { white-space: nowrap; }
+/* the top bar sticks to the top, so the price line sticks just below it */
+.topbar { min-height: 58px; box-sizing: border-box; }
+.priceline { top: 66px; }
+@media (max-width: 599px) {
+  .topbar { gap: 8px; padding: 10px 12px; }
+  .topbar-email { display: none; }
+  .product-name { margin-left: 6px; padding-left: 8px; font-size: .98rem; }
+}
 .status-form { gap: 6px; margin: 0; }
 .status-form select { width: auto; min-height: var(--tap); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

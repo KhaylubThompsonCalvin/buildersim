@@ -50,8 +50,8 @@ def invite_user(db, provider: EmailProvider, *, email: str, role: str,
     link = f"{base_url}/auth/accept/{raw}"
     message = Message(
         user_id=user.id, kind="invitation",
-        subject="You are invited to Manors.ai BuilderSim",
-        body=(f"You have been invited to Manors.ai BuilderSim.\n\n"
+        subject="You are invited to Manors Bid",
+        body=(f"You have been invited to Manors Bid.\n\n"
               f"Open this link to verify your email and set a password:\n"
               f"{link}\n\nThe link is single-use and expires in 7 days."),
         created_by_id=invited_by.id,
@@ -69,7 +69,7 @@ def resend_invitation(db, provider: EmailProvider, *, user: User,
         raise UserError("Only a pending invitation can be resent.")
     raw = security.issue_token(db, user, "invite")  # revokes prior links
     link = f"{base_url}/auth/accept/{raw}"
-    body = (f"Your Manors.ai BuilderSim invitation was resent.\n\n"
+    body = (f"Your Manors Bid invitation was resent.\n\n"
             f"Open this link to verify your email and set a password:\n"
             f"{link}\n\nEarlier links no longer work. Expires in 7 days.")
     message = Message(user_id=user.id, kind="invitation",
@@ -110,7 +110,7 @@ def accept_invitation(db, raw_token: str, password: str) -> User | None:
 def _send_verification(db, provider: EmailProvider, user: User, raw: str,
                        base_url: str):
     link = f"{base_url}/auth/verify/{raw}"
-    body = (f"Welcome to Manors.ai BuilderSim.\n\n"
+    body = (f"Welcome to Manors Bid.\n\n"
             f"Someone (hopefully you) created an account with this email "
             f"address. Open this link to verify your email and activate "
             f"the account:\n{link}\n\n"
@@ -223,7 +223,7 @@ def start_password_reset(db, provider: EmailProvider, *, email: str,
         return
     raw = security.issue_token(db, user, "reset")
     link = f"{base_url}/auth/reset/{raw}"
-    body = (f"A password reset was requested for your Manors.ai BuilderSim "
+    body = (f"A password reset was requested for your Manors Bid "
             f"account.\n\nSet a new password here:\n{link}\n\n"
             f"The link is single-use and expires in 2 hours. If you did not "
             f"request this, you can ignore this email.")
@@ -239,7 +239,7 @@ def notify_password_changed(db, provider: EmailProvider, user: User) -> None:
     """Account-security notice after a password actually changed. Never
     contains the password; recorded honestly as an EmailEvent (system
     email, so no admin Message row)."""
-    body = ("The password for your Manors.ai BuilderSim account was just "
+    body = ("The password for your Manors Bid account was just "
             "changed and every other signed-in session was logged out.\n\n"
             "If you made this change, no action is needed. If you did NOT, "
             "use Forgot password to take back control, or contact your "
@@ -285,7 +285,7 @@ def delete_own_account(db, provider: EmailProvider, *, user: User,
     deliver(db, provider, to=user.email,
             subject="Your Manors.ai account was deleted",
             template="account_deleted",
-            body=("Your Manors.ai BuilderSim account was deleted at your "
+            body=("Your Manors Bid account was deleted at your "
                   "request. You can no longer log in, and your email "
                   "address has been removed from the account.\n\n"
                   "Project records held by your contractor are retained "

@@ -174,8 +174,8 @@ def register_cli(app: Flask) -> None:
                 db, provider, to=to_email,
                 subject="Manors.ai test message",
                 template="owner_test",
-                body=("This is a test message from your Manors.ai "
-                      "BuilderSim installation. If you are reading it in "
+                body=("This is a test message from your Manors Bid "
+                      "installation. If you are reading it in "
                       "your inbox, transactional email delivery works.\n\n"
                       "No action is needed."))
             db.commit()

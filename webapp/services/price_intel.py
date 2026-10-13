@@ -384,7 +384,7 @@ def explain_disagreement(entry: PriceBookEntry, rows: list[dict]) -> list[str]:
         sentences.append(
             f"The lower unit price is not automatically the better buy: "
             f"delivery is unresolved for at least one source, so "
-            f"BuilderSim cannot call either the lowest landed cost.")
+            f"Manors Bid cannot call either the lowest landed cost.")
     return sentences
 
 

@@ -7,7 +7,6 @@
 <div class="row" style="margin-bottom: 4px">
   <h1 style="margin:0">{{ j.name }}</h1>
   <span class="spacer"></span>
-  {{ status_badge(j.status) }}
   <form method="post" action="{{ url_for('jobs.set_status', slug=j.slug) }}" class="row status-form">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <label class="sr-only" for="job-status">Job status</label>
@@ -34,6 +33,19 @@
   {% endfor %}
 </nav>
 
+{% set open_gaps = j.report.gaps | selectattr('kind', 'in', ['unresolved', 'seed', 'setting']) | list | length %}
+<div class="priceline" role="status" aria-label="Price summary">
+  {% if j.rollup.cost_only %}
+    <span><span class="pl-label">Direct cost</span> {{ money(j.rollup.direct_cost) }}</span>
+    <span class="pl-warn">COST ONLY, not a price: {{ j.rollup.cost_only_reason }}</span>
+  {% else %}
+    <span><span class="pl-label">Price</span> {{ money(j.rollup.price) }}</span>
+    <span><span class="pl-label">Total</span> {{ money(j.rollup.total, 'pl-total') }}</span>
+  {% endif %}
+  <span class="pl-evidence {{ 'pl-gap' if open_gaps }}">{{ j.report.resolved_lines }} of {{ j.report.total_lines }} numbers sourced{% if open_gaps %} · {{ open_gaps }} still need{{ 's' if open_gaps == 1 }} a source (left out of the total){% endif %}</span>
+  <a class="pl-link" href="{{ url_for('jobs.lineage', slug=j.slug) }}">Where the numbers come from</a>
+</div>
+
 {% set nxt = progress.next %}
 <div class="btn-row" style="margin: 12px 0 18px; align-items: center">
   {% if nxt == 'measure' %}
@@ -48,7 +60,6 @@
     <a class="btn btn-primary" href="{{ url_for('schedule.job_schedule', slug=j.slug) }}">Next: open the schedule →</a>
   {% endif %}
   <a class="btn btn-quiet" href="{{ url_for('items.choose', slug=j.slug) }}">+ Add work</a>
-  <a class="btn btn-quiet" href="{{ url_for('jobs.lineage', slug=j.slug) }}">Where the numbers come from</a>
   <details class="more-menu">
     <summary class="btn btn-quiet">Details</summary>
     <div class="stack">
@@ -64,11 +75,19 @@
   <div>
     {% for item in j.job.work_items %}
     <section class="card">
+      {% set sub = namespace(total=0, missing=0) %}
+      {% for line in item.material_lines %}{% if line.extended is none %}{% set sub.missing = sub.missing + 1 %}{% else %}{% set sub.total = sub.total + line.extended %}{% endif %}{% endfor %}
+      {% for line in item.labor_lines %}{% if line.extended is none %}{% set sub.missing = sub.missing + 1 %}{% else %}{% set sub.total = sub.total + line.extended %}{% endif %}{% endfor %}
       <div class="row">
         <h2 style="margin:0">{{ item.name }}</h2>
         <span class="spacer"></span>
-        <span class="src">{{ item.assembly_id }}</span>
+        {% if item.valid %}
+        <span class="item-subtotal" title="Materials plus burdened labor for this item, before overhead, contingency, and margin">
+          direct cost {{ money(sub.total) }}{% if sub.missing %} <span class="gap-slot">+ {{ sub.missing }} unsourced</span>{% endif %}
+        </span>
+        {% endif %}
       </div>
+      <div class="src" style="margin-top:2px">{{ item.assembly_id }}</div>
       {% if not item.valid %}
         <div class="cost-only" style="margin-top:10px">Excluded - {{ item.error }}</div>
       {% else %}
