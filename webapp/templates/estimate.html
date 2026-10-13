@@ -54,6 +54,28 @@
   <a class="btn" href="{{ url_for('jobs.price_updates', slug=j.slug) }}">Review the changes</a>
 </div>
 {% endif %}
+{% set crew = crew_progress(j) %}
+{% if crew.steps_done or crew.hours or crew.issues or crew.running %}
+<section class="card crew-card" id="crew">
+  <div class="eyebrow">From the crew</div>
+  <div class="crew-stats">
+    <span><strong>{{ crew.steps_done }} of {{ crew.steps_total }}</strong> steps done</span>
+    <span><strong>{{ crew.hours }} h</strong> logged{% if crew.hours_estimated %} of {{ crew.hours_estimated }} h estimated{% endif %}</span>
+    {% if crew.running %}<span class="badge badge-confirmed"><span class="tick"></span>{{ crew.running }} timer{{ '' if crew.running == 1 else 's' }} running</span>{% endif %}
+  </div>
+  {% for i in crew.issues %}
+    <div class="crew-issue">
+      {% if i.photo %}<a href="{{ url_for('measure.photo', slug=j.slug, photo_id=i.photo.public_id) }}" target="_blank" rel="noopener"><img class="crew-thumb" src="{{ url_for('measure.photo', slug=j.slug, photo_id=i.photo.public_id) }}" alt="Photo of the problem"></a>{% endif %}
+      <span style="flex:1"><strong>Problem:</strong> {{ i.note }} <span class="src">{{ i.created_at.strftime('%b %d %I:%M %p') }} UTC</span></span>
+      <form method="post" action="{{ url_for('crew.resolve_issue', slug=j.slug, issue_id=i.public_id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn" type="submit">Resolved</button>
+      </form>
+    </div>
+  {% endfor %}
+  <p class="muted" style="font-size:.8rem; margin: 6px 0 0">Photos from the crew are on the <a href="{{ url_for('measure.measure', slug=j.slug) }}#phone">Measure page</a>; hours are in <a href="{{ url_for('jobs.actuals', slug=j.slug) }}">Actual costs</a>.</p>
+</section>
+{% endif %}
 <div class="btn-row" style="margin: 12px 0 18px; align-items: center">
   {% if nxt == 'measure' %}
     {% if j.measurements | selectattr('usable') | list %}

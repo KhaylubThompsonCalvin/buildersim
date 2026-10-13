@@ -22,7 +22,8 @@ EXPECTED_TABLES = {
     "material_price_observations", "provider_events",
     "capture_sessions", "device_credentials", "crew_members",
     "schedule_blocks", "schedule_assignments", "app_settings",
-    "proposal_approvals", "phone_links", "job_photos", "alembic_version",
+    "proposal_approvals", "phone_links", "job_photos", "crew_links", "step_checks",
+    "time_entries", "job_issues", "alembic_version",
 }
 
 

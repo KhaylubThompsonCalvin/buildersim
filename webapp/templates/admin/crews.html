@@ -9,6 +9,22 @@
 
 {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
 
+{% if new_link %}
+<section class="card phone-panel" id="crew-link">
+  <div class="eyebrow">{{ new_link.member.name }}'s day link</div>
+  <div class="phone-qr-row">
+    <div class="phone-qr" aria-label="QR code for the crew link">{{ new_link.qr }}</div>
+    <div>
+      <strong>Scan with {{ new_link.member.name.split(' ')[0] }}'s phone</strong>
+      <p class="muted" style="margin: 4px 0 6px">Or text them this link:</p>
+      <input type="text" readonly value="{{ new_link.url }}" onclick="this.select()" class="phone-url">
+      <p class="muted" style="font-size:.8rem; margin: 6px 0 0">Shown once. Works for 30 days (until {{ new_link.expires }}) and shows only the jobs they are scheduled on. No prices, no customer contact details.</p>
+      {% if new_link.local_only %}<p class="phone-warn">This server only answers on this computer, so a real phone cannot open the link yet. Opening the server to your Wi-Fi is your decision.</p>{% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
 <form method="post" action="{{ url_for('schedule.crew_create') }}" class="card">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <div class="eyebrow">Add a crew member</div>
@@ -26,7 +42,7 @@
 <div class="card">
   <div class="table-scroll">
   <table class="ledger">
-    <thead><tr><th>Name</th><th>Trade</th><th>SOC</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th>Name</th><th>Trade</th><th>SOC</th><th>Status</th><th>Phone</th><th></th></tr></thead>
     <tbody>
       {% for m in rows %}
       <tr>
@@ -35,6 +51,14 @@
         <td class="src">{{ m.soc_code or '' }}</td>
         <td>{% if m.active %}<span class="badge badge-confirmed"><span class="tick"></span>active</span>
             {% else %}<span class="badge badge-unresolved"><span class="tick"></span>inactive</span>{% endif %}</td>
+        <td>{% if m.active %}<form method="post" action="{{ url_for('crew.make_link', public_id=m.public_id) }}" style="display:inline">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn" type="submit">Phone link</button></form>{% endif %}
+          {% for link in links.get(m.id, []) %}
+          <form method="post" action="{{ url_for('crew.revoke_link', link_id=link.public_id) }}" style="display:inline">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-quiet" type="submit" title="Link {{ link.public_id[:6] }}, works until {{ link.expires_at.strftime('%b %d') }}">Turn off link {{ link.public_id[:6] }}</button></form>
+          {% endfor %}</td>
         <td><form method="post" action="{{ url_for('schedule.crew_toggle', public_id=m.public_id) }}">
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
           <button class="btn btn-quiet" type="submit">{{ 'Deactivate' if m.active else 'Reactivate' }}</button>

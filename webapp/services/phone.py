@@ -112,19 +112,24 @@ def photo_path(config, job_row, photo: JobPhoto) -> pathlib.Path:
     return photo_dir(config) / job_row.public_id / f"{photo.public_id}.jpg"
 
 
-def save_photo(db, config, link: PhoneLink, job_row, data: bytes,
-               caption: str = "") -> JobPhoto:
+def save_photo(db, config, link: PhoneLink | None, job_row, data: bytes,
+               caption: str = "", crew_link=None) -> JobPhoto:
+    """A photo from a phone capture link or a crew day link (one of the two)."""
     if not data:
         raise PhoneLinkError("No photo arrived. Take the photo again.")
     if len(data) > MAX_PHOTO_BYTES:
         raise PhoneLinkError("That photo is too large. Take it again; the page shrinks it.")
     if not data.startswith(JPEG_MAGIC):
         raise PhoneLinkError("Only camera photos (JPEG) can be sent.")
-    sent = db.query(JobPhoto).filter_by(phone_link_id=link.id).count()
+    if link is not None:
+        sent = db.query(JobPhoto).filter_by(phone_link_id=link.id).count()
+    else:
+        sent = db.query(JobPhoto).filter_by(crew_link_id=crew_link.id, job_id=job_row.id).count()
     if sent >= MAX_PHOTOS_PER_LINK:
         raise PhoneLinkError(
             f"This link has sent {MAX_PHOTOS_PER_LINK} photos, its limit. Ask for a new link.")
-    photo = JobPhoto(job_id=job_row.id, phone_link_id=link.id,
+    photo = JobPhoto(job_id=job_row.id, phone_link_id=link.id if link else None,
+                     crew_link_id=crew_link.id if crew_link else None,
                      caption=(caption or "").strip()[:140] or None,
                      size_bytes=len(data))
     db.add(photo)

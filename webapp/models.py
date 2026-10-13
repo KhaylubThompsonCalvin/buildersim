@@ -708,6 +708,7 @@ class ScheduleBlock(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utcnow)
 
+    job: Mapped[Job] = relationship()
     assignments: Mapped[list[ScheduleAssignment]] = relationship(
         back_populates="block", cascade="all, delete-orphan")
 
@@ -809,10 +810,111 @@ class JobPhoto(Base):
         ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
     phone_link_id: Mapped[int | None] = mapped_column(
         ForeignKey("phone_links.id", ondelete="SET NULL"))
+    crew_link_id: Mapped[int | None] = mapped_column(
+        ForeignKey("crew_links.id", ondelete="SET NULL"))
     caption: Mapped[str | None] = mapped_column(String(140))
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utcnow)
+
+
+# --- crew day links ----------------------------------------------------------
+
+class CrewLink(Base):
+    """A crew member's own phone link (no app, no login): their assigned
+    jobs, each job's steps, pick list, timer, photos, and problem reports.
+    Only the secret's digest is stored; it expires and can be turned off.
+    It reaches only jobs the member is scheduled on."""
+
+    __tablename__ = "crew_links"
+    __table_args__ = (Index("ix_crew_links_member", "crew_member_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    crew_member_id: Mapped[int] = mapped_column(
+        ForeignKey("crew_members.id", ondelete="CASCADE"), nullable=False)
+    secret_hash: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False)
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime)
+    use_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class StepCheck(Base):
+    """A field step ticked off by the crew: which job, which work item,
+    which step, who, and when. Unticking deletes the row."""
+
+    __tablename__ = "step_checks"
+    __table_args__ = (
+        UniqueConstraint("job_id", "work_item_uuid", "step_index",
+                         name="uq_step_checks_step"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    work_item_uuid: Mapped[str] = mapped_column(String(36), nullable=False)
+    step_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    crew_member_id: Mapped[int | None] = mapped_column(
+        ForeignKey("crew_members.id", ondelete="SET NULL"))
+    checked_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
+class TimeEntry(Base):
+    """Start and finish taps from the crew. Finishing records the hours as a
+    labor_hours actual, so nobody retypes a timesheet."""
+
+    __tablename__ = "time_entries"
+    __table_args__ = (Index("ix_time_entries_job", "job_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    crew_member_id: Mapped[int] = mapped_column(
+        ForeignKey("crew_members.id", ondelete="CASCADE"), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime)
+    hours: Mapped[str | None] = mapped_column(String(16))
+    actual_id: Mapped[int | None] = mapped_column(
+        ForeignKey("actuals.id", ondelete="SET NULL"))
+
+
+ISSUE_STATUSES = ("open", "resolved")
+
+
+class JobIssue(Base):
+    """A problem the crew flagged on site (a note, often with a photo),
+    open until the office resolves it."""
+
+    __tablename__ = "job_issues"
+    __table_args__ = (
+        CheckConstraint(f"status IN {ISSUE_STATUSES!r}", name="job_issues_status"),
+        Index("ix_job_issues_job", "job_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    crew_member_id: Mapped[int | None] = mapped_column(
+        ForeignKey("crew_members.id", ondelete="SET NULL"))
+    note: Mapped[str] = mapped_column(String(500), nullable=False)
+    photo_id: Mapped[int | None] = mapped_column(
+        ForeignKey("job_photos.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="open")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    photo: Mapped["JobPhoto | None"] = relationship()
 
 
 # --- application settings ----------------------------------------------------

@@ -223,7 +223,7 @@ def create_app(config: dict | None = None) -> Flask:
     from webapp.routes import api as api_routes
     from webapp.routes import device_api as device_api_routes
     from webapp.routes import auth as auth_routes
-    from webapp.routes import items, jobs, measure, pages, phone
+    from webapp.routes import crew, items, jobs, measure, pages, phone
     from webapp.routes import portal as portal_routes
     from webapp.routes import price_intel as price_intel_routes
     from webapp.routes import schedule as schedule_routes
@@ -240,6 +240,7 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(measure.bp)
     app.register_blueprint(items.bp)
     app.register_blueprint(phone.bp)
+    app.register_blueprint(crew.bp)
 
     @app.get("/favicon.ico")
     def favicon():
@@ -284,6 +285,8 @@ def create_app(config: dict | None = None) -> Flask:
                 "webapp.services.data_status", fromlist=["uses_samples"]).uses_samples(view),
             "sample_note": lambda view: __import__(
                 "webapp.services.data_status", fromlist=["sample_note"]).sample_note(view),
+            "crew_progress": lambda view: __import__(
+                "webapp.services.crew", fromlist=["progress"]).progress(g.db, g.store, view.row),
             "price_changes": lambda view: __import__(
                 "webapp.services.price_updates", fromlist=["changes"]).changes(g.store, view),
             "store": g.get("store"),

@@ -15,12 +15,17 @@ from webapp.services import scheduling
 bp = Blueprint("schedule", __name__)
 
 
+def crews_context() -> dict:
+    from webapp.services import crew as crew_service
+    rows = g.db.query(CrewMember).order_by(CrewMember.name).all()
+    return {"rows": rows, "error": request.args.get("error"),
+            "links": {m.id: crew_service.active_links(g.db, m) for m in rows}}
+
+
 @bp.get("/admin/crews")
 @admin_required
 def crews():
-    rows = g.db.query(CrewMember).order_by(CrewMember.name).all()
-    return render_template("admin/crews.html", rows=rows,
-                           error=request.args.get("error"))
+    return render_template("admin/crews.html", new_link=None, **crews_context())
 
 
 @bp.post("/admin/crews/create")

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>My day · Manors Bid</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="phone-page">
+<main class="phone-wrap">
+  <div class="phone-brand"><span class="product-name">Manors Bid</span> · crew</div>
+  <h1 style="margin: 4px 0 2px">Hi {{ member.name.split(' ')[0] }}</h1>
+  <p class="muted" style="margin:0 0 12px">Your jobs for the next week. Tap one for the steps, the pick list, and the timer.</p>
+
+  {% set ns = namespace(day=None) %}
+  {% for b in blocks %}
+    {% if b.work_date != ns.day %}
+      {% set ns.day = b.work_date %}
+      <div class="eyebrow crew-day">{{ 'Today' if b.work_date == today else b.work_date.strftime('%A, %b %d') }}</div>
+    {% endif %}
+    <a class="card crew-job" href="{{ url_for('crew.job', token=token, job_id=b.job.public_id) }}">
+      <div class="crew-job-top">
+        <strong>{{ b.job.name }}</strong>
+        {% if b.job.id in running %}<span class="badge badge-confirmed"><span class="tick"></span>timer running</span>{% endif %}
+      </div>
+      <div class="muted">{% if b.start_time %}{{ b.start_time }}{% if b.end_time %} to {{ b.end_time }}{% endif %} · {% endif %}ZIP {{ b.job.site_zip }}{% if b.status == 'completed' %} · done{% endif %}</div>
+      {% if b.notes %}<div class="src" style="margin-top:4px">{{ b.notes }}</div>{% endif %}
+    </a>
+  {% else %}
+    <section class="card"><p style="margin:0">Nothing scheduled for you this week. The office will add jobs here.</p></section>
+  {% endfor %}
+
+  <p class="muted" style="font-size:.78rem; margin-top: 14px">This is your own link. Keep it on your phone's home screen; it shows only the jobs you are scheduled on.</p>
+</main>
+</body>
+</html>

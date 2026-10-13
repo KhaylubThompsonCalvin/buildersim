@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ job.name }} · Manors Bid</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="phone-page">
+<main class="phone-wrap">
+  <a class="phone-brand" href="{{ url_for('crew.day', token=token) }}">← My day</a>
+  <h1 style="margin: 4px 0 2px">{{ job.name }}</h1>
+  <p class="muted" style="margin:0 0 12px">ZIP {{ job.site_zip }}</p>
+
+  {% if sent %}<div class="phone-ok" role="status">{{ sent }}</div>{% endif %}
+  {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
+
+  <section class="card crew-timer">
+    {% if timer %}
+      <div><strong>Timer running</strong><div class="muted">since {{ timer.started_at.strftime('%I:%M %p') }} UTC</div></div>
+      <form method="post" action="{{ url_for('crew.finish', token=token, job_id=job.public_id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-primary crew-big" type="submit">Finish</button>
+      </form>
+    {% else %}
+      <div><strong>Start when you begin work</strong><div class="muted">Your hours go to the office automatically.</div></div>
+      <form method="post" action="{{ url_for('crew.start', token=token, job_id=job.public_id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-primary crew-big" type="submit">Start</button>
+      </form>
+    {% endif %}
+  </section>
+
+  <div id="steps"></div>
+  {% for w in work %}
+  <section class="card" style="margin-top:12px">
+    <div class="eyebrow">{{ w.name }}</div>
+    {% if w.picks %}
+      <details class="crew-picks" open>
+        <summary><strong>Pick list</strong> <span class="muted">({{ w.picks | length }} items to load)</span></summary>
+        <ul class="phone-list">
+        {% for p in w.picks %}
+          <li><span>{{ p.description }}</span> <strong>{{ p.qty }} {{ p.unit }}</strong></li>
+        {% endfor %}
+        </ul>
+      </details>
+    {% endif %}
+    {% if w.steps %}
+      <div style="margin-top:8px"><strong>Steps</strong> <span class="muted">({{ w.steps | selectattr('done') | list | length }} of {{ w.steps | length }} done)</span></div>
+      {% for s in w.steps %}
+        <form method="post" action="{{ url_for('crew.step', token=token, job_id=job.public_id) }}" class="crew-step {{ 'is-done' if s.done }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="item" value="{{ s.work_item_uuid }}">
+          <input type="hidden" name="index" value="{{ s.index }}">
+          <button type="submit" aria-pressed="{{ 'true' if s.done else 'false' }}">
+            <span class="crew-box">{{ '✓' if s.done else '' }}</span>
+            <span>{{ s.text }}{% if s.done and s.done_by %} <span class="muted">· {{ s.done_by }}</span>{% endif %}</span>
+          </button>
+        </form>
+      {% endfor %}
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  <section class="card" style="margin-top:12px">
+    <div class="eyebrow">Photos and problems</div>
+    <form id="crew-photo" method="post" action="{{ url_for('crew.photo', token=token, job_id=job.public_id) }}" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="kind" id="crew-kind" value="photo">
+      <label class="btn btn-primary phone-camera">Take a photo
+        <input id="crew-photo-input" type="file" name="photo" accept="image/*" capture="environment" hidden></label>
+      <input type="text" name="caption" maxlength="140" placeholder="What is this? (optional)" style="margin-top:8px">
+      <textarea name="issue" id="crew-issue" maxlength="500" rows="2" placeholder="Something wrong? Say what (a photo helps)" style="margin-top:8px; width:100%"></textarea>
+      <button class="btn crew-flag" type="button" id="crew-flag">Send problem to the office</button>
+    </form>
+    <p id="crew-status" class="muted" style="margin:8px 0 0" aria-live="polite"></p>
+    {% if issues %}
+      <div style="margin-top:10px"><strong>Open problems</strong></div>
+      <ul class="phone-list">{% for i in issues %}<li>{{ i.note }}</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+</main>
+<script>
+(function () {
+  var form = document.getElementById("crew-photo"), input = document.getElementById("crew-photo-input"),
+      status = document.getElementById("crew-status"), kind = document.getElementById("crew-kind"),
+      pending = null;
+  function send(blob) {
+    var data = new FormData(form);
+    if (blob) { data.set("photo", blob, "photo.jpg"); } else { data.delete("photo"); }
+    status.textContent = "Sending...";
+    fetch(form.action, {method: "POST", body: data, headers: {"Accept": "application/json"}})
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res.ok) { location.href = location.pathname + "?sent=" + encodeURIComponent(res.sent); }
+        else { status.textContent = res.error; }
+      })
+      .catch(function () { status.textContent = "It did not send. Check the signal and try again."; });
+  }
+  function shrink(file, done) {
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      var max = 1600, scale = Math.min(1, max / Math.max(img.width, img.height));
+      var c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(done, "image/jpeg", 0.82);
+    };
+    img.onerror = function () { status.textContent = "That file is not a photo this page can read."; };
+    img.src = url;
+  }
+  input.addEventListener("change", function () {
+    var file = input.files && input.files[0]; if (!file) return;
+    shrink(file, function (blob) {
+      if (document.getElementById("crew-issue").value.trim()) { pending = blob; status.textContent = "Photo ready. Tap 'Send problem to the office', or clear the text to send it as a photo."; return; }
+      kind.value = "photo"; send(blob);
+    });
+  });
+  document.getElementById("crew-flag").addEventListener("click", function () {
+    kind.value = "issue"; send(pending);
+  });
+})();
+</script>
+</body>
+</html>
