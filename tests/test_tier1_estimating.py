@@ -168,3 +168,98 @@ def test_wall_a_from_measure_records_its_sources(app, admin_client):
     admin_client.post(f"/jobs/{view.slug}/measure/apply", data={"_csrf": CSRF})
     html = admin_client.get(f"/jobs/{view.slug}/lineage").get_data(as_text=True)
     assert "measurement: Wall A - length" in html and "measurement: Wall A - height" in html
+
+
+# --- R3 customer approval --------------------------------------------------------
+
+from tests.conftest import login, make_end_user, seed_csrf  # noqa: E402
+
+
+def _customer(app, slug="kitchen-smith", email="approver@test.local"):
+    from webapp.models import Job
+    user_id, email, password = make_end_user(app, email=email)
+    db = app.extensions["session_factory"]()
+    db.query(Job).filter_by(public_id=slug).one().owner_user_id = user_id
+    db.commit(); db.close()
+    c = app.test_client()
+    assert login(c, email=email, password=password).status_code == 302
+    seed_csrf(c)
+    return c
+
+
+def test_customer_approves_and_signs_and_the_job_is_won(app, admin_client):
+    c = _customer(app)
+    page = c.get("/portal/jobs/kitchen-smith").get_data(as_text=True)
+    assert "Approve this proposal" in page
+    r = c.post("/portal/jobs/kitchen-smith/approve",
+               data={"_csrf": CSRF, "signer_name": "  Pat   Smith ", "agree": "yes"})
+    assert r.status_code == 302
+    from webapp.services import approvals
+    store = _store(app)
+    view = store.get("kitchen-smith")
+    a = approvals.latest(store.db, view.row.id)
+    assert a.signer_name == "Pat Smith" and a.revision_number == view.revision_number
+    assert a.total and a.total.startswith("$")
+    assert view.row.status == "won"
+    after = c.get("/portal/jobs/kitchen-smith").get_data(as_text=True)
+    assert "You approved this proposal" in after and "Signed as Pat Smith" in after
+    assert "Approve and sign" not in after
+    job = admin_client.get("/jobs/kitchen-smith").get_data(as_text=True)
+    assert "approved by Pat Smith on" in job
+    assert "I approved proposal" in admin_client.get("/admin/communications").get_data(as_text=True)
+
+
+def test_approval_needs_a_name_and_the_box(app):
+    c = _customer(app)
+    no_box = c.post("/portal/jobs/kitchen-smith/approve", data={"_csrf": CSRF, "signer_name": "Pat Smith"})
+    assert no_box.status_code == 400 and "Tick the box" in no_box.get_data(as_text=True)
+    no_name = c.post("/portal/jobs/kitchen-smith/approve", data={"_csrf": CSRF, "signer_name": " ", "agree": "yes"})
+    assert no_name.status_code == 400 and "Type your full name" in no_name.get_data(as_text=True)
+    from webapp.services import approvals
+    store = _store(app)
+    assert approvals.latest(store.db, store.get("kitchen-smith").row.id) is None
+    assert store.get("kitchen-smith").row.status != "won"
+
+
+def test_customer_cannot_approve_someone_elses_job(app):
+    c = _customer(app, slug="kitchen-smith")
+    r = c.post("/portal/jobs/basement-chen/approve",
+               data={"_csrf": CSRF, "signer_name": "Pat Smith", "agree": "yes"})
+    assert r.status_code == 404
+
+
+def test_admin_cannot_use_the_customer_approval(admin_client):
+    r = admin_client.post("/portal/jobs/kitchen-smith/approve",
+                          data={"_csrf": CSRF, "signer_name": "Owner", "agree": "yes"})
+    assert r.status_code == 403
+
+
+def test_approving_the_same_version_twice_records_one_approval(app):
+    c = _customer(app)
+    for _ in range(2):
+        c.post("/portal/jobs/kitchen-smith/approve",
+               data={"_csrf": CSRF, "signer_name": "Pat Smith", "agree": "yes"})
+    from webapp.models import ProposalApproval
+    store = _store(app)
+    assert store.db.query(ProposalApproval).count() == 1
+
+
+def test_a_reprice_after_approval_is_named_never_hidden(app, admin_client):
+    c = _customer(app)
+    c.post("/portal/jobs/kitchen-smith/approve",
+           data={"_csrf": CSRF, "signer_name": "Pat Smith", "agree": "yes"})
+    admin_client.post("/jobs/kitchen-smith/reprice", data={"_csrf": CSRF})
+    job = admin_client.get("/jobs/kitchen-smith").get_data(as_text=True)
+    assert "approved on" in job and "changed since (now version" in job
+    page = c.get("/portal/jobs/kitchen-smith").get_data(as_text=True)
+    assert "approved an earlier version" in page and "Approve and sign" in page
+
+
+def test_portal_page_with_approval_still_leaks_no_internal_economics(app):
+    import re
+    c = _customer(app)
+    c.post("/portal/jobs/kitchen-smith/approve",
+           data={"_csrf": CSRF, "signer_name": "Pat Smith", "agree": "yes"})
+    text = re.sub(r"<[^>]+>", " ", c.get("/portal/jobs/kitchen-smith").get_data(as_text=True)).lower()
+    for word in ("margin", "markup", "overhead", "burden", "break even", "direct cost", "wage", "workers comp"):
+        assert word not in text, word

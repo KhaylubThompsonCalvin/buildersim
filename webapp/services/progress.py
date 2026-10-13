@@ -85,6 +85,18 @@ def job_progress(db, store, view, business: dict) -> dict:
         next_key = "actuals"
     else:
         next_key = "schedule"
+    from webapp.services import approvals
+    approval = approvals.latest(db, view.row.id)
+    if approval is not None:
+        when = approval.approved_at.strftime("%Y-%m-%d")
+        words = (f"approved by {approval.signer_name} on {when}"
+                 if approval.revision_number == view.revision_number else
+                 f"version {approval.revision_number} approved on {when}; "
+                 f"changed since (now version {view.revision_number})")
+        steps[2] = Step("proposal", "Proposal", "jobs.proposal", words,
+                        "ready" if approval.revision_number == view.revision_number else "blocked")
+        if approval.revision_number == view.revision_number and next_key == "proposal":
+            next_key = "schedule"      # approved: the next real step is planning the work
     owner = db.get(User, view.row.owner_user_id) if view.row.owner_user_id else None
     return {
         "steps": steps,

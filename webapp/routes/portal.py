@@ -65,8 +65,44 @@ def job(slug: str):
     messages = (g.db.query(Message)
                 .filter_by(user_id=g.current_user.id, job_id=row.id)
                 .order_by(Message.id).all())
+    from webapp.services import approvals
     return render_template("portal/job.html", row=row, p=proposal,
-                           messages=messages)
+                           messages=messages,
+                           approval=approvals.latest(g.db, row.id),
+                           current_version=view.revision_number)
+
+
+@bp.post("/jobs/<slug>/approve")
+@login_required
+def approve(slug: str):
+    """The customer approves the proposal they are looking at. Ownership is
+    enforced first (404); the version and total come from the server, never
+    from the form."""
+    from webapp.services import approvals
+    _require_end_user()
+    row = _own_job_or_404(slug)
+    view = g.store.view(row)
+    try:
+        proposal = client_proposal(view, g.store, _biz()["name"], _biz()["proposal_terms"])
+    except ProposalBlocked:
+        abort(409)
+    try:
+        approvals.approve(g.db, row=row, revision_number=view.revision_number,
+                          total=proposal.total, user=g.current_user,
+                          signer_name=request.form.get("signer_name", ""),
+                          agreed=request.form.get("agree") == "yes")
+    except approvals.ApprovalError as exc:
+        messages = (g.db.query(Message)
+                    .filter_by(user_id=g.current_user.id, job_id=row.id)
+                    .order_by(Message.id).all())
+        return render_template("portal/job.html", row=row, p=proposal,
+                               messages=messages, approval=None,
+                               current_version=view.revision_number,
+                               approval_error=str(exc)), 400
+    user_service.send_customer_message(
+        g.db, user=g.current_user, job=row,
+        body=f"I approved proposal {proposal.proposal_number} ({proposal.total}).")
+    return redirect(url_for("portal.job", slug=slug))
 
 
 def _message_rows():

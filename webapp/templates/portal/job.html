@@ -39,6 +39,36 @@
   </div>
   <p class="muted" style="margin-top:18px">{{ p.terms }}</p>
 </div>
+
+{% if approval and approval.revision_number == current_version %}
+<div class="card" style="margin-top:14px; border-color: var(--ok)">
+  <strong>You approved this proposal</strong>
+  <p class="muted" style="margin:4px 0 0">Signed as {{ approval.signer_name }} on
+    {{ approval.approved_at.strftime('%b %d, %Y at %I:%M %p') }} UTC, total {{ approval.total }}.</p>
+</div>
+{% else %}
+{% if approval %}
+<div class="card flat" style="margin-top:14px">
+  <p class="muted" style="margin:0">You approved an earlier version of this proposal on
+    {{ approval.approved_at.strftime('%b %d, %Y') }}. Your contractor has since changed it; review this version before approving.</p>
+</div>
+{% endif %}
+<form method="post" action="{{ url_for('portal.approve', slug=row.public_id) }}" class="card" style="margin-top:14px">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <h3 style="margin-top:0">Approve this proposal</h3>
+  {% if approval_error %}<div class="form-error" role="alert">{{ approval_error }}</div>{% endif %}
+  <label class="field">
+    <span class="name">Type your full name to sign</span>
+    <input type="text" name="signer_name" autocomplete="name" maxlength="128">
+  </label>
+  <label class="field" style="display:flex; gap:8px; align-items:flex-start">
+    <input type="checkbox" name="agree" value="yes" style="width:auto; min-height:0; margin-top:4px">
+    <span>I accept the scope of work and the total above.</span>
+  </label>
+  <button class="btn btn-primary" type="submit">Approve and sign</button>
+  <p class="muted" style="margin:8px 0 0">To ask for changes instead, send a message below.</p>
+</form>
+{% endif %}
 {% else %}
 <div class="card">
   <p class="muted" style="margin:0">Your proposal is still being prepared.
