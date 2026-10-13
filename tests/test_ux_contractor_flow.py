@@ -122,3 +122,61 @@ def test_measure_starts_with_hand_entry(admin_client):
     assert html.index("Enter measurements by hand") > first_button
     assert html.index("Enter measurements by hand") < html.index("Preview a room scan (simulated)")
     assert "btn btn-primary" in html[first_button:html.index("Enter measurements by hand")]
+
+
+# --- REQ-4 ---------------------------------------------------------------------
+
+def test_main_nav_has_schedule_customers_and_reports(admin_client):
+    html = admin_client.get("/").get_data(as_text=True)
+    nav = html[html.index('class="tabbar"'):html.index("</nav>")]
+    for href, label in (("/schedule", "Schedule"), ("/admin/users", "Customers"),
+                        ("/admin/analytics", "Reports"), ("/price-book", "Price book"),
+                        ("/settings", "Settings")):
+        assert f'href="{href}"' in nav and label in nav, label
+
+
+def test_new_tabs_light_up(admin_client):
+    import re
+    for path, href in (("/schedule", "/schedule"), ("/admin/users", "/admin/users"),
+                       ("/admin/analytics", "/admin/analytics")):
+        html = admin_client.get(path).get_data(as_text=True)
+        nav = html[html.index('class="tabbar"'):html.index("</nav>")]
+        active = re.findall(r'<a href="([^"]+)" class="[^"]*\bactive\b', nav)
+        assert active == [href], (path, active)
+
+
+# --- REQ-5 and REQ-6 -----------------------------------------------------------
+
+def test_job_page_shows_steps_in_order_with_one_next_action(admin_client):
+    html = admin_client.get("/jobs/kitchen-smith").get_data(as_text=True)
+    order = [html.index(f"<strong>{t}</strong>") for t in
+             ("Measure", "Estimate", "Proposal", "Schedule", "Actual costs")]
+    assert order == sorted(order)
+    assert html.count("btn btn-primary") == 1
+    assert "Next:" in html
+    for words in ("Where the numbers come from", "Price history", "Field steps"):
+        assert words in html
+
+
+def test_job_page_shows_the_customer_and_portal_access(admin_client):
+    html = admin_client.get("/jobs/kitchen-smith").get_data(as_text=True)
+    assert "Customer: Smith" in html
+    assert "portal access" in html
+
+
+def test_new_job_has_nothing_to_price_and_points_to_measure(app, admin_client):
+    store = _store(app)
+    view = store.create_job("Empty job", "", "97201")
+    store.db.commit()
+    html = admin_client.get(f"/jobs/{view.slug}").get_data(as_text=True)
+    assert "Next: measure the space" in html
+    assert "nothing to price yet" in html
+    assert "Customer: not set" in html
+
+
+# --- REQ-7 ---------------------------------------------------------------------
+
+def test_admin_separates_business_from_system(admin_client):
+    html = admin_client.get("/admin/").get_data(as_text=True)
+    assert html.index("Your business") < html.index("Schedule &amp; crews") < html.index(">System<")
+    assert html.index(">System<") < html.index("Device credentials")

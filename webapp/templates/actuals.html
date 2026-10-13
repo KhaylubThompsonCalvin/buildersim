@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% set active_tab = 'jobs' %}
-{% block title %}Actuals · {{ j.name }}{% endblock %}
+{% block title %}Actual costs · {{ j.name }}{% endblock %}
 {% block content %}
 
-<h1>Actuals</h1>
+<h1>Actual costs</h1>
 <p class="muted">{{ j.name }}. What the job REALLY took, recorded as facts.
   Missing actuals stay missing: an unrecorded quantity is a named gap,
   never a zero. Estimates and sealed revisions are never changed by

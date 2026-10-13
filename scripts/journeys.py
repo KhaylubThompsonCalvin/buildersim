@@ -95,6 +95,8 @@ def j5_estimate(run) -> None:
 def j6_assumptions(run) -> None:
     """See where the numbers came from."""
     open_seeded_job(run)
+    if run.page.locator("details.more-menu summary").count():
+        run.click("details.more-menu summary")
     run.click(any_of(run, "a:has-text('Where the numbers come from')", "a.btn:has-text('Lineage')"))
 
 

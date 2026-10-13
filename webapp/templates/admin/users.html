@@ -1,13 +1,15 @@
 {% extends "base.html" %}
-{% set active_tab = 'admin' %}
-{% block title %}Users{% endblock %}
+{% set active_tab = 'customers' %}
+{% block title %}Customers & team{% endblock %}
 {% block content %}
-<h1>Users</h1>
+<h1>Customers &amp; team</h1>
+<p class="muted">A customer gets portal access to see the jobs you assign to them and
+  message you. Every job's customer name is set on the job itself.</p>
 
 <form method="post" action="{{ url_for('admin.invite') }}" class="card">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
-  <div class="eyebrow">Invite a user</div>
+  <div class="eyebrow">Give a customer portal access</div>
   <div class="row">
     <label class="field" style="flex:2; margin:0">
       <span class="name">Email</span>
@@ -16,8 +18,8 @@
     <label class="field" style="flex:1; margin:0">
       <span class="name">Role</span>
       <select name="role">
-        <option value="end_user">End user</option>
-        <option value="admin">Admin</option>
+        <option value="end_user">Customer (portal access)</option>
+        <option value="admin">Admin (full access)</option>
       </select>
     </label>
     <button class="btn btn-primary" type="submit" style="align-self:flex-end">Invite</button>

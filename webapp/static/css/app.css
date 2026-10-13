@@ -327,6 +327,48 @@ details.lineage-drawer[open] summary { margin-bottom: 8px; }
   border: 1.5px dashed var(--line); border-radius: var(--radius);
 }
 
+/* ---------- job hub: steps in the contractor's order (UX sprint 2026-10-12) ---------- */
+.jobsteps {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px; margin: 14px 0 4px;
+}
+.jobstep {
+  display: flex; gap: 10px; align-items: flex-start; min-height: var(--tap);
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); color: var(--ink); text-decoration: none;
+}
+.jobstep:hover { border-color: var(--chalk); text-decoration: none; }
+.jobstep .num {
+  flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: .78rem; font-weight: 700; background: var(--line); color: var(--ink);
+}
+.jobstep strong { display: block; font-size: .9rem; }
+.jobstep .status { display: block; font-size: .78rem; color: var(--ink-soft); }
+.jobstep.started .num, .jobstep.ready .num { background: var(--chalk); color: #fff; }
+.jobstep.blocked .num { background: var(--gap); color: #fff; }
+.jobstep.here { border-color: var(--chalk); box-shadow: inset 0 0 0 1px var(--chalk); }
+.more-menu { position: relative; }
+.more-menu summary { list-style: none; }
+.more-menu summary::-webkit-details-marker { display: none; }
+.more-menu[open] .stack {
+  position: absolute; z-index: 20; margin-top: 6px; min-width: 240px;
+  padding: 10px 14px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.08);
+}
+.more-menu .stack a { display: block; padding: 8px 0; }
+.admin-section { margin-top: 18px; }
+
+/* ---------- navigation: phones keep the everyday tabs ---------- */
+.tabbar .rail-only { display: none; }
+.tabbar .phone-label { display: inline; }
+.tabbar .rail-label { display: none; }
+@media (min-width: 900px) {
+  .tabbar .rail-only { display: flex; }
+  .tabbar .phone-label { display: none; }
+  .tabbar .rail-label { display: inline; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

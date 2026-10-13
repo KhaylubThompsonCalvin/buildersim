@@ -17,9 +17,12 @@
     <a href="{{ url_for('jobs.new_job') }}" class="new-job"><span class="glyph">+</span><span>New job</span></a>
     <a href="{{ url_for('pages.dashboard') }}" class="{{ 'active' if active_tab == 'dashboard' }}"><span class="glyph">⌂</span><span>Today</span></a>
     <a href="{{ url_for('jobs.job_list') }}" class="{{ 'active' if active_tab == 'jobs' }}"><span class="glyph">▤</span><span>Jobs</span></a>
-    <a href="{{ url_for('pages.price_book') }}" class="{{ 'active' if active_tab == 'pricebook' }}"><span class="glyph">$</span><span>Price book</span></a>
-    <a href="{{ url_for('admin.home') }}" class="{{ 'active' if active_tab == 'admin' }}"><span class="glyph">⛭</span><span>Admin</span></a>
-    <a href="{{ url_for('pages.settings') }}" class="{{ 'active' if active_tab == 'settings' }}"><span class="glyph">⚙</span><span>Settings</span></a>
+    <a href="{{ url_for('schedule.week_view') }}" class="{{ 'active' if active_tab == 'schedule' }}"><span class="glyph">▦</span><span>Schedule</span></a>
+    <a href="{{ url_for('admin.users') }}" class="{{ 'active' if active_tab == 'customers' }}"><span class="glyph">☺</span><span>Customers</span></a>
+    <a href="{{ url_for('pages.price_book') }}" class="rail-only {{ 'active' if active_tab == 'pricebook' }}"><span class="glyph">$</span><span>Price book</span></a>
+    <a href="{{ url_for('admin.analytics') }}" class="rail-only {{ 'active' if active_tab == 'reports' }}"><span class="glyph">▥</span><span>Reports</span></a>
+    <a href="{{ url_for('pages.settings') }}" class="rail-only {{ 'active' if active_tab == 'settings' }}"><span class="glyph">⚙</span><span>Settings</span></a>
+    <a href="{{ url_for('admin.home') }}" class="{{ 'active' if active_tab == 'admin' }}"><span class="glyph">⛭</span><span class="phone-label">More</span><span class="rail-label">Admin</span></a>
   </nav>
   {% elif current_user %}
   <nav class="tabbar" aria-label="Main">

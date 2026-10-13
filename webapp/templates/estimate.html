@@ -9,17 +9,42 @@
   <span class="spacer"></span>
   {{ status_badge(j.status) }}
 </div>
-<p class="muted">{{ j.client or 'No customer set' }} · ZIP {{ j.job.site_zip }}
-  · revision {{ j.revision_number }} of {{ j.revisions | length }}, priced {{ j.priced_on.isoformat() }}</p>
+<p class="muted">Customer: {{ j.client or 'not set' }}
+  {%- if progress.portal_email %} · portal access: {{ progress.portal_email }}
+  {%- else %} · <a href="{{ url_for('admin.users') }}">give the customer portal access</a>{% endif %}
+  · ZIP {{ j.job.site_zip }} · price version {{ j.revision_number }} of {{ j.revisions | length }}, priced {{ j.priced_on.isoformat() }}</p>
 
-<div class="btn-row" style="margin: 12px 0 18px">
-  <a class="btn" href="{{ url_for('measure.measure', slug=j.slug) }}">Measure</a>
-  <a class="btn" href="{{ url_for('jobs.lineage', slug=j.slug) }}">Lineage</a>
-  <a class="btn" href="{{ url_for('jobs.revisions', slug=j.slug) }}">Revisions</a>
-  <a class="btn" href="{{ url_for('jobs.steps', slug=j.slug) }}">Field steps</a>
-  <a class="btn" href="{{ url_for('jobs.actuals', slug=j.slug) }}">Actuals</a>
-  <a class="btn" href="{{ url_for('schedule.job_schedule', slug=j.slug) }}">Schedule</a>
-  <a class="btn btn-primary" href="{{ url_for('jobs.proposal', slug=j.slug) }}">Client proposal</a>
+<nav class="jobsteps" aria-label="Job steps">
+  {% for s in progress.steps %}
+  <a class="jobstep {{ s.state }} {{ 'here' if s.key == 'estimate' }}" href="{{ url_for(s.endpoint, slug=j.slug) }}"
+     {% if s.key == 'estimate' %}aria-current="page"{% endif %}>
+    <span class="num">{{ loop.index }}</span>
+    <span><strong>{{ s.title }}</strong><span class="status">{{ s.status }}</span></span>
+  </a>
+  {% endfor %}
+</nav>
+
+{% set nxt = progress.next %}
+<div class="btn-row" style="margin: 12px 0 18px; align-items: center">
+  {% if nxt == 'measure' %}
+    <a class="btn btn-primary" href="{{ url_for('measure.measure', slug=j.slug) }}">Next: measure the space →</a>
+  {% elif nxt == 'estimate' %}
+    <a class="btn btn-primary" href="{{ url_for('jobs.proposal', slug=j.slug) }}">Next: see what the proposal still needs →</a>
+  {% elif nxt == 'proposal' %}
+    <a class="btn btn-primary" href="{{ url_for('jobs.proposal', slug=j.slug) }}">Next: review the proposal →</a>
+  {% elif nxt == 'actuals' %}
+    <a class="btn btn-primary" href="{{ url_for('jobs.actuals', slug=j.slug) }}">Next: record actual costs →</a>
+  {% else %}
+    <a class="btn btn-primary" href="{{ url_for('schedule.job_schedule', slug=j.slug) }}">Next: open the schedule →</a>
+  {% endif %}
+  <details class="more-menu">
+    <summary class="btn btn-quiet">Details</summary>
+    <div class="stack">
+      <a href="{{ url_for('jobs.lineage', slug=j.slug) }}">Where the numbers come from</a>
+      <a href="{{ url_for('jobs.revisions', slug=j.slug) }}">Price history (reprice)</a>
+      <a href="{{ url_for('jobs.steps', slug=j.slug) }}">Field steps for the crew</a>
+    </div>
+  </details>
 </div>
 
 <div class="grid-2" style="align-items: start">

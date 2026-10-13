@@ -2,65 +2,78 @@
 {% set active_tab = 'admin' %}
 {% block title %}Admin{% endblock %}
 {% block content %}
+
 <h1>Admin</h1>
 <p class="muted">{{ counts.users }} users · {{ counts.jobs }} jobs ·
   {{ counts.messages }} messages · {{ counts.emails }} emails</p>
-<div class="grid-2">
-  <a class="joblink" href="{{ url_for('admin.users') }}"><div class="card">
-    <h2>Users &amp; invitations</h2>
-    <p class="muted">Invite end users, resend or revoke invitations,
-      disable and reactivate accounts, assign jobs, send messages.</p>
-  </div></a>
-  <a class="joblink" href="{{ url_for('jobs.job_list') }}"><div class="card">
-    <h2>Jobs</h2>
-    <p class="muted">The estimating workspace: measurements, estimates,
-      lineage, revisions, proposals.</p>
-  </div></a>
-  <a class="joblink" href="{{ url_for('admin.communications') }}"><div class="card">
-    <h2>Communications</h2>
-    <p class="muted">Every admin-originated message and its honest email
-      delivery status.</p>
-  </div></a>
-  <a class="joblink" href="{{ url_for('admin.database') }}"><div class="card">
-    <h2>Database</h2>
-    <p class="muted">Health, migration revision, tables, row counts,
-      read-only browsing, backups.</p>
-  </div></a>
-  <a class="joblink" href="{{ url_for('schedule.week_view') }}"><div class="card">
-    <h2>Schedule &amp; crews</h2>
-    <p class="muted">Week view of planned work, crew members, conflicts
-      named, planned time kept separate from actual time.</p>
-  </div></a>
-  <a class="joblink" href="{{ url_for('admin.devices') }}"><div class="card">
-    <h2>Device credentials</h2>
-    <p class="muted">Register capture clients (future RoomPlan/ARCore/laser
-      apps). Ingestion-only bearer tokens, shown once, revocable.</p>
-  </div></a>
-  <a class="joblink" href="{{ url_for('admin.analytics') }}"><div class="card">
-    <h2>Analytics</h2>
-    <p class="muted">Honest metrics from persisted data, with definitions;
-      CSV export for future BI tools. Unknown renders unavailable, not zero.</p>
-  </div></a>
-  <a class="joblink" href="{{ url_for('admin.measurement_providers') }}"><div class="card">
-    <h2>Measurement providers</h2>
-    <p class="muted">Every way a measurement enters the system: manual,
-      import, simulated scan, and future hardware bridges.</p>
-  </div></a>
-  <a class="joblink" href="{{ url_for('pages.price_book') }}"><div class="card">
-    <h2>Price book</h2>
-    <p class="muted">Material prices with supplier, date, and confidence.</p>
-  </div></a>
-  <a class="joblink" href="{{ url_for('price_intel.index') }}"><div class="card">
-    <h2>Price intelligence</h2>
-    <p class="muted">Observed candidate prices beside your book: honest
-      comparison, named gaps, explicit acceptance. Supports estimating.</p>
-  </div></a>
-  {% if not config.PRODUCTION %}
-  <a class="joblink" href="{{ url_for('admin.outbox') }}"><div class="card">
-    <h2>Dev email outbox <span class="badge badge-sim">DEVELOPMENT ONLY</span></h2>
-    <p class="muted">Inspect generated invitations, verification links, and
-      messages without a real email provider.</p>
-  </div></a>
-  {% endif %}
-</div>
+
+<section class="admin-section">
+  <h2>Your business</h2>
+  <div class="grid-2">
+    <a class="joblink" href="{{ url_for('jobs.job_list') }}"><div class="card">
+      <h2>Jobs</h2>
+      <p class="muted">Measurements, estimates, proposals, schedule, and actual costs for every job.</p>
+    </div></a>
+    <a class="joblink" href="{{ url_for('schedule.week_view') }}"><div class="card">
+      <h2>Schedule &amp; crews</h2>
+      <p class="muted">Week view of planned work, crew members, conflicts
+        named, planned time kept separate from actual time.</p>
+    </div></a>
+    <a class="joblink" href="{{ url_for('admin.users') }}"><div class="card">
+      <h2>Customers &amp; team (users &amp; invitations)</h2>
+      <p class="muted">Give customers portal access, assign their jobs, send
+        messages; resend, revoke, disable, or reactivate accounts.</p>
+    </div></a>
+    <a class="joblink" href="{{ url_for('admin.communications') }}"><div class="card">
+      <h2>Communications</h2>
+      <p class="muted">Every message you sent and its honest email delivery status.</p>
+    </div></a>
+    <a class="joblink" href="{{ url_for('admin.analytics') }}"><div class="card">
+      <h2>Reports (analytics)</h2>
+      <p class="muted">Honest metrics from saved data, with definitions;
+        CSV export. Unknown shows as unavailable, never zero.</p>
+    </div></a>
+    <a class="joblink" href="{{ url_for('pages.price_book') }}"><div class="card">
+      <h2>Price book</h2>
+      <p class="muted">Material prices with supplier, date, and confidence.</p>
+    </div></a>
+    <a class="joblink" href="{{ url_for('price_intel.index') }}"><div class="card">
+      <h2>Price intelligence</h2>
+      <p class="muted">Observed candidate prices beside your book: honest
+        comparison, named gaps, explicit acceptance.</p>
+    </div></a>
+    <a class="joblink" href="{{ url_for('pages.settings') }}"><div class="card">
+      <h2>Settings</h2>
+      <p class="muted">Business name, proposal terms, overhead, margin, labor burden, and price staleness windows.</p>
+    </div></a>
+  </div>
+</section>
+
+<section class="admin-section">
+  <h2>System</h2>
+  <div class="grid-2">
+    <a class="joblink" href="{{ url_for('admin.database') }}"><div class="card">
+      <h2>Database</h2>
+      <p class="muted">Health, migration revision, tables, row counts,
+        read-only browsing, backups.</p>
+    </div></a>
+    <a class="joblink" href="{{ url_for('admin.devices') }}"><div class="card">
+      <h2>Device credentials</h2>
+      <p class="muted">Register the phone and tablet capture apps (built, not yet
+        field-tested). Ingestion-only tokens, shown once, revocable.</p>
+    </div></a>
+    <a class="joblink" href="{{ url_for('admin.measurement_providers') }}"><div class="card">
+      <h2>Measurement providers</h2>
+      <p class="muted">Every way a measurement enters the system: by hand,
+        import, simulated scan, and the device apps.</p>
+    </div></a>
+    {% if not config.PRODUCTION %}
+    <a class="joblink" href="{{ url_for('admin.outbox') }}"><div class="card">
+      <h2>Dev email outbox <span class="badge badge-sim">DEVELOPMENT ONLY</span></h2>
+      <p class="muted">Inspect generated invitations, verification links, and
+        messages without a real email provider.</p>
+    </div></a>
+    {% endif %}
+  </div>
+</section>
 {% endblock %}

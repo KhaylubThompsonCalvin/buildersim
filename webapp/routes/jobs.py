@@ -66,9 +66,11 @@ def create_job():
 @bp.get("/<slug>")
 @admin_required
 def estimate(slug: str):
+    from webapp.services.progress import job_progress
     view = _job_or_404(slug)
     return render_template(
         "estimate.html", j=view, scope_quantity=scope_quantity,
+        progress=job_progress(g.db, g.store, view, _biz()),
     )
 
 
