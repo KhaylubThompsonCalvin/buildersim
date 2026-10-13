@@ -47,6 +47,13 @@
 </div>
 
 {% set nxt = progress.next %}
+{% set changed = price_changes(j) %}
+{% if changed %}
+<div class="price-update-note" role="status">
+  <span><strong>{{ changed | length }} price{{ '' if changed | length == 1 else 's' }} changed</strong> since this version was priced. The estimate keeps its prices until you apply the new ones.</span>
+  <a class="btn" href="{{ url_for('jobs.price_updates', slug=j.slug) }}">Review the changes</a>
+</div>
+{% endif %}
 <div class="btn-row" style="margin: 12px 0 18px; align-items: center">
   {% if nxt == 'measure' %}
     {% if j.measurements | selectattr('usable') | list %}
@@ -149,7 +156,7 @@
   <div>
     <section class="card">
       <div class="eyebrow">Internal: never shown to the client</div>
-      {% if demo_notice %}<div class="sample-note" role="note">SAMPLE DATA: these prices and wages come from a fictional supplier and a stored sample wage file. This is not a real quote.</div>{% endif %}
+      {% if demo_notice and uses_samples(j) %}<div class="sample-note" role="note">{{ sample_note(j) }}</div>{% endif %}
       {% if not j.rollup.cost_only and j.report.resolved_lines == 0 %}
       <div class="cost-only" style="margin-bottom: 10px">
         Nothing sourced yet: every line is an open gap, so these totals are

@@ -11,7 +11,7 @@
 
 {% if p %}
 <div class="proposal-sheet" style="margin-top:14px">
-  {% if demo_notice %}<div class="sample-note" role="note">SAMPLE: built from demo data. Not a real quote.</div>{% endif %}
+  {% if demo_notice and uses_samples(store.view(row)) %}<div class="sample-note" role="note">SAMPLE: built from demo data. Not a real quote.</div>{% endif %}
   <header>
     <h2 style="margin:0">{{ p.business_name }}</h2>
     <p class="muted" style="margin:2px 0 0">Proposal {{ p.proposal_number }} · {{ p.proposal_date }}</p>

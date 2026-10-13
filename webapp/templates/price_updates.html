@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import money, confidence_badge, sample_tag %}
+{% set active_tab = 'jobs' %}
+{% block title %}Price updates · {{ j.name }}{% endblock %}
+{% block content %}
+
+<h1>Price updates</h1>
+<p class="muted">{{ j.name }}, price version {{ j.current.number }}, priced {{ j.current.priced_on }}.
+  The estimate keeps the prices it was built with. This page compares them with
+  today's price book and labor rates; nothing changes until you apply them.</p>
+
+{% if changes %}
+<section class="card">
+  <div class="eyebrow">{{ changes | length }} price{{ '' if changes | length == 1 else 's' }} changed since this version</div>
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>Work item</th><th>Line</th><th>In this estimate</th><th>Today</th></tr></thead>
+    <tbody>
+    {% for c in changes %}
+      <tr>
+        <td>{{ c.work_item }}</td>
+        <td>{{ c.what }}{% if c.kind == 'labor' %} <span class="muted">(hourly wage)</span>{% endif %}</td>
+        <td>{% if c.old.included %}{{ money(c.old.value) }}{% else %}<span class="badge badge-gap">gap</span>{% endif %}
+          <div class="src">{{ c.old.source }}{% if c.old.as_of %} · {{ c.old.as_of }}{% endif %} {{ sample_tag(c.old.source, demo_notice) }}</div></td>
+        <td>{% if c.new.included %}<strong>{{ money(c.new.value) }}</strong>{% else %}<span class="badge badge-gap">gap</span>{% endif %}
+          <div class="src">{{ c.new.source }}{% if c.new.as_of %} · {{ c.new.as_of }}{% endif %} {{ sample_tag(c.new.source, demo_notice) }}</div>
+          {% if c.becomes_priced %}<div class="src" style="color: var(--ok)">a gap gets a price</div>{% endif %}
+          {% if c.becomes_gap %}<div class="src" style="color: var(--gap)">becomes a gap (left out of the total)</div>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="btn-row" style="margin-top: 12px">
+    <form method="post" action="{{ url_for('jobs.reprice', slug=j.slug) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" type="submit">Apply today's prices (new price version)</button>
+    </form>
+    <a class="btn btn-quiet" href="{{ url_for('jobs.estimate', slug=j.slug) }}">Keep this version</a>
+  </div>
+  <p class="muted" style="font-size:.82rem; margin: 8px 0 0">Applying keeps version {{ j.current.number }} unchanged and adds version {{ j.current.number + 1 }}. If the customer already approved, they will see that the price changed.</p>
+</section>
+{% else %}
+<section class="card">
+  <p style="margin:0">Every price in this estimate matches today's price book and labor rates.</p>
+</section>
+{% endif %}
+
+<p style="margin-top: 14px"><a href="{{ url_for('jobs.estimate', slug=j.slug) }}">← Back to estimate</a></p>
+{% endblock %}

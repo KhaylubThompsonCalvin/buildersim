@@ -125,6 +125,16 @@ def revisions(slug: str):
     return render_template("revisions.html", j=_job_or_404(slug))
 
 
+@bp.get("/<slug>/price-updates")
+@admin_required
+def price_updates(slug: str):
+    """Compare the sealed price version with today's prices; change nothing."""
+    from webapp.services import price_updates as updates
+    view = _job_or_404(slug)
+    return render_template("price_updates.html", j=view,
+                           changes=updates.changes(g.store, view))
+
+
 @bp.post("/<slug>/reprice")
 @admin_required
 def reprice(slug: str):

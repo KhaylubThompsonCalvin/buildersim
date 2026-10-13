@@ -71,6 +71,23 @@
     </form>
   </section>
 
+  <section class="card" id="labor-rates">
+    <form method="post" action="{{ url_for('pages.settings_labor_rates') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="eyebrow">Your labor rates (base hourly wage, before burden)</div>
+      <p class="muted" style="margin:0 0 10px">What you pay each trade per hour. These come first when pricing labor;
+        burden below is added on top. A blank trade falls back to the stored sample wage
+        (carpenters only) or stays a named gap. Each rate keeps the date you entered it.</p>
+      {% for soc, name in trades %}
+      {% set rate = labor_rates.get(soc) %}
+      <label class="field"><span class="name">{{ name }} <span class="muted" style="font-weight:400">SOC {{ soc }}{% if rate %} · entered {{ rate.as_of }}{% endif %}</span></span>
+        <input type="text" name="wage_{{ soc }}" inputmode="decimal" placeholder="e.g. 34.50"
+               value="{{ rate.wage if rate else '' }}"></label>
+      {% endfor %}
+      <button class="btn btn-primary" type="submit">Save labor rates</button>
+    </form>
+  </section>
+
   <section class="card">
     <form method="post" action="{{ url_for('pages.settings_burden') }}">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

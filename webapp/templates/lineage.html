@@ -7,7 +7,7 @@
 <h1>Where did these numbers come from?</h1>
 <p class="muted">{{ j.name }} · revision {{ j.revision_number }} · priced {{ j.priced_on.isoformat() }}.
   Every value on the estimate, its source, its date, and how it was computed.</p>
-{% if demo_notice %}<div class="sample-note" role="note">SAMPLE DATA: "Golden" is a fictional sample supplier, and the BLS wage is read from a stored sample file, not looked up live. "Confirmed" here means the sample record is complete, not that a real supplier or agency verified it.</div>{% endif %}
+{% if demo_notice and uses_samples(j) %}<div class="sample-note" role="note">SAMPLE DATA: "Golden" is a fictional sample supplier, and the BLS wage is read from a stored sample file, not looked up live. "Confirmed" here means the sample record is complete, not that a real supplier or agency verified it.</div>{% endif %}
 
 <div class="card">
   <div class="table-scroll">

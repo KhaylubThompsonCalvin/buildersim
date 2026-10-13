@@ -43,6 +43,7 @@ SEED_DEFAULTS: dict[str, dict] = {
         "general_liability": "0.024", "benefits": "0.05",
     },
     "staleness_windows": {"default": 90, "bls:oews": 730, "bls:ppi": 90},
+    "labor_rates": {},       # the contractor's own base wages by SOC; none until entered
 }
 
 

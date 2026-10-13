@@ -269,12 +269,23 @@ def create_app(config: dict | None = None) -> Flask:
                        email_provider=app.extensions["email_provider"].name,
                        migrations_current=current == head),             200 if healthy else 503
 
+    def _demo_notice():
+        """Demo mode only, and only as true as the data: see services/data_status."""
+        if not app.config["DEMO_MODE"] or g.get("db") is None:
+            return None
+        from webapp.services import data_status
+        return data_status.banner(data_status.status(g.db))
+
     @app.context_processor
     def _globals() -> dict:
         return {
-            "demo_notice": (
-                "Demo workspace: sample data throughout. Prices are samples, not real quotes."
-                if app.config["DEMO_MODE"] else None),
+            "demo_notice": _demo_notice(),
+            "uses_samples": lambda view: __import__(
+                "webapp.services.data_status", fromlist=["uses_samples"]).uses_samples(view),
+            "sample_note": lambda view: __import__(
+                "webapp.services.data_status", fromlist=["sample_note"]).sample_note(view),
+            "price_changes": lambda view: __import__(
+                "webapp.services.price_updates", fromlist=["changes"]).changes(g.store, view),
             "store": g.get("store"),
             "current_user": g.get("current_user"),
             "csrf_token": security.csrf_token,

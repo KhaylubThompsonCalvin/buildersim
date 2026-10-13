@@ -231,9 +231,11 @@ class DbStore:
         return rows
 
     def chain(self, book_rows: dict[str, BookRow] | None = None) -> ProviderChain:
+        from webapp.services.labor_rates import ContractorRateProvider, get_rates
         return ProviderChain([
             LocalBookProvider(book_rows if book_rows is not None
                               else self._book_rows()),
+            ContractorRateProvider(get_rates(self.db)),     # the contractor's own rates first
             BlsLaborProvider(fetch=_recorded_fetch, crosswalk=self._crosswalk),
         ])
 

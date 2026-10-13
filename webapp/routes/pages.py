@@ -207,6 +207,8 @@ def _settings_context(error: str | None = None, saved: str | None = None):
         estimating=settings_service.get_group(g.db, "estimating_defaults"),
         burden=settings_service.get_group(g.db, "burden_defaults"),
         windows=settings_service.get_group(g.db, "staleness_windows"),
+        labor_rates=__import__("webapp.services.labor_rates", fromlist=["get_rates"]).get_rates(g.db),
+        trades=__import__("webapp.services.labor_rates", fromlist=["TRADES"]).TRADES,
         error=error, saved=saved,
     )
 
@@ -247,6 +249,18 @@ def settings_estimating():
 def settings_burden():
     return _save("burden", lambda:
                  settings_service.save_burden_defaults(g.db, request.form))
+
+
+@bp.post("/settings/labor-rates")
+@admin_required
+def settings_labor_rates():
+    from webapp.services import labor_rates
+    try:
+        labor_rates.save_rates(g.db, request.form)
+    except labor_rates.LaborRateError as exc:
+        return render_template("settings.html",
+                               **_settings_context(error=str(exc))), 400
+    return redirect(url_for("pages.settings", saved="labor-rates") + "#labor-rates")
 
 
 @bp.post("/settings/staleness")
