@@ -84,3 +84,36 @@ Escalations (not done; the owner decides): connecting the job's Customer field t
 | PF-7 Admin mixes daily work with system tools | `admin/home.html` | REQ-7 Admin separates the business from the system | UX-7 | page test |
 
 Results after implementation: see section 6 (added after the `after` audit).
+
+## 6. Results (label `after`, same harness, same journeys, same isolated demo data)
+
+| ID | Journey | Before: done / clicks / loads | After: done / clicks / loads | Change |
+|---|---|---|---|---|
+| J1 | Open the job needing attention | yes / 1 / 1 | yes / 1 / 1 | same |
+| J2 | Add a customer | yes / 3 / 3 | yes / 2 / 2 | 1 fewer click and page (Customers in the nav) |
+| J3 | Create a job | yes / 2 / 2 | yes / 2 / 2 | same; false "demo memory" claim gone |
+| J4 | Measure Wall A by hand into the estimate | **no** (dead end after 6) | **yes / 5 / 1** | now possible |
+| J5 | Open an estimate | yes / 2 / 2 | yes / 2 / 2 | same |
+| J6 | See where the numbers come from | yes / 3 / 3 | yes / 3 / 3 | same (kept visible on purpose; an interim version hid it under Details and measured 4, so it was moved back) |
+| J7 | Review the proposal | yes / 3 / 3 | yes / 3 / 3 | same clicks; now a numbered step with its status |
+| J8 | See the schedule | yes / 2 / 2 | yes / 1 / 1 | 1 fewer (Schedule in the nav) |
+| J9 | Actual costs, then reports | yes / 5 / 5 | desktop yes / 4 / 4; phone yes / 5 / 5 | 1 fewer on desktop; phones reach Reports through More |
+
+Totals for the eight journeys that worked before (J1 to J3, J5 to J9), desktop: 21 clicks before, 18 after. The one that did not work (J4) now works in 5 clicks.
+
+**Measured:** task completion, clicks, typed fields, page loads, and the automated page checks (desktop and phone width). **Not measured (GAP until the brother walkthrough):** whether a contractor understands the screens, finds the right step without help, or trusts the numbers. The click counts assume the user already knows where to go; the walkthrough is the real test.
+
+**Accessibility (automated, narrow):** the after run found no unlabeled fields, unnamed controls, missing alt text, heading-count problems, or tap targets under 24px. Two findings along the way were fixed: the Details menu pushed the page sideways on phones (fixed: it opens in place under 720px), and the checker itself reported closed-menu links as unnamed (checker fixed). One intermittent finding remains: the customer detail page measured wider than the window once during load, then 1280px exactly on a settled page; not reproduced (GAP: investigate if it reappears).
+
+**Tests:** full suite green after the changes: 454 passed, 2 live-network tests deselected by the project default (440 before the sprint plus 14 new), including `tests/test_ux_contractor_flow.py` and the headless owner tour, which now follows the new Measure path.
+
+### Product finding to test (completed trail)
+| Requirement | Implementation (commit) | Test result |
+|---|---|---|
+| REQ-1 hand-entered Wall A feeds the estimate | `449bf28` measure route, manual form, review checklist | 5 tests pass; J4 FAIL to OK (5 clicks) |
+| REQ-2 no false claims | `449bf28` five texts corrected | 1 test passes |
+| REQ-3 hand entry first | `449bf28` capability screen | 1 test passes; J4 path starts with it |
+| REQ-4 Schedule, Customers, Reports in the nav | `381199b` base.html, active tabs | 2 tests pass; J2 3 to 2, J8 2 to 1, J9 5 to 4 (desktop) |
+| REQ-5 job page steps and one next action | `381199b` progress.py, estimate.html; gap wording in the follow-up commit | 3 tests pass; J7 same clicks, steps visible |
+| REQ-6 customer and portal access on the job | `381199b` estimate.html, Customers page | 1 test passes |
+| REQ-7 Admin split | `381199b` admin/home.html | 1 test passes |

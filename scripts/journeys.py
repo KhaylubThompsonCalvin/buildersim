@@ -15,11 +15,16 @@ SEEDED_JOB = "Kitchen remodel - Smith"
 
 def any_of(run, *selectors: str) -> str:
     """The first selector that is visible on the page (old or new label)."""
-    for s in selectors:
-        loc = run.page.locator(s)
-        if loc.count() and loc.first.is_visible():
-            return s
-    raise AssertionError("none visible: " + " | ".join(selectors))
+    import time
+    deadline = time.monotonic() + 3.0   # HTMX swaps can land just after networkidle
+    while True:
+        for s in selectors:
+            loc = run.page.locator(s)
+            if loc.count() and loc.first.is_visible():
+                return s
+        if time.monotonic() > deadline:
+            raise AssertionError("none visible: " + " | ".join(selectors))
+        run.page.wait_for_timeout(150)
 
 
 def open_seeded_job(run) -> None:
@@ -95,8 +100,6 @@ def j5_estimate(run) -> None:
 def j6_assumptions(run) -> None:
     """See where the numbers came from."""
     open_seeded_job(run)
-    if run.page.locator("details.more-menu summary").count():
-        run.click("details.more-menu summary")
     run.click(any_of(run, "a:has-text('Where the numbers come from')", "a.btn:has-text('Lineage')"))
 
 

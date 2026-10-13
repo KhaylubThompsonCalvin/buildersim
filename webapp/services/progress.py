@@ -59,11 +59,13 @@ def job_progress(db, store, view, business: dict) -> dict:
              "started" if usable else "todo"),
         Step("estimate", "Estimate", "jobs.estimate",
              (plural(len(items), "work item")
-              + (f", {plural(gaps, 'number')} still need a source" if gaps else ""))
+              + (f", {plural(gaps, 'number')} still {'needs' if gaps == 1 else 'need'} a source" if gaps else ""))
              if items else "nothing to price yet",
              "started" if items else "todo"),
         Step("proposal", "Proposal", "jobs.proposal",
-             "ready to review" if proposal_ok else "not ready yet",
+             ("ready to review" if not gaps
+              else f"preview ready; {plural(gaps, 'number')} still {'needs' if gaps == 1 else 'need'} a source first")
+             if proposal_ok else "not ready yet",
              "ready" if proposal_ok else ("blocked" if items else "todo")),
         Step("schedule", "Schedule", "schedule.job_schedule",
              (f"{plural(planned, 'work block')} planned"

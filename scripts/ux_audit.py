@@ -37,7 +37,8 @@ import owner_tour  # noqa: E402  (isolated bootstrap; pins the outbox provider)
 A11Y_JS = r"""() => {
   const out = [];
   const visible = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
-  const name = e => (e.getAttribute('aria-label') || e.innerText || e.value || e.title || '').trim();
+  // textContent, not innerText: links inside a closed <details> have no rendered text
+  const name = e => (e.getAttribute('aria-label') || e.textContent || e.value || e.title || '').trim();
   document.querySelectorAll('input:not([type=hidden]), select, textarea').forEach(e => {
     if (!visible(e)) return;
     const labelled = e.closest('label') || (e.id && document.querySelector(`label[for="${e.id}"]`))

@@ -180,3 +180,10 @@ def test_admin_separates_business_from_system(admin_client):
     html = admin_client.get("/admin/").get_data(as_text=True)
     assert html.index("Your business") < html.index("Schedule &amp; crews") < html.index(">System<")
     assert html.index(">System<") < html.index("Device credentials")
+
+
+def test_proposal_step_names_open_gaps_instead_of_saying_ready(admin_client):
+    # kitchen-smith carries one unresolved wage (cement mason): never "ready" silently
+    html = admin_client.get("/jobs/kitchen-smith").get_data(as_text=True)
+    assert "preview ready; 1 number still needs a source first" in html
+    assert "1 number still needs a source" in html
