@@ -97,10 +97,10 @@ with sync_playwright() as pw:
             break
         buttons.first.click()
         page.wait_for_timeout(600)
-    page.click("button:has-text('Add confirmed to estimate')")
+    page.click("button:has-text('Add selected to the estimate')")
     page.wait_for_url(lambda u: "measure" not in u)
     check("measurements to engine-priced estimate",
-          "Wall A (scanned)" in page.content())
+          "Wall A - framing" in page.content())
     page.goto(BASE + f"/jobs/{slug}/lineage")
     check("lineage", "book:" in page.content())
     page.goto(BASE + f"/jobs/{slug}/revisions")

@@ -76,7 +76,7 @@ def job_progress(db, store, view, business: dict) -> dict:
              "started" if actuals else "todo"),
     ]
     if not items:
-        next_key = "measure"
+        next_key = "measure"        # the Measure page holds the suggestions once values are confirmed
     elif not proposal_ok:
         next_key = "estimate"
     elif not planned:

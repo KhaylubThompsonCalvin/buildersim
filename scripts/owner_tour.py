@@ -235,13 +235,15 @@ class Tour:
         self.login_admin()
         slug = self._need_job()
         self.goto(f"/jobs/{slug}/measure/")
+        say("Turn measurements into work: confirmed walls become framing,")
+        say("drywall, and paint, each size with its source.")
         if self.page.locator(
-                "button:has-text('Add confirmed to estimate')").count():
-            self.page.click("button:has-text('Add confirmed to estimate')")
+                "button:has-text('Add selected to the estimate')").count():
+            self.page.click("button:has-text('Add selected to the estimate')")
             self.page.wait_for_load_state()
         self.goto(f"/jobs/{slug}")
         body = self.page.content()
-        assert "Wall A (scanned)" in body
+        assert "Wall A - framing" in body
         say("The engine priced the confirmed measurements: takeoff turned")
         say("wall dimensions into studs, plates, nails, and carpenter")
         say("hours. The right panel is the internal roll-up: materials,")

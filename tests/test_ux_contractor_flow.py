@@ -38,7 +38,7 @@ def test_hand_entered_wall_a_builds_the_estimate(app, admin_client):
     store.db.commit()
     assert _hand(admin_client, view.slug, "wall_a.length", "12").status_code == 200
     review = _hand(admin_client, view.slug, "wall_a.height", "8").get_data(as_text=True)
-    assert "Wall A length ready" in review and "Wall A height ready" in review
+    assert "Wall A - framing" in review and "12 ft x 8 ft = 96 sf" in review
     response = admin_client.post(
         f"/jobs/{view.slug}/measure/apply", data={"_csrf": CSRF})
     assert response.status_code == 302
@@ -86,7 +86,7 @@ def test_a_note_measurement_stays_out_of_the_estimate(app, admin_client):
     fresh = store.get(view.slug)
     assert [m.key for m in fresh.measurements] == ["manual.1"]
     html = admin_client.get(f"/jobs/{view.slug}/measure/").get_data(as_text=True)
-    assert "Wall A length still needed" in html
+    assert "Turn measurements into work" not in html      # a note alone suggests no work
 
 
 def test_scanned_wall_keeps_its_scanned_name(app, admin_client):

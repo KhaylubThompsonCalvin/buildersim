@@ -277,6 +277,8 @@ def create_app(config: dict | None = None) -> Flask:
             "store": g.get("store"),
             "current_user": g.get("current_user"),
             "csrf_token": security.csrf_token,
+            "suggest_work": lambda view: __import__(
+                "webapp.services.suggest", fromlist=["build"]).build(view, g.store),
             "get_measurement_providers": lambda: [
                 info for info, _p in __import__(
                     "webapp.services.measurement",

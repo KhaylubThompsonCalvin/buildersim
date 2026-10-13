@@ -14,25 +14,46 @@
     {% endfor %}
   </div>
 
-  {% set have = j.measurements | selectattr('usable') | map(attribute='key') | list %}
-  <div class="card flat" style="margin-top: 14px">
-    <div class="eyebrow">For the estimate</div>
-    <div class="row" style="margin: 4px 0 10px">
-      <span class="badge badge-{{ 'confirmed' if 'wall_a.length' in have else 'gap' }}"><span class="tick"></span>Wall A length {{ 'ready' if 'wall_a.length' in have else 'still needed' }}</span>
-      <span class="badge badge-{{ 'confirmed' if 'wall_a.height' in have else 'gap' }}"><span class="tick"></span>Wall A height {{ 'ready' if 'wall_a.height' in have else 'still needed' }}</span>
+  {% set groups = suggest_work(j) %}
+  {% if groups %}
+  {% set on_estimate = j.row.work_items | map(attribute='name') | list %}
+  <form method="post" action="{{ url_for('measure.add_suggested', slug=j.slug) }}" class="card suggest-panel" style="margin-top: 14px">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="eyebrow">Turn measurements into work</div>
+    <p class="muted" style="margin:2px 0 10px">Built only from confirmed measurements. Every size keeps its source; areas show their arithmetic.</p>
+    {% for grp in groups %}
+      <div class="suggest-group">
+        <strong>{{ grp.title }}</strong>
+        {% if grp.waiting %}
+          <p class="muted" style="margin:2px 0 0; color: var(--gap)">Confirm {{ grp.waiting | join(' and ') }} first; unconfirmed camera values never become work.</p>
+        {% endif %}
+        {% for s in grp.suggestions %}
+          <label class="suggest-row">
+            {% if s.name in on_estimate %}
+              <input type="checkbox" disabled>
+              <span><span>{{ s.name }}</span> <span class="badge badge-confirmed"><span class="tick"></span>on the estimate</span></span>
+            {% else %}
+              <input type="checkbox" name="suggestion" value="{{ s.id }}" checked>
+              <span><span>{{ s.name }}</span><span class="src suggest-how">{{ s.explain }}</span></span>
+            {% endif %}
+          </label>
+        {% endfor %}
+      </div>
+    {% endfor %}
+    {% if groups | map(attribute='suggestions') | select | list %}
+    <div class="btn-row" style="margin-top:10px">
+      <button class="btn btn-primary" type="submit">Add selected to the estimate</button>
     </div>
+    {% endif %}
+  </form>
+  {% endif %}
+
+  <div class="card flat" style="margin-top: 14px">
     <p class="muted" style="margin: 0 0 10px">
       Only confirmed or corrected values can feed the estimate - an unverified
       camera guess is a gap with a name, not an input.
     </p>
     <div class="btn-row">
-      {% set usable = j.measurements | selectattr('usable') | list %}
-      <form method="post" action="{{ url_for('measure.apply', slug=j.slug) }}">
-        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-        <button class="btn btn-primary" type="submit"
-                {% if not ('wall_a.length' in have and 'wall_a.height' in have) %}disabled{% endif %}>
-          Add confirmed to estimate →</button>
-      </form>
       <button class="btn"
               hx-get="{{ url_for('measure.state', slug=j.slug, state='manual') }}"
               hx-target="#stage" hx-swap="innerHTML">Add by hand</button>

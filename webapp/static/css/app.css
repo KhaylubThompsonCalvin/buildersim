@@ -392,6 +392,11 @@ h1 { font-size: 1.7rem; }
 .item-subtotal { font-size: .85rem; color: var(--ink-soft); }
 .item-subtotal .money { color: var(--ink); font-weight: 700; }
 .work-search { margin: 6px 0 4px; }
+.suggest-group { padding: 8px 0; border-top: 1px solid var(--line); }
+.suggest-group:first-of-type { border-top: 0; }
+.suggest-row { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; cursor: pointer; }
+.suggest-row input { width: auto; min-height: 0; margin-top: 4px; }
+.suggest-how { display: block; margin-top: 2px; }
 .product-name, .wordmark { white-space: nowrap; }
 /* the top bar sticks to the top, so the price line sticks just below it */
 .topbar { min-height: 58px; box-sizing: border-box; }

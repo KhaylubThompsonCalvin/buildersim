@@ -49,7 +49,11 @@
 {% set nxt = progress.next %}
 <div class="btn-row" style="margin: 12px 0 18px; align-items: center">
   {% if nxt == 'measure' %}
+    {% if j.measurements | selectattr('usable') | list %}
+    <a class="btn btn-primary" href="{{ url_for('measure.measure', slug=j.slug) }}">Next: turn measurements into work →</a>
+    {% else %}
     <a class="btn btn-primary" href="{{ url_for('measure.measure', slug=j.slug) }}">Next: measure the space →</a>
+    {% endif %}
   {% elif nxt == 'estimate' %}
     <a class="btn btn-primary" href="{{ url_for('jobs.proposal', slug=j.slug) }}">Next: see what the proposal still needs →</a>
   {% elif nxt == 'proposal' %}

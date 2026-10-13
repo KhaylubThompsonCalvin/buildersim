@@ -102,6 +102,9 @@ def lineage(slug: str):
             m = labels.get(src["measurement"]) if src and src.get("measurement") else None
             if m is not None:
                 origin = f"measurement: {m.label} ({m.method_label}, {m.verification_status})"
+            elif src and src.get("derived"):
+                parts = [labels[k].label if k in labels else k for k in src["derived"]["from"]]
+                origin = f"computed: {' x '.join(parts)} ({src['derived']['rule']})"
             elif src and src.get("chosen"):
                 origin = "chosen on the form"
             elif src and src.get("entered"):

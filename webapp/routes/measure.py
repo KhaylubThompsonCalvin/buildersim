@@ -28,6 +28,7 @@ ERRORS = {
     ),
     "value": "Enter the measured value as a positive number.",
     "label": "Name the measurement so the estimate can trace it.",
+    "none-chosen": "Tick at least one suggested item to add it to the estimate.",
     "unit": "Wall A length and height are entered in feet (for example 12.5).",
     "exists": ("That measurement is already recorded and confirmed. Use "
                "Edit on its card below to correct it."),
@@ -192,6 +193,27 @@ def import_measurements(slug: str):
         return render_template("measure/import.html", j=view, error=str(exc),
                                json_text=request.form.get("json", ""))
     return _stage_or_page(view, "review")
+
+
+@bp.post("/suggest")
+@admin_required
+def add_suggested(slug: str):
+    """Add the suggestions the contractor ticked. Suggestions are rebuilt
+    from the confirmed measurements on the server; the form only names them,
+    so no value from the browser is ever priced."""
+    from webapp.services import suggest
+    view = _job_or_404(slug)
+    available = suggest.by_id(view, g.store)
+    existing = {w.name for w in view.row.work_items}
+    chosen = [available[i] for i in request.form.getlist("suggestion") if i in available]
+    if not chosen:
+        return redirect(url_for("measure.measure", slug=view.slug, error="none-chosen"))
+    for s in chosen:
+        if s.name in existing:
+            continue                      # already on the estimate: never doubled
+        g.store.add_work_item(view, s.assembly_id, s.name, s.inputs, sources=s.sources)
+        existing.add(s.name)
+    return redirect(url_for("jobs.estimate", slug=view.slug))
 
 
 @bp.post("/apply")
