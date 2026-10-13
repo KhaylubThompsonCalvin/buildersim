@@ -5,25 +5,25 @@
 
 <div class="row" style="margin-bottom: 4px">
   <h1 style="margin:0">Measure the space</h1>
-  <span class="spacer"></span>
-  <span class="badge badge-sim">SIMULATED CAPTURE</span>
 </div>
-<p class="muted">{{ j.name }}. Camera and LiDAR capture is a later subsystem - this walkthrough uses simulated sample values so you can see exactly how
-  measurement provenance will work. Manual entry is real.</p>
+<p class="muted">{{ j.name }}. Enter what you measured; confirmed numbers build the estimate.</p>
 
-{% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+{% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
 
 {% set providers = get_measurement_providers() %}
-<div class="row" style="margin: 4px 0 10px">
-  <span class="eyebrow" style="margin:0">Providers</span>
+<details class="card flat" style="margin: 4px 0 10px">
+  <summary class="eyebrow" style="cursor:pointer; margin:0">Ways a measurement can arrive</summary>
+  <div class="row" style="margin-top: 8px">
   {% for info in providers %}
     <span class="badge badge-{{ 'sim' if info.simulated else 'neutral' }}"
           title="{{ info.description }}">{{ info.label }}</span>
   {% endfor %}
-  <span class="muted" style="font-size:.78rem">Real camera / LiDAR / laser
-    providers plug in here later; everything lands unverified until you
-    confirm it.</span>
-</div>
+  </div>
+  <p class="muted" style="font-size:.78rem; margin: 8px 0 0">By hand and import work
+    today. The phone and tablet scanning apps are built but not yet tested on real
+    devices, so the scan on this page is a simulated preview. Scanned values arrive
+    unverified until you confirm them.</p>
+</details>
 
 <div id="stage">
   {% include "measure/" + state + ".html" %}

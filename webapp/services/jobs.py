@@ -454,9 +454,13 @@ class DbStore:
 
     def add_manual_measurement(self, view: JobView, *, label: str,
                                value: Decimal, unit: str,
-                               operator: User | None = None) -> None:
+                               operator: User | None = None,
+                               key: str | None = None) -> None:
+        """Hand entry. ``key`` names a measurement the estimate understands
+        (for example ``wall_a.length``); without one it is a free note
+        (``manual.N``). Ingest never overwrites a human-verified key."""
         from webapp.services.measurement import ingest
-        key = f"manual.{len(view.row.measurements) + 1}"
+        key = key or f"manual.{len(view.row.measurements) + 1}"
         ingest(self.db, self, view, provider_id="manual",
                payload={"key": key, "label": label, "value": str(value),
                         "unit": unit},

@@ -191,10 +191,11 @@ class Tour:
         if self.page.locator("button:has-text('Add by hand')").count():
             self.page.click("button:has-text('Add by hand')")
         else:
-            self.page.click("button:has-text('Simulate: no scan hardware')")
-            self.page.wait_for_selector("text=Measure by hand instead")
             self.page.click("text=Enter measurements by hand")
         self.page.wait_for_selector("#stage input[name=label]")
+        say("A note that is not part of the estimate: choose 'Something else'.")
+        if self.page.locator("#stage select[name=key]").count():
+            self.page.select_option("#stage select[name=key]", "")
         self.page.fill("#stage input[name=label]", "Garage opening width")
         self.page.fill("#stage input[name=value]", "9.5")
         self.page.click("button:has-text('Add measurement')")

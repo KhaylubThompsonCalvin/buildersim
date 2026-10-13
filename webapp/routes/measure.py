@@ -28,6 +28,16 @@ ERRORS = {
     ),
     "value": "Enter the measured value as a positive number.",
     "label": "Name the measurement so the estimate can trace it.",
+    "unit": "Wall A length and height are entered in feet (for example 12.5).",
+    "exists": ("That measurement is already recorded and confirmed. Use "
+               "Edit on its card below to correct it."),
+}
+
+#: Hand-entered measurements the estimate can use, with their fixed labels.
+#: Anything else is kept as a traced note (key manual.N).
+ESTIMATE_KEYS = {
+    "wall_a.length": "Wall A - length",
+    "wall_a.height": "Wall A - height",
 }
 
 
@@ -124,6 +134,23 @@ def manual_add(slug: str):
     label = (request.form.get("label") or "").strip()
     raw = (request.form.get("value") or "").strip()
     unit = (request.form.get("unit") or "ft").strip()
+    key = (request.form.get("key") or "").strip()
+    if key not in ESTIMATE_KEYS:
+        key = ""
+    if key:
+        label = ESTIMATE_KEYS[key]
+        problem = None
+        if unit != "ft":
+            problem = "unit"
+        elif any(m.key == key and m.usable for m in view.measurements):
+            problem = "exists"
+        if problem:
+            if not _is_htmx():
+                return redirect(url_for(
+                    "measure.measure", slug=view.slug, error=problem))
+            return render_template(
+                "measure/manual.html", j=view, error=ERRORS[problem],
+            )
     try:
         value = Decimal(raw)
         if value <= 0:
@@ -142,7 +169,8 @@ def manual_add(slug: str):
         return render_template(
             "measure/manual.html", j=view, error=ERRORS["label"],
         )
-    g.store.add_manual_measurement(view, label=label, value=value, unit=unit)
+    g.store.add_manual_measurement(view, label=label, value=value, unit=unit,
+                                   key=key or None)
     return _stage_or_page(view, "review")
 
 
@@ -177,8 +205,15 @@ def apply(slug: str):
     if length is None or height is None:
         return redirect(url_for(
             "measure.measure", slug=view.slug, error="wall-a"))
+    sources = (length.source, height.source)
+    if any(src.startswith("sim:") for src in sources):
+        name = "Wall A (scanned)"
+    elif all(src.startswith("manual:") for src in sources):
+        name = "Wall A (measured by hand)"
+    else:
+        name = "Wall A (measured)"
     g.store.add_work_item(
-        view, "framing.wall.interior", "Wall A (scanned)",
+        view, "framing.wall.interior", name,
         {"length_ft": str(length.value), "height_ft": str(height.value),
          "spacing_in": 16},
     )

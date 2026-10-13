@@ -1,14 +1,22 @@
 <div class="card">
   <h2>Enter a measurement by hand</h2>
-  <p class="muted">Manual entry is fully working - you are the source, and the
-    lineage records it that way.</p>
-  {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+  <p class="muted">Tape or laser measure. You are the source, so it is saved as
+    confirmed and the record says it was entered by hand.</p>
+  {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
   <form hx-post="{{ url_for('measure.manual_add', slug=j.slug) }}"
         hx-target="#stage" hx-swap="innerHTML"
         hx-disabled-elt="find button[type='submit']">
     <label class="field">
       <span class="name">What did you measure?</span>
-      <input type="text" name="label" required placeholder="Wall A - length">
+      <select name="key">
+        <option value="wall_a.length">Wall A length (feet, used in the estimate)</option>
+        <option value="wall_a.height">Wall A height (feet, used in the estimate)</option>
+        <option value="">Something else (a note, not used in the estimate)</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="name">Name <span class="muted">(only for "something else")</span></span>
+      <input type="text" name="label" placeholder="Garage opening width">
     </label>
     <div class="row">
       <label class="field" style="flex: 2">
@@ -26,7 +34,7 @@
     </div>
     <div class="btn-row">
       <button class="btn btn-primary" type="submit">Add measurement</button>
-      <button class="btn" type="button"
+      <button class="btn btn-quiet" type="button"
               hx-get="{{ url_for('measure.state', slug=j.slug, state='review') }}"
               hx-target="#stage" hx-swap="innerHTML">Back to review</button>
     </div>

@@ -4,7 +4,7 @@
 {% block content %}
 
 <h1>New job</h1>
-<p class="muted">Created in demo memory only - it will not survive a restart.</p>
+<p class="muted">Name the job and where it is. Next you will measure the space.</p>
 
 <form method="post" action="{{ url_for('jobs.create_job') }}" class="card">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
