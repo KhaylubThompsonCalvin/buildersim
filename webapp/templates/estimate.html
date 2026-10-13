@@ -8,6 +8,16 @@
   <h1 style="margin:0">{{ j.name }}</h1>
   <span class="spacer"></span>
   {{ status_badge(j.status) }}
+  <form method="post" action="{{ url_for('jobs.set_status', slug=j.slug) }}" class="row status-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label class="sr-only" for="job-status">Job status</label>
+    <select id="job-status" name="status">
+      {% for s, words in [('draft', 'Draft'), ('bid', 'Bid sent'), ('won', 'Won'), ('lost', 'Lost'), ('complete', 'Complete')] %}
+        <option value="{{ s }}" {{ 'selected' if j.status == s }}>{{ words }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-quiet" type="submit">Set status</button>
+  </form>
 </div>
 <p class="muted">Customer: {{ j.client or 'not set' }}
   {%- if progress.portal_email %} · portal access: {{ progress.portal_email }}

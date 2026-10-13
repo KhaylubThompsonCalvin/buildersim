@@ -15,7 +15,7 @@
          style="flex: 2; min-width: 160px" aria-label="Search jobs">
   <select name="status" aria-label="Filter by status" style="flex: 1; min-width: 110px; width:auto">
     <option value="">All statuses</option>
-    {% for s in ['draft', 'bid', 'won'] %}
+    {% for s in ['draft', 'bid', 'won', 'lost', 'complete'] %}
       <option value="{{ s }}" {{ 'selected' if status == s }}>{{ s }}</option>
     {% endfor %}
   </select>

@@ -74,6 +74,17 @@ def estimate(slug: str):
     )
 
 
+@bp.post("/<slug>/status")
+@admin_required
+def set_status(slug: str):
+    view = _job_or_404(slug)
+    try:
+        g.store.set_status(view, (request.form.get("status") or "").strip())
+    except ValueError:
+        abort(400)
+    return redirect(url_for("jobs.estimate", slug=slug))
+
+
 @bp.get("/<slug>/lineage")
 @admin_required
 def lineage(slug: str):

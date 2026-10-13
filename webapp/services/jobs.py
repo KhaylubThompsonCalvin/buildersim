@@ -413,6 +413,15 @@ class DbStore:
             book_label="Price book", priced_on=utcnow().date())
         return self.view(row)
 
+    def set_status(self, view: JobView, status: str) -> None:
+        """Lifecycle status only (draft, bid, won, lost, complete); it never
+        touches pricing, revisions, or measurements."""
+        from webapp.models import JOB_STATUSES
+        if status not in JOB_STATUSES:
+            raise ValueError(f"unknown job status {status!r}")
+        view.row.status = status
+        self.db.flush()
+
     def add_work_item(self, view: JobView, assembly_id: str, name: str,
                       inputs: dict) -> None:
         row = view.row
