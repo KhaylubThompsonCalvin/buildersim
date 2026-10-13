@@ -294,6 +294,25 @@ class PhoneLinkProvider:
             "phone-link sizes arrive from the phone page; the server cannot run it.")
 
 
+class PhotoReferenceProvider:
+    """One photo with a known-size reference on the same flat surface,
+    measured by planar perspective correction (services/photo_measure.py).
+    A Camera estimate: always unverified until a person confirms it."""
+
+    info = ProviderInfo(
+        id="photo-reference", type="rgb_metric_depth",
+        label="Photo with a known-size reference", version="1",
+        simulated=False, available=True, requires_confirmation=True,
+        supported_units=("ft",),
+        supported_methods=("rgb_metric_depth",),
+        device_requirements="any phone camera; a reference of known size on the same surface",
+        description="Tap the reference's corners and the two ends; the server computes the size.")
+
+    def capture(self, payload: dict) -> CaptureResult:
+        raise MeasurementError(
+            "photo-reference sizes arrive from the phone page; the server cannot run it.")
+
+
 # --- registry ----------------------------------------------------------------
 
 _REGISTRY: dict[str, object] = {}
@@ -325,6 +344,7 @@ register(ExternalFixtureProvider())
 register(IosRoomPlanProvider())
 register(AndroidArCoreProvider())
 register(PhoneLinkProvider())
+register(PhotoReferenceProvider())
 
 
 # --- ingestion (the one write path) ------------------------------------------

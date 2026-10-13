@@ -401,6 +401,9 @@ h1 { font-size: 1.7rem; }
 .price-update-note { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
   background: var(--warn-soft); border: 1px solid #E7D6AE; border-radius: var(--radius); padding: 10px 14px; margin: 10px 0 0; }
 
+.pm-canvas { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); touch-action: manipulation; cursor: crosshair; display: block; }
+.pm-step { font-weight: 600; margin: 0 0 6px; }
+
 /* crew phone view and the office's crew card */
 .crew-day { margin: 14px 0 6px; }
 .crew-job { display: block; color: inherit; text-decoration: none; margin-bottom: 8px; }
