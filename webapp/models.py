@@ -376,6 +376,9 @@ class WorkItemRow(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     inputs_json: Mapped[str] = mapped_column(Text, nullable=False)
     waste_pct_override: Mapped[str | None] = mapped_column(String(32))
+    #: Where each input came from: {input_key: {"measurement": key}} or
+    #: {input_key: {"entered": true}}. NULL on rows made before 2026-10-12.
+    input_sources_json: Mapped[str | None] = mapped_column(Text)
 
     job: Mapped[Job] = relationship(back_populates="work_items")
 
@@ -621,6 +624,31 @@ class Actual(Base):
     created_by_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
+# --- customer approval of a proposal (append-only) ----------------------------
+
+class ProposalApproval(Base):
+    """A customer's approval of one sealed price version, with a typed
+    signature. Append-only: a later reprice never edits an approval; the
+    job page compares the approved version with the current one."""
+    __tablename__ = "proposal_approvals"
+    __table_args__ = (
+        Index("ix_proposal_approvals_job", "job_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    revision_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    total: Mapped[str | None] = mapped_column(String(32))
+    signer_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    signer_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    approved_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utcnow)
 
 

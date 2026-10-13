@@ -216,5 +216,8 @@ def apply(slug: str):
         view, "framing.wall.interior", name,
         {"length_ft": str(length.value), "height_ft": str(height.value),
          "spacing_in": 16},
+        sources={"length_ft": {"measurement": "wall_a.length"},
+                 "height_ft": {"measurement": "wall_a.height"},
+                 "spacing_in": {"default": True}},
     )
     return redirect(url_for("jobs.estimate", slug=view.slug))

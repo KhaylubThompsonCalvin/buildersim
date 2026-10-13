@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% set active_tab = 'jobs' %}
+{% block title %}Add work · {{ j.name }}{% endblock %}
+{% block content %}
+
+<h1>Add work</h1>
+<p class="muted">{{ j.name }}. Pick the kind of work; next you enter its sizes, typed or from
+  measurements you already confirmed.</p>
+
+{% for trade, assemblies in trades.items() %}
+<section class="admin-section">
+  <h2 style="text-transform: capitalize">{{ trade }}</h2>
+  <div class="grid-2">
+    {% for a in assemblies %}
+    <a class="joblink" href="{{ url_for('items.form', slug=j.slug, assembly_id=a.id) }}"><div class="card">
+      <strong>{{ a.name }}</strong>
+      <p class="muted" style="margin:4px 0 0">You enter: {{ a.inputs | map(attribute='label') | join(', ') }}</p>
+    </div></a>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+
+<p style="margin-top: 14px"><a href="{{ url_for('jobs.estimate', slug=j.slug) }}">← Back to the job</a></p>
+{% endblock %}

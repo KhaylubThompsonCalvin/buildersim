@@ -39,6 +39,22 @@
   </div>
 </div>
 
+{% if inputs %}
+<h2>Sizes used by each work item</h2>
+<div class="card">
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>Work item</th><th>Input</th><th class="num">Value</th><th>Came from</th></tr></thead>
+    <tbody>
+      {% for name, rows in inputs %}{% for label, value, unit, origin in rows %}
+      <tr><td>{{ name }}</td><td>{{ label }}</td><td class="num">{{ value }} {{ unit }}</td><td class="src">{{ origin }}</td></tr>
+      {% endfor %}{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+
 {% if j.measurements %}
 <h2>Measurements</h2>
 <div class="card">

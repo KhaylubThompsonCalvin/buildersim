@@ -423,12 +423,17 @@ class DbStore:
         self.db.flush()
 
     def add_work_item(self, view: JobView, assembly_id: str, name: str,
-                      inputs: dict) -> None:
+                      inputs: dict, sources: dict | None = None) -> None:
+        """Add one assembly with its inputs and reprice through the normal
+        path. ``sources`` records where each input came from (a measurement
+        key, typed on the form, a choice, or the pack default); it is stored
+        beside the inputs and never read by the pricing engine."""
         row = view.row
         row.work_items.append(WorkItemRow(
             job_id=row.id, item_uuid=str(uuid.uuid4()),
             position=len(row.work_items) + 1, assembly_id=assembly_id,
             name=name, inputs_json=json.dumps(inputs),
+            input_sources_json=json.dumps(sources) if sources else None,
         ))
         self.db.flush()
         self.price_and_append(

@@ -88,7 +88,32 @@ def set_status(slug: str):
 @bp.get("/<slug>/lineage")
 @admin_required
 def lineage(slug: str):
-    return render_template("lineage.html", j=_job_or_404(slug))
+    import json
+    view = _job_or_404(slug)
+    labels = {m.key: m for m in view.measurements}
+    inputs = []
+    for w in view.row.work_items:
+        assembly = g.store.assembly(w.assembly_id)
+        sources = json.loads(w.input_sources_json or "{}")
+        values = json.loads(w.inputs_json)
+        rows = []
+        for spec in (assembly.inputs if assembly else []):
+            src = sources.get(spec.key)
+            m = labels.get(src["measurement"]) if src and src.get("measurement") else None
+            if m is not None:
+                origin = f"measurement: {m.label} ({m.method_label}, {m.verification_status})"
+            elif src and src.get("chosen"):
+                origin = "chosen on the form"
+            elif src and src.get("entered"):
+                origin = "typed on the form"
+            elif src and src.get("default") or (spec.key not in values and spec.default is not None):
+                origin = "pack default"
+            else:
+                origin = "not recorded (added before sources were kept)"
+            shown = values.get(spec.key, spec.default)
+            rows.append((spec.label, shown, spec.unit or "", origin))
+        inputs.append((w.name, rows))
+    return render_template("lineage.html", j=view, inputs=inputs)
 
 
 @bp.get("/<slug>/revisions")

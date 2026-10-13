@@ -47,6 +47,7 @@
   {% else %}
     <a class="btn btn-primary" href="{{ url_for('schedule.job_schedule', slug=j.slug) }}">Next: open the schedule →</a>
   {% endif %}
+  <a class="btn btn-quiet" href="{{ url_for('items.choose', slug=j.slug) }}">+ Add work</a>
   <a class="btn btn-quiet" href="{{ url_for('jobs.lineage', slug=j.slug) }}">Where the numbers come from</a>
   <details class="more-menu">
     <summary class="btn btn-quiet">Details</summary>
@@ -100,8 +101,9 @@
     {% else %}
     <div class="empty">
       <p><strong>No work items yet.</strong></p>
-      <p>Measure the space, confirm the numbers, and the estimate builds from there.</p>
-      <a class="btn btn-primary" href="{{ url_for('measure.measure', slug=j.slug) }}">Start measuring</a>
+      <p>Measure the space, or add the kind of work and type its sizes.</p>
+      <a class="btn" href="{{ url_for('measure.measure', slug=j.slug) }}">Start measuring</a>
+      <a class="btn" href="{{ url_for('items.choose', slug=j.slug) }}">+ Add work</a>
     </div>
     {% endfor %}
 
