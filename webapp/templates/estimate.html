@@ -57,9 +57,10 @@
 {% set mkt = market_context(j) %}
 {% if mkt and mkt.lines %}
 <div class="price-update-note" role="status" aria-label="Market context">
-  <span><strong>Market context:</strong> {{ mkt.series_label }} ({{ mkt.series_id }}), latest {{ mkt.latest.strftime('%b %Y') }} = {{ mkt.latest_value }}.
+  <span><strong>Market context:</strong> {{ mkt.series_label }} ({{ mkt.series_id }}), latest {{ mkt.latest.strftime('%b %Y') }} = {{ mkt.latest_value }}{% if mkt.preliminary %} (preliminary){% endif %}.
     {% if mkt.oldest %}Since the oldest material quote ({{ mkt.oldest.quoted_on.strftime('%b %Y') }}) the index moved <strong>{{ '+' if mkt.oldest.drift.pct_change > 0 }}{{ mkt.oldest.drift.pct_change }}%</strong>.{% endif %}
     {% if mkt.gaps %}{{ mkt.gaps }} line{{ '' if mkt.gaps == 1 else 's' }} quoted in a month the index does not cover (gap).{% endif %}
+    {% if mkt.preliminary %}{{ mkt.preliminary_range }} are preliminary: BLS revises these values for up to 4 months after first publication, so the change can move after the next import.{% endif %}
     Prices on this estimate are not changed; this is context for deciding when to re-quote.
     <span class="src" style="display:block; margin-top:4px">{{ mkt.attribution }}</span></span>
   <a class="btn" href="{{ url_for('jobs.lineage', slug=j.slug) }}">Per line</a>

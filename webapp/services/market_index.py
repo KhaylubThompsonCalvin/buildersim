@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from engine.market_index import IndexDrift, IndexPoint, drift, parse_fred_csv
+from engine.market_index import preliminary_months, IndexDrift, IndexPoint, drift, parse_fred_csv
 
 from webapp.db import utcnow
 from webapp.models import MarketIndexObservation, User
@@ -37,6 +37,14 @@ SERIES: dict[str, dict] = {
     },
 }
 DEFAULT_SERIES = "WPUSI012011"
+
+
+def month_range(months: list[date]) -> str:
+    """'May 2026 to Aug 2026' (or one month, or empty)."""
+    if not months:
+        return ""
+    first, last = min(months), max(months)
+    return first.strftime('%b %Y') if first == last else f"{first.strftime('%b %Y')} to {last.strftime('%b %Y')}"
 
 
 def attribution(series_id: str) -> str:
@@ -105,6 +113,8 @@ def status(db, series_id: str = DEFAULT_SERIES) -> dict:
                 latest_value=last.value, imported_at=max(r.imported_at for r in rows),
                 source_url=last.source_url, file_name=last.file_name,
                 attribution=attribution(series_id))
+    prelim = sorted(preliminary_months([IndexPoint(r.observation_date, r.value) for r in rows]))
+    info.update(preliminary=prelim, preliminary_range=month_range(prelim))
     return info
 
 
@@ -132,6 +142,11 @@ class MarketContext:
     latest_value: str
     lines: list[LineContext]
     attribution: str = ""
+    preliminary: tuple = ()
+
+    @property
+    def preliminary_range(self) -> str:
+        return month_range(list(self.preliminary))
 
     @property
     def oldest(self) -> LineContext | None:
@@ -166,7 +181,8 @@ def job_context(db, view, series_id: str = DEFAULT_SERIES) -> MarketContext | No
     return MarketContext(series_id=series_id, series_label=meta["label"],
                          publisher=meta["publisher"], latest=latest.observed,
                          latest_value=str(latest.value), lines=lines,
-                         attribution=attribution(series_id))
+                         attribution=attribution(series_id),
+                         preliminary=tuple(sorted(preliminary_months(pts))))
 
 
 def lineage_lookup(ctx: MarketContext | None) -> dict[tuple[str, str], str]:

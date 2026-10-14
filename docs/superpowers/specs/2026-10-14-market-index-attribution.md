@@ -10,7 +10,7 @@ smallest slice of R1; the "Basis of estimate" section of R1 stays a proposal.
 ## Evidence (public pages read through the research pipeline on 2026-10-14; URL, time, SHA-256 in the run's evidence index)
 - VERIFIED: FRED's legal notice says data shown in reports to clients should credit FRED and the original source (https://fred.stlouisfed.org/legal/).
 - VERIFIED: BLS states that everything it publishes is in the public domain except noted photographs and illustrations (https://www.bls.gov/bls/linksite.htm).
-- GAP (F10): the copyright label FRED assigns to series WPUSI012011 itself was not captured. Until the owner reads it on the series page, the index stays an internal, office-only context (it already never reaches the customer proposal).
+- CLOSED 2026-10-14 (was GAP F10): the FRED series page for WPUSI012011 carries the label "Public Domain: Citation Requested"; FRED's legal notice allows such series in reports to clients with attribution, example "Source: BLS via FRED" (orchestrator run manors-20261014-c4b399, findings F7 and F9). The attribution line above meets that. Whether the index ever faces a customer remains the owner's product decision.
 
 ## Requirements and how each is met
 | ID | Requirement | Implementation | Tests (`tests/test_market_attribution.py`) |
@@ -24,7 +24,7 @@ No migration. No change to prices, totals, sealed revisions, the pricing engine,
 ## Deliberate limits
 - Office-only, as before: the customer proposal never shows the index or the credit line.
 - The wording is fixed in code on purpose; translating or restyling it is a code change with a test.
-- The FRED series label (F10) is still a GAP; this change does not make the index customer-facing.
+- The FRED series label is now known (see Evidence); this change still does not make the index customer-facing.
 
 ## Learning Debt (AI-completed; not evidence of the owner's independent skill)
 | ID | What Claude built | Repay by |

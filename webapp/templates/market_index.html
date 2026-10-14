@@ -22,6 +22,8 @@
       <strong>{{ s.latest.strftime('%b %Y') }} = {{ s.latest_value }}</strong>.</p>
     <p class="src">Imported {{ s.imported_at.strftime('%Y-%m-%d %H:%M') }} UTC from
       {{ s.file_name or 'a file' }}{% if s.source_url %} · {{ s.source_url }}{% endif %}</p>
+    {% if s.preliminary %}<p style="margin:4px 0">Preliminary: <strong>{{ s.preliminary_range }}</strong>. BLS revises PPI values for up to 4 months after first publication;
+      import a newer file to pick up the revisions.</p>{% endif %}
     <p class="src">{{ s.attribution }}</p>
   {% else %}
     <p class="gap-slot" style="margin:4px 0">{{ s.gap }}</p>

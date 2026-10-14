@@ -16,6 +16,16 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 MAX_OBSERVATIONS = 5000
 
+#: BLS: "PPI data are subject to monthly revisions up to 4 months after initial publication";
+#: the version published 4 months later is final (Price Adjustment Guide for Contracting Parties).
+#: So in any imported file the four most recent monthly values are still preliminary.
+PRELIMINARY_MONTHS = 4
+
+
+def preliminary_months(points: list["IndexPoint"]) -> set[date]:
+    """The observation dates that are still preliminary in this file (its four most recent months)."""
+    return {p.observed for p in sorted(points, key=lambda p: p.observed)[-PRELIMINARY_MONTHS:]}
+
 
 @dataclass(frozen=True)
 class IndexPoint:
@@ -30,11 +40,13 @@ class IndexDrift:
     to_month: date
     to_value: Decimal
     pct_change: Decimal  # one decimal, half-up; sign kept
+    preliminary: bool = False  # either end is a preliminary month (REQ-P2)
 
     @property
     def label(self) -> str:
         sign = "+" if self.pct_change > 0 else ""
-        return f"{sign}{self.pct_change}% since {self.from_month.strftime('%b %Y')}"
+        text = f"{sign}{self.pct_change}% since {self.from_month.strftime('%b %Y')}"
+        return text + (", preliminary" if self.preliminary else "")
 
 
 def drift(points: list[IndexPoint], quoted_on: date) -> IndexDrift | None:
@@ -52,8 +64,10 @@ def drift(points: list[IndexPoint], quoted_on: date) -> IndexDrift | None:
     latest = max(points, key=lambda p: p.observed)
     pct = ((latest.value - base.value) / base.value * 100).quantize(
         Decimal("0.1"), rounding=ROUND_HALF_UP)
+    prelim = preliminary_months(points)
     return IndexDrift(from_month=base.observed, from_value=base.value,
-                      to_month=latest.observed, to_value=latest.value, pct_change=pct)
+                      to_month=latest.observed, to_value=latest.value, pct_change=pct,
+                      preliminary=latest.observed in prelim or base.observed in prelim)
 
 
 def parse_fred_csv(text: str, series_id: str) -> tuple[list[IndexPoint], int]:
