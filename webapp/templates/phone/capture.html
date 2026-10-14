@@ -75,8 +75,9 @@
           <option value="custom">Something else (enter its size)</option>
         </select>
       </label>
-      <label id="pm-square-field">One printed square (mm)
-        <input type="number" id="pm-square" value="30" min="10" max="200" step="0.1" inputmode="decimal"></label>
+      <label id="pm-board-field">Printed board, measured with a ruler (mm)
+        <span style="display:flex; gap:6px"><input type="number" id="pm-board-w" placeholder="width (about 150)" min="120" max="180" step="0.5" inputmode="decimal"><input type="number" id="pm-board-h" placeholder="height (about 210)" min="170" max="250" step="0.5" inputmode="decimal"></span>
+        <small class="muted">Outer edges of the squares. Leave blank only for a rough try: sizes are then marked low confidence.</small></label>
       <label id="pm-custom" style="display:none">Its size (in)
         <span style="display:flex; gap:6px"><input type="number" id="pm-cw" placeholder="width" inputmode="decimal"><input type="number" id="pm-ch" placeholder="height" inputmode="decimal"></span>
       </label>
@@ -145,14 +146,18 @@
   pmKind.addEventListener("change", pmParts); pmParts();
   pmRef.addEventListener("change", function () {
     document.getElementById("pm-custom").style.display = pmRef.value === "custom" ? "" : "none";
-    document.getElementById("pm-square-field").style.display = pmRef.value === "board" ? "" : "none";
+    document.getElementById("pm-board-field").style.display = pmRef.value === "board" ? "" : "none";
   });
+  function boardSize(data) {
+    data.set("board_w_mm", document.getElementById("pm-board-w").value);
+    data.set("board_h_mm", document.getElementById("pm-board-h").value);
+  }
   function findBoard() {
     mode = "taps"; outline = null;
     if (pmRef.value !== "board") { stage.style.display = ""; draw(); return; }
     var data = new FormData();
     data.set("_csrf", document.querySelector("#photo-form input[name=_csrf]").value);
-    data.set("square_mm", document.getElementById("pm-square").value);
+    boardSize(data);
     data.set("photo", blob, "measure.jpg");
     step.textContent = "Looking for the board..."; stage.style.display = "";
     ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
@@ -161,7 +166,8 @@
       .then(function (res) {
         if (res.found) {
           mode = "marker"; outline = res.outline;
-          pmStatus.textContent = "Board found (" + res.corners_found + " corners).";
+          pmStatus.textContent = "Board found (" + res.corners_found + " corners)." +
+            (res.scale === "measured" ? "" : " Board size not entered: the size will be low confidence.");
         } else {
           pmStatus.textContent = res.error ? res.error + " Or choose a reference above and tap its 4 corners." : res.message;
           pmRef.value = "plywood"; pmRef.dispatchEvent(new Event("change"));
@@ -219,14 +225,16 @@
     var file = ev.target.files && ev.target.files[0]; if (!file) return;
     var img = new Image(), url = URL.createObjectURL(file);
     img.onload = function () {
-      var max = 1600, scale = Math.min(1, max / Math.max(img.width, img.height));
+      // Board photos keep more pixels (more pixels per square, better detection); others stay 1600 px.
+      var board = pmRef.value === "board";
+      var max = board ? 3200 : 1600, scale = Math.min(1, max / Math.max(img.width, img.height));
       canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
       canvas.toBlob(function (b) {
         blob = b; photo = new Image(); photo.onload = function () { taps = []; findBoard(); };
         photo.src = URL.createObjectURL(b);
-      }, "image/jpeg", 0.82);
+      }, "image/jpeg", board ? 0.88 : 0.82);
     };
     img.src = url;
   });
@@ -236,7 +244,8 @@
     data.set("kind", pmKind.value); data.set("part", pmPart.value);
     data.set("number", document.getElementById("pm-number").value);
     data.set("points", JSON.stringify(mode === "marker"
-      ? {mode: "marker", ends: taps.slice(0, 2), square_mm: document.getElementById("pm-square").value}
+      ? {mode: "marker", ends: taps.slice(0, 2), board_w_mm: document.getElementById("pm-board-w").value,
+         board_h_mm: document.getElementById("pm-board-h").value}
       : {corners: taps.slice(0, 4), ends: taps.slice(4, 6),
          image_w: canvas.width, image_h: canvas.height, reference: pmRef.value,
          custom_w: document.getElementById("pm-cw").value, custom_h: document.getElementById("pm-ch").value}));

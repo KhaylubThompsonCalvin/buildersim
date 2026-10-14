@@ -206,6 +206,12 @@ def create_app(config: dict | None = None) -> Flask:
                           app.extensions["crosswalk"])
         g.current_user = security.load_current_user(g.db)
         if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+            from webapp.services import phone as phone_service
+            if request.endpoint in phone_service.MEASURE_ENDPOINTS:
+                # Only the two board-measurement routes accept larger photos; every other
+                # request keeps the app-wide MAX_CONTENT_LENGTH. Set before the CSRF check
+                # below reads the form body.
+                request.max_content_length = phone_service.MAX_MEASURE_PHOTO_BYTES + 200_000
             # The device API authenticates by bearer header and carries no
             # cookies, so CSRF does not apply there (see the device auth
             # design spec); every cookie-authenticated mutation stays

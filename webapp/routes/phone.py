@@ -73,9 +73,10 @@ def send_measurement(token: str):
 
 
 def _upload_bytes() -> bytes:
+    """A measurement photo: larger than ordinary site photos (more pixels per board square)."""
     upload = request.files.get("photo")
     data = upload.read() if upload else b""
-    if len(data) > phone_service.MAX_PHOTO_BYTES:
+    if len(data) > phone_service.MAX_MEASURE_PHOTO_BYTES:
         raise phone_service.PhoneLinkError("That photo is too large. Take it again; the page shrinks it.")
     return data
 
@@ -88,7 +89,8 @@ def marker_detect(token: str):
     if link is None:
         return _closed()
     try:
-        det = mm.detect(_upload_bytes(), request.form.get("square_mm") or mm.SQUARE_MM)
+        det = mm.detect(_upload_bytes(), request.form.get("square_mm"),
+                        request.form.get("board_w_mm"), request.form.get("board_h_mm"))
     except (phone_service.PhoneLinkError, mm.MarkerMeasureError) as exc:
         return jsonify(found=False, error=str(exc)), 400
     if det is None:
@@ -96,7 +98,8 @@ def marker_detect(token: str):
             "No printed board found. Tap the four corners of a known-size reference instead, "
             "or retake the photo with the whole board in view."))
     return jsonify(found=True, corners_found=det.corners_found, rms_mm=round(det.rms_mm, 3),
-                   image_w=det.image_w, image_h=det.image_h,
+                   image_w=det.image_w, image_h=det.image_h, scale=det.scale_source,
+                   square_px=round(det.square_px, 1),
                    outline=[[round(x, 1), round(y, 1)] for x, y in det.outline])
 
 
@@ -138,7 +141,7 @@ def photo_measure(token: str):
     ends = points.get("ends")
     try:
         if marker:
-            det = mm.detect(data, points.get("square_mm") or mm.SQUARE_MM)
+            det = mm.detect(data, points.get("square_mm"), points.get("board_w_mm"), points.get("board_h_mm"))
             if det is None:
                 return fail("No printed board was found in this photo. Retake it with the whole board "
                             "in view, or measure with tapped reference corners.")
@@ -151,10 +154,12 @@ def photo_measure(token: str):
             r = mm.measure(det, ends[0], ends[1])
             feet, confidence, explain = r.feet, r.confidence, r.explain
             method = "photo_marker_plane"
-            note = f"; {det.corners_found} corners, fit {det.rms_mm:.2f} mm"
+            scale = (f"board measured {det.board_w_mm:.1f} x {det.board_h_mm:.1f} mm"
+                     if det.scale_source == "measured" else "board size NOT measured (nominal assumed)")
+            note = f"; {det.corners_found} corners, fit {det.rms_mm:.2f} mm, squares {det.square_px:.0f} px"
             drawn = mm.overlay(data, det, ends[0], ends[1], label=r.label)
-            detail = (f"{mm.BOARD_NAME} {det.square_mm:g} mm; corners {det.corners_found}; "
-                      f"fit {det.rms_mm:.2f} mm; reach {r.reach:.2f}; ends "
+            detail = (f"{mm.BOARD_NAME}; {scale}; corners {det.corners_found} ({det.inliers} used); "
+                      f"fit {det.rms_mm:.2f} mm; squares {det.square_px:.0f} px; reach {r.reach:.2f}; ends "
                       + ",".join(f"{float(x):.0f}:{float(y):.0f}" for x, y in ends))
         else:
             r = pm.measure(corners=points.get("corners"), ends=ends,
@@ -179,7 +184,8 @@ def photo_measure(token: str):
 
     try:
         photo = phone_service.save_photo(g.db, current_app.config, link, job, data,
-                                         f"Measured: {item['label']}")
+                                         f"Measured: {item['label']}",
+                                         max_bytes=phone_service.MAX_MEASURE_PHOTO_BYTES)
         shown = None
         if drawn is not None and len(drawn) <= phone_service.MAX_PHOTO_BYTES:
             shown = phone_service.save_photo(g.db, current_app.config, link, job, drawn,

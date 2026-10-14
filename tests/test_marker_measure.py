@@ -94,3 +94,71 @@ def test_printable_board_is_true_size_at_300_dpi():
     assert img.shape[1] == round(8.5 * 300) and img.shape[0] == round(11 * 300)     # US letter page
     board_w_mm = mm.SQUARES_X * mm.SQUARE_MM
     assert board_w_mm == 150.0
+
+
+# --- 2026-10-14 audit (run manors-20261014-788749): measured board size, quality gates -------------
+# REQ-K7 The measured printed board width and height set the scale (x and y separately), so ordinary
+#        printer enlargement does not change the algorithm. An unmeasured board is labelled and low.
+# REQ-K8 Corners that do not span the board are refused; an outlying corner is dropped by a robust fit.
+# REQ-K9 Squares small in the photo (under 40 px) cap confidence at low.
+
+def _printed_photo(sx, sy, h=None, size=(2400, 1800)):
+    """The board printed sx, sy times too large, photographed through H_TRUE (real wall millimetres)."""
+    art = mm.board_image(px_per_mm=10)
+    m = (H_TRUE if h is None else h) @ np.diag([sx * 0.1, sy * 0.1, 1.0])
+    img = cv2.warpPerspective(art, m, size, borderValue=170)
+    return cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 92])[1].tobytes()
+
+
+def test_a_measured_board_size_corrects_an_enlarged_print():
+    photo = _printed_photo(1.06, 1.06)
+    wrong = mm.measure(mm.detect(photo, square_mm=mm.SQUARE_MM), _to_image(-200, 400), _to_image(700, 400))
+    assert abs(float(wrong.mm) - 900) / 900 > 0.04          # the error the owner's printer would cause
+    det = mm.detect(photo, board_w_mm=159.0, board_h_mm=222.6)
+    r = mm.measure(det, _to_image(-200, 400), _to_image(700, 400))
+    assert abs(float(r.mm) - 900) / 900 < 0.01 and det.scale_source == "measured"
+
+
+def test_width_and_height_scale_separately():
+    det = mm.detect(_printed_photo(1.06, 1.02), board_w_mm=159.0, board_h_mm=214.2)
+    across = mm.measure(det, _to_image(-200, 400), _to_image(700, 400))
+    down = mm.measure(det, _to_image(60, -150), _to_image(60, 450))
+    assert abs(float(across.mm) - 900) / 900 < 0.01 and abs(float(down.mm) - 600) / 600 < 0.01
+
+
+def test_an_unmeasured_board_is_labelled_and_low_confidence():
+    det = mm.detect(_synthetic_photo())
+    r = mm.measure(det, _to_image(0.0, 100.0), _to_image(150.0, 100.0))
+    assert det.scale_source == "assumed" and r.confidence == "low" and "not measured" in r.explain
+
+
+def test_implausible_or_mismatched_board_sizes_are_refused():
+    for w, h in ((100.0, 210.0), (150.0, 300.0), (159.0, 200.0)):
+        with pytest.raises(mm.MarkerMeasureError):
+            mm.detect(_synthetic_photo(), board_w_mm=w, board_h_mm=h)
+
+
+def test_corners_in_one_row_do_not_span_the_board():
+    assert not mm.spans_board(np.array([0, 1, 2, 3]))                  # inner corners of the first row
+    assert not mm.spans_board(np.array([0, 4, 8, 12, 16, 20]))          # one column
+    assert mm.spans_board(np.arange(24))
+
+
+def test_an_outlying_corner_is_dropped_by_the_robust_fit():
+    obj = np.array([[x * 30.0, y * 30.0] for y in range(1, 7) for x in range(1, 5)])
+    img = np.array([_to_image(x, y) for x, y in obj])
+    img[5] += (25.0, -18.0)                                             # one corner far out of place
+    h, rms, inliers = mm.fit_plane(img, obj)
+    assert inliers == len(obj) - 1 and rms < 0.2
+
+
+def test_small_squares_in_the_photo_cap_confidence():
+    small = np.array([[1.2, 0.15, 900.0], [0.03, 1.14, 700.0], [0.000075, 0.00012, 1.0]])
+    det = mm.detect(_printed_photo(1.0, 1.0, h=small), square_mm=mm.SQUARE_MM)
+    assert det is not None and det.square_px < 40
+
+    def img(x, y):
+        v = small @ np.array([x, y, 1.0])
+        return (v[0] / v[2], v[1] / v[2])
+    r = mm.measure(det, img(0.0, 100.0), img(150.0, 100.0))
+    assert r.confidence == "low" and "small in the photo" in r.explain

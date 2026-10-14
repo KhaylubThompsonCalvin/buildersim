@@ -107,4 +107,50 @@ def test_the_board_is_not_public(app):
 def test_the_phone_page_offers_the_printed_board(app, admin_client):
     token, _ = _link(admin_client)
     html = _phone(app).get(f"/phone/{token}").get_data(as_text=True)
-    assert 'value="board"' in html and "marker-detect" in html and 'id="pm-square"' in html
+    assert 'value="board"' in html and "marker-detect" in html and 'id="pm-board-w"' in html
+
+
+# --- measured board size and larger measurement photos (audit 2026-10-14) ---------------------------
+
+def _big_board_jpeg():
+    """A board photo over 1 MB (noisy wall), the size a 3200 px phone photo reaches."""
+    import cv2
+    import numpy as np
+    rng = np.random.default_rng(7)
+    base = cv2.imdecode(np.frombuffer(_synthetic_photo(), np.uint8), cv2.IMREAD_GRAYSCALE)
+    big = cv2.resize(base, (3200, 2400), interpolation=cv2.INTER_CUBIC).astype(np.int16)
+    big = np.clip(big + rng.integers(-12, 13, big.shape), 0, 255).astype(np.uint8)
+    data = cv2.imencode(".jpg", big, [cv2.IMWRITE_JPEG_QUALITY, 95])[1].tobytes()
+    assert 1_100_000 < len(data) < 4_000_000, len(data)
+    return data
+
+
+def test_measured_board_size_is_used_and_recorded(app, admin_client, tmp_path):
+    app.config["PHOTO_DIR"] = str(tmp_path / "photos")
+    token, _ = _link(admin_client)
+    points = {"mode": "marker", "ends": [_to_image(-200.0, 400.0), _to_image(700.0, 400.0)],
+              "board_w_mm": "150.5", "board_h_mm": "210.4"}
+    r = _phone(app).post(f"/phone/{token}/photo-measure", headers={"Accept": "application/json"}, data={
+        "_csrf": CSRF, "kind": "door", "number": "1", "part": "width",
+        "points": json.dumps(points), "photo": (io.BytesIO(_synthetic_photo()), "p.jpg")})
+    assert r.get_json()["ok"] is True
+    info = _store(app).db.query(CaptureSession).filter_by(provider_id="photo-reference").one().device_info
+    assert "board measured 150.5 x 210.4 mm" in info
+
+
+def test_large_measurement_photos_are_accepted_only_for_measuring(app, admin_client, tmp_path):
+    app.config["PHOTO_DIR"] = str(tmp_path / "photos")
+    token, _ = _link(admin_client)
+    big = _big_board_jpeg()
+    det = _phone(app).post(f"/phone/{token}/marker-detect", headers={"Accept": "application/json"},
+                           data={"_csrf": CSRF, "photo": (io.BytesIO(big), "p.jpg")})
+    assert det.status_code == 200 and det.get_json()["found"] is True
+    general = _phone(app).post(f"/phone/{token}/photo", headers={"Accept": "application/json"},
+                               data={"_csrf": CSRF, "photo": (io.BytesIO(big), "p.jpg")})
+    assert general.status_code in (400, 413)
+
+
+def test_the_phone_page_asks_for_the_measured_board_size(app, admin_client):
+    token, _ = _link(admin_client)
+    html = _phone(app).get(f"/phone/{token}").get_data(as_text=True)
+    assert 'id="pm-board-w"' in html and 'id="pm-board-h"' in html and 'id="pm-square"' not in html
