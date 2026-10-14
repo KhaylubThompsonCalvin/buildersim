@@ -120,7 +120,7 @@ def test_phone_photo_measurement_lands_unverified_with_its_photo(app, admin_clie
     view = _store(app).get("basement-chen")
     m = {x.key: x for x in view.measurements}["wall_2.length"]
     assert str(m.value) == "10.00" and m.verification_status == "unverified"
-    assert m.method == "rgb_metric_depth" and m.source == "api:photo-reference"
+    assert m.method == "photo_reference_taps" and m.source == "api:photo-reference"
     assert m.confidence == "medium"
     assert _store(app).db.query(JobPhoto).count() == 1
 

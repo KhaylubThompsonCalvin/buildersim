@@ -41,7 +41,8 @@ def test_provider_capabilities_are_declared():
     for info, _p in m.all_providers():
         assert info.type in ("manual", "laser", "lidar_roomplan",
                              "arcore_depth", "rgb_metric_depth",
-                             "imported_plan", "external_device", "simulated")
+                             "imported_plan", "external_device", "simulated",
+                             "photo_plane")
         assert info.supported_units and info.supported_methods
         assert isinstance(info.requires_confirmation, bool)
         # only a human source may skip the confirmation gate

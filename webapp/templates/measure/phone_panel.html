@@ -1,6 +1,7 @@
 <section class="card phone-panel" id="phone" style="margin-top: 14px">
   <div class="eyebrow">Use a phone's camera</div>
   <p class="muted" style="margin: 2px 0 10px">Make a link for this job. Open it on any phone (no app to install) to take site photos and send sizes. Sizes arrive unconfirmed; you confirm them here.</p>
+  <p class="muted" style="margin: 0 0 10px">For photo measuring, <a href="{{ url_for('measure.board', slug=j.slug) }}" download>download the measuring board</a>, print it at 100 percent (Actual size), check one square with a ruler, and tape it flat on the surface.</p>
 
   {% if new_link %}
     <div class="phone-qr-row">

@@ -261,10 +261,12 @@ class JobSettingsRow(Base):
 MEASUREMENT_METHODS = (
     "manual", "laser", "lidar_roomplan", "arcore_depth",
     "rgb_metric_depth", "imported_plan",
+    "photo_marker_plane", "photo_reference_taps",
 )
 PROVIDER_TYPES = (
     "manual", "laser", "lidar_roomplan", "arcore_depth",
     "rgb_metric_depth", "imported_plan", "external_device", "simulated",
+    "photo_plane",
 )
 SESSION_STATUSES = ("completed", "failed")
 

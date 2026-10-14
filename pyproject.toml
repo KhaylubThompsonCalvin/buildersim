@@ -17,6 +17,8 @@ web = [
     "sqlalchemy==2.0.43",
     "alembic==1.16.2",
     "argon2-cffi==25.1.0",
+    "opencv-python-headless==5.0.0.93",
+    "numpy==2.5.4",
 ]
 e2e = ["playwright==1.49.1"]
 prod = ["waitress==3.0.2"]

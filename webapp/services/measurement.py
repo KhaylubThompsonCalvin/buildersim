@@ -27,7 +27,8 @@ ALLOWED_UNITS = ("ft", "in", "sf", "lf", "m", "cm")
 MAX_ITEMS_PER_SUBMISSION = 50
 ALLOWED_ITEM_KEYS = {"key", "label", "value", "unit", "method", "confidence"}
 ALLOWED_METHODS = ("manual", "laser", "lidar_roomplan", "arcore_depth",
-                   "rgb_metric_depth", "imported_plan")
+                   "rgb_metric_depth", "imported_plan",
+                   "photo_marker_plane", "photo_reference_taps")
 ALLOWED_CONFIDENCES = ("high", "medium", "low")
 
 
@@ -295,18 +296,21 @@ class PhoneLinkProvider:
 
 
 class PhotoReferenceProvider:
-    """One photo with a known-size reference on the same flat surface,
-    measured by planar perspective correction (services/photo_measure.py).
-    A Camera estimate: always unverified until a person confirms it."""
+    """One photo of a flat surface with a known-size reference on it, measured
+    by planar perspective correction. Two methods (2026-10-14):
+    photo_marker_plane, a printed ChArUco board found automatically
+    (services/marker_measure.py), and photo_reference_taps, four tapped corners
+    of a known-size object (services/photo_measure.py). Always unverified until
+    a person confirms it."""
 
     info = ProviderInfo(
-        id="photo-reference", type="rgb_metric_depth",
-        label="Photo with a known-size reference", version="1",
+        id="photo-reference", type="photo_plane",
+        label="Photo with a printed board or a known-size reference", version="2",
         simulated=False, available=True, requires_confirmation=True,
         supported_units=("ft",),
-        supported_methods=("rgb_metric_depth",),
-        device_requirements="any phone camera; a reference of known size on the same surface",
-        description="Tap the reference's corners and the two ends; the server computes the size.")
+        supported_methods=("photo_reference_taps", "photo_marker_plane"),
+        device_requirements="any phone camera; the printed board, or a reference of known size, on the same surface",
+        description="The server finds the printed board, or uses the tapped reference corners, and computes the size from the two tapped ends.")
 
     def capture(self, payload: dict) -> CaptureResult:
         raise MeasurementError(

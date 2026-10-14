@@ -32,6 +32,8 @@ MeasurementMethod = Literal[
     "arcore_depth",
     "rgb_metric_depth",
     "imported_plan",
+    "photo_marker_plane",
+    "photo_reference_taps",
 ]
 
 MeasurementConfidence = Literal["high", "medium", "low"]
@@ -45,12 +47,15 @@ METHOD_LABELS: dict[str, str] = {
     "arcore_depth": "ARCore depth",
     "rgb_metric_depth": "Camera estimate",
     "imported_plan": "Imported plan",
+    "photo_marker_plane": "Photo with the printed reference board",
+    "photo_reference_taps": "Photo with tapped reference corners",
 }
 
 #: Methods whose raw output may be treated as trusted once confidence is high.
 #: Camera-only estimates are NEVER trusted without human confirmation,
 #: regardless of reported confidence.
-METHODS_REQUIRING_CONFIRMATION = frozenset({"rgb_metric_depth", "arcore_depth"})
+METHODS_REQUIRING_CONFIRMATION = frozenset({
+    "rgb_metric_depth", "arcore_depth", "photo_marker_plane", "photo_reference_taps"})
 
 
 class MeasurementRef(BaseModel):
