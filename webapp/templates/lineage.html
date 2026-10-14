@@ -12,7 +12,7 @@
 <div class="card">
   <div class="table-scroll">
   <table class="ledger">
-    <thead><tr><th>Line</th><th class="num">Value</th><th>Confidence</th><th>As of</th><th>Source &amp; rule</th></tr></thead>
+    <thead><tr><th>Line</th><th class="num">Value</th><th>Confidence</th><th>As of</th><th>Source &amp; rule</th>{% if market %}<th>Market since quote</th>{% endif %}</tr></thead>
     <tbody>
       {% for item in j.job.work_items if item.valid %}
         {% for line in item.material_lines %}
@@ -22,6 +22,7 @@
           <td>{{ confidence_badge(line.unit_cost.confidence) }} {{ sample_tag(line.unit_cost.source, demo_notice) }}</td>
           <td class="src">{{ line.unit_cost.as_of.isoformat() if line.unit_cost.as_of else ' - ' }}</td>
           <td><div class="src">{{ line.unit_cost.source }}</div><div class="muted" style="font-size:.8rem">{{ line.unit_cost.rule }}</div></td>
+          {% if market %}<td class="src" title="{{ market.series_label }} ({{ market.series_id }}); context only, never applied to the price">{{ market_since.get((item.name, line.sku), ' - ') }}</td>{% endif %}
         </tr>
         {% endfor %}
         {% for line in item.labor_lines %}
@@ -31,6 +32,7 @@
           <td>{{ confidence_badge(line.base_wage.confidence) }} {{ sample_tag(line.base_wage.source, demo_notice) }}</td>
           <td class="src">{{ line.base_wage.as_of.isoformat() if line.base_wage.as_of else ' - ' }}</td>
           <td><div class="src">{{ line.base_wage.source }}</div><div class="muted" style="font-size:.8rem">{{ line.base_wage.rule }}</div></td>
+          {% if market %}<td class="src"> - </td>{% endif %}
         </tr>
         {% endfor %}
       {% endfor %}

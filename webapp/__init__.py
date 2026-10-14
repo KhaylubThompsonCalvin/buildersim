@@ -289,6 +289,8 @@ def create_app(config: dict | None = None) -> Flask:
                 "webapp.services.crew", fromlist=["progress"]).progress(g.db, g.store, view.row),
             "price_changes": lambda view: __import__(
                 "webapp.services.price_updates", fromlist=["changes"]).changes(g.store, view),
+            "market_context": lambda view: __import__(
+                "webapp.services.market_index", fromlist=["job_context"]).job_context(g.db, view),
             "store": g.get("store"),
             "current_user": g.get("current_user"),
             "csrf_token": security.csrf_token,

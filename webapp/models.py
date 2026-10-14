@@ -492,6 +492,33 @@ class PriceBookHistory(Base):
         DateTime, nullable=False, default=utcnow)
 
 
+class MarketIndexObservation(Base):
+    """One observation of a published price index (for example BLS PPI
+    construction materials, read as the FRED CSV). Display context only: the
+    index never changes a price or a sealed revision. Value is Decimal-as-TEXT
+    like every other number; the file hash and importer make each row traceable."""
+
+    __tablename__ = "market_index_observations"
+    __table_args__ = (
+        UniqueConstraint("series_id", "observation_date",
+                         name="uq_market_index_series_date"),
+        Index("ix_market_index_series", "series_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    series_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    observation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    value: Mapped[str] = mapped_column(String(32), nullable=False)
+    source: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_url: Mapped[str | None] = mapped_column(String(255))
+    file_name: Mapped[str | None] = mapped_column(String(80))
+    file_sha256: Mapped[str | None] = mapped_column(String(64))
+    imported_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    imported_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
 class PriceCacheEntry(Base):
     __tablename__ = "price_cache"
     __table_args__ = (

@@ -20,6 +20,7 @@ EXPECTED_TABLES = {
     "job_settings", "measurements", "work_items", "bid_revisions",
     "price_book", "price_book_history", "price_cache", "actuals",
     "material_price_observations", "provider_events",
+    "market_index_observations",
     "capture_sessions", "device_credentials", "crew_members",
     "schedule_blocks", "schedule_assignments", "app_settings",
     "proposal_approvals", "phone_links", "job_photos", "crew_links", "step_checks",

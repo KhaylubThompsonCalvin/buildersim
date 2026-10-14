@@ -117,6 +117,31 @@ def register_cli(app: Flask) -> None:
         dest = backup_database(current_app.config["DATABASE"], label="manual")
         click.echo(f"backup written: {dest}")
 
+    @app.cli.command("market-index-import")
+    @click.option("--series", default="WPUSI012011", show_default=True)
+    @click.option("--file", "path", required=True, type=click.Path(exists=True, dir_okay=False))
+    @click.option("--source-url", default=None)
+    def market_index_import(series: str, path: str, source_url: str | None) -> None:
+        """Import a FRED CSV of a price index (market context, never a price).
+        A backup is taken first; re-importing the same file changes nothing."""
+        import os
+        from webapp.services import market_index
+        text = open(path, encoding="utf-8-sig").read()
+        backup_database(current_app.config["DATABASE"], label="pre-index-import")
+        db = _session()
+        try:
+            report = market_index.import_csv(
+                db, text, series_id=series, source_url=source_url,
+                file_name=os.path.basename(path))
+            db.commit()
+        except market_index.MarketIndexError as exc:
+            db.rollback()
+            raise click.ClickException(str(exc))
+        finally:
+            db.close()
+        click.echo(f"{series}: {report['created']} created · {report['updated']} updated · "
+                   f"{report['unchanged']} unchanged · {report['skipped']} skipped")
+
     @app.cli.command("serve")
     @click.option("--host", default="127.0.0.1")
     @click.option("--port", default=8080, type=int)

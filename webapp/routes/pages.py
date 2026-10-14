@@ -8,10 +8,49 @@ from flask import (
 from webapp.db import utcnow
 from webapp.models import PriceBookEntry
 from webapp.security import admin_required
+from webapp.services import market_index
 from webapp.services import pricebook as pb
 from webapp.services import settings as settings_service
 
 bp = Blueprint("pages", __name__)
+
+
+@bp.get("/price-book/market-index")
+@admin_required
+def market_index_page():
+    return render_template("market_index.html", s=market_index.status(g.db))
+
+
+@bp.post("/price-book/market-index/import")
+@admin_required
+def market_index_import():
+    """FRED CSV import for the market index. Like the supplier import: a
+    database backup is taken FIRST, fail-closed."""
+    from flask import current_app
+    from webapp.services.jobs import backup_database
+    upload = request.files.get("file")
+    if upload is None or not upload.filename:
+        return render_template("market_index.html", s=market_index.status(g.db),
+                               error="Choose a CSV file to import."), 400
+    try:
+        text = upload.read(1024 * 1024).decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return render_template("market_index.html", s=market_index.status(g.db),
+                               error="The file must be UTF-8 CSV."), 400
+    backup_database(current_app.config["DATABASE"], label="pre-index-import")
+    try:
+        import os as _os
+        report = market_index.import_csv(
+            g.db, text, series_id=market_index.DEFAULT_SERIES,
+            source_url=market_index.SERIES[market_index.DEFAULT_SERIES]["home"],
+            file_name=_os.path.basename(upload.filename or "")[:80],
+            user=g.current_user)
+    except market_index.MarketIndexError as exc:
+        return render_template("market_index.html", s=market_index.status(g.db),
+                               error=str(exc)), 400
+    g.db.commit()
+    return render_template("market_index.html", s=market_index.status(g.db),
+                           import_report=report)
 
 
 @bp.get("/")

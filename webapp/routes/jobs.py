@@ -116,7 +116,10 @@ def lineage(slug: str):
             shown = values.get(spec.key, spec.default)
             rows.append((spec.label, shown, spec.unit or "", origin))
         inputs.append((w.name, rows))
-    return render_template("lineage.html", j=view, inputs=inputs)
+    from webapp.services import market_index
+    market = market_index.job_context(g.db, view)
+    return render_template("lineage.html", j=view, inputs=inputs, market=market,
+                           market_since=market_index.lineage_lookup(market))
 
 
 @bp.get("/<slug>/revisions")
