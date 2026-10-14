@@ -37,6 +37,31 @@ PROPOSAL_TERMS = ("DEMO PROPOSAL: the business, customer, and job are fictional,
                   "This is not an offer and must not be used for a real bid. Proposal valid 30 days. Work scheduled on acceptance.")
 
 
+def lan_plan(bind_ip: str, port: int, phone_ips: list[str]) -> dict:
+    """Temporary same-network access for a physical phone, as narrow as the app allows:
+    one private bind address (never 0.0.0.0), the QR code pointing at it, only that Host header,
+    and only this computer plus the named phone addresses. Raises ValueError otherwise."""
+    import ipaddress
+    try:
+        bind = ipaddress.ip_address(bind_ip)
+    except ValueError as e:
+        raise ValueError(f"bind address {bind_ip!r} is not a single IP address") from e
+    if bind.is_unspecified or not bind.is_private or bind.is_loopback:
+        raise ValueError(f"bind address {bind_ip} must be this computer's private network address")
+    phones = []
+    for p in phone_ips:
+        a = ipaddress.ip_address(p)
+        if not a.is_private or a.is_unspecified or a.is_loopback:
+            raise ValueError(f"phone address {p} must be a private network address")
+        phones.append(str(a))
+    if not phones:
+        raise ValueError("name the phone's address (Settings, Wi-Fi, the network's details)")
+    allow = ",".join(dict.fromkeys(["127.0.0.1", str(bind), *phones]))
+    return {"host": str(bind), "port": port,
+            "env": {"BUILDERSIM_BASE_URL": f"http://{bind}:{port}", "BUILDERSIM_TRUSTED_HOSTS": f"{bind}:{port}",
+                    "BUILDERSIM_DEMO_LAN_ALLOW": allow}}
+
+
 def enrich(db, index_csv: pathlib.Path) -> dict:
     """Make the demo self-describing. Idempotent; acts only on the session it is given."""
     from webapp.services import market_index
@@ -59,7 +84,11 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=5300)
     ap.add_argument("--index-csv", type=pathlib.Path, default=DEFAULT_INDEX if DEFAULT_INDEX.is_file() else FALLBACK_INDEX)
     ap.add_argument("--prepare-only", action="store_true", help="build the demo database, print the sign-in, do not start the server")
+    ap.add_argument("--lan", metavar="THIS_PC_IP", help="TEMPORARY: listen on this computer's private address so a phone on the same network can reach it")
+    ap.add_argument("--phone-ip", action="append", default=[], help="the phone's private address (repeatable); everyone else is refused")
+    ap.add_argument("--minutes", type=int, default=60, help="LAN mode stops by itself after this many minutes (default 60)")
     a = ap.parse_args()
+    plan = lan_plan(a.lan, a.port, a.phone_ip) if a.lan else None
     with socket.socket() as probe:
         if probe.connect_ex(("127.0.0.1", a.port)) == 0:
             print(f"Something is already running at http://127.0.0.1:{a.port}/ (an earlier demo?). Close it with Ctrl+C, or use --port.")
@@ -83,17 +112,27 @@ def main() -> int:
         print(f"Market index loaded from {a.index_csv.name}: {i.get('created', 0)} new, {i.get('unchanged', 0)} unchanged (preliminary months are labelled)")
     for n in out["notes"]:
         print("Note:", n)
-    print(f"Open       http://127.0.0.1:{a.port}/")
+    host = plan["host"] if plan else "127.0.0.1"
+    print(f"Open       http://{host}:{a.port}/")
+    if plan:
+        print(f"LAN MODE (temporary): only {plan['env']['BUILDERSIM_DEMO_LAN_ALLOW']} may connect; stops after {a.minutes} minutes.")
+        print("Sign in on THIS computer only; the phone uses the job's QR link and never signs in.")
     print(f"Email      {owner_tour.ADMIN_EMAIL}")
     print(f"Password   {password}   (this run only)")
     if a.prepare_only:
         return 0
     print("Press Ctrl+C to stop. Running this again starts a fresh demo.")
     env = dict(os.environ, BUILDERSIM_DATABASE=str(owner_tour.TOUR_DB), BUILDERSIM_SECRET_KEY="manors-demo",
-               BUILDERSIM_EMAIL_PROVIDER="outbox")
+               BUILDERSIM_EMAIL_PROVIDER="outbox", **(plan["env"] if plan else {}))
+    proc = subprocess.Popen([sys.executable, "-m", "flask", "--app", "webapp", "run", "--host", host, "--port", str(a.port)], cwd=REPO, env=env)
     try:
-        return subprocess.call([sys.executable, "-m", "flask", "--app", "webapp", "run", "--host", "127.0.0.1", "--port", str(a.port)], cwd=REPO, env=env)
+        return proc.wait(timeout=a.minutes * 60 if plan else None)
+    except subprocess.TimeoutExpired:
+        print(f"LAN mode time limit ({a.minutes} minutes) reached: stopping the server.")
+        proc.terminate()
+        return 0
     except KeyboardInterrupt:
+        proc.terminate()
         return 0
 
 

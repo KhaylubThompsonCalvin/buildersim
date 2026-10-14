@@ -140,6 +140,21 @@ def create_app(config: dict | None = None) -> Flask:
         if app.config["EMAIL_PROVIDER"] == "outbox":
             raise RuntimeError(
                 "Production must not use the development outbox provider.")
+    else:
+        # Temporary LAN demonstration (scripts/manors_demo.py --lan): these only ever
+        # narrow access, so they are read in every non-production mode, tests included.
+        trusted = os.environ.get("BUILDERSIM_TRUSTED_HOSTS")
+        if trusted:
+            app.config["TRUSTED_HOSTS"] = [h.strip() for h in trusted.split(",") if h.strip()]
+        allow = os.environ.get("BUILDERSIM_DEMO_LAN_ALLOW")
+        if allow:
+            allowed = frozenset(a.strip() for a in allow.split(",") if a.strip())
+
+            @app.before_request
+            def _demo_lan_allowlist():
+                from flask import abort
+                if request.remote_addr not in allowed:
+                    abort(403)
 
     # --- database ------------------------------------------------------------
     db_path = app.config["DATABASE"]
