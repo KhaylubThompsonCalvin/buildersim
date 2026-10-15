@@ -188,3 +188,27 @@ def test_rate_card_scope_hides_zero_counts(app, turnover):
     assert "Doors repainted 3" in html and "Drywall repairs 2" in html and "Unit type: 2x1" in html
     assert "color change 0" not in html and "Accent walls 0" not in html
     assert "walls, walls and trim, walls trim and ceiling" not in html
+
+
+# --- ways to pay (owner, 2026-10-15: "add multiple ways to pay ... a skeleton for now") -------------------
+
+def test_invoice_lists_each_way_to_pay_that_is_set(app, admin_client, turnover):
+    from webapp.services import settings as settings_service
+    db = app.extensions["session_factory"]()
+    settings_service.save_business(db, name="Supreme Demo Painters", proposal_terms="Valid 30 days.",
+                                   pay_check="Supreme Demo Painters", pay_zelle="555-0100", pay_link="https://pay.example/demo")
+    db.commit()
+    _bill(app, turnover["slug"], "204", ["Unit 204 paint"])
+    html = admin_client.get(f"/jobs/{turnover['slug']}/invoices/1").get_data(as_text=True)
+    assert "Check payable to Supreme Demo Painters" in html and "Zelle: 555-0100" in html
+    assert "https://pay.example/demo" in html and "Payment app" not in html
+
+
+def test_settings_form_has_the_ways_to_pay(app, admin_client):
+    r = admin_client.post("/settings/business", data={"_csrf": CSRF, "name": "Demo Co", "proposal_terms": "Valid 30 days.",
+                                                      "pay_app": "Venmo @demo"})
+    assert r.status_code == 302
+    html = admin_client.get("/settings").get_data(as_text=True)
+    for field in ("pay_check", "pay_zelle", "pay_app", "pay_link", "payment_instructions"):
+        assert f'name="{field}"' in html
+    assert "Venmo @demo" in html

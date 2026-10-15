@@ -22,7 +22,18 @@
       <label class="field"><span class="name">Proposal terms</span>
         <textarea name="proposal_terms" required rows="3"
           style="width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:1rem var(--sans)">{{ business.proposal_terms }}</textarea></label>
-      <label class="field"><span class="name">How to pay (printed on invoices)</span>
+      <fieldset style="border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin:8px 0">
+        <legend>Ways to pay (printed on invoices; leave blank what is not accepted)</legend>
+        <label class="field"><span class="name">Check payable to</span>
+          <input type="text" name="pay_check" maxlength="140" value="{{ business.pay_check or '' }}" placeholder="Business name on checks"></label>
+        <label class="field"><span class="name">Zelle</span>
+          <input type="text" name="pay_zelle" maxlength="140" value="{{ business.pay_zelle or '' }}" placeholder="Phone or email registered with Zelle"></label>
+        <label class="field"><span class="name">Payment app</span>
+          <input type="text" name="pay_app" maxlength="140" value="{{ business.pay_app or '' }}" placeholder="For example Venmo or Cash App handle"></label>
+        <label class="field"><span class="name">Card or online payment link</span>
+          <input type="url" name="pay_link" maxlength="140" value="{{ business.pay_link or '' }}" placeholder="https://"></label>
+      </fieldset>
+      <label class="field"><span class="name">Other payment notes (printed on invoices)</span>
         <textarea name="payment_instructions" rows="2" maxlength="500" placeholder="For example: check to your business name, or the payment app you accept"
           style="width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:1rem var(--sans)">{{ business.payment_instructions or '' }}</textarea></label>
       <button class="btn btn-primary" type="submit">Save business identity</button>

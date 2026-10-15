@@ -52,8 +52,15 @@
 </div>
 
 {% if inv.status != 'paid' and inv.status != 'void' %}
-<p><strong>How to pay:</strong>
-  {% if biz.payment_instructions %}{{ biz.payment_instructions }}{% elif office %}not set yet: add how to pay in Settings so it prints here.{% else %}contact {{ biz.name }} for payment details.{% endif %}</p>
+{% set ways = [] %}
+{% if biz.pay_check %}{% set _ = ways.append('Check payable to ' ~ biz.pay_check) %}{% endif %}
+{% if biz.pay_zelle %}{% set _ = ways.append('Zelle: ' ~ biz.pay_zelle) %}{% endif %}
+{% if biz.pay_app %}{% set _ = ways.append('Payment app: ' ~ biz.pay_app) %}{% endif %}
+{% if biz.pay_link %}{% set _ = ways.append('Pay online: ' ~ biz.pay_link) %}{% endif %}
+{% if biz.payment_instructions %}{% set _ = ways.append(biz.payment_instructions) %}{% endif %}
+<div><strong>How to pay:</strong>
+  {% if ways %}<ul style="margin:4px 0 0">{% for w in ways %}<li>{{ w }}</li>{% endfor %}</ul>
+  {% elif office %}not set yet: add how to pay in Settings so it prints here.{% else %}contact {{ biz.name }} for payment details.{% endif %}</div>
 {% endif %}
 
 {% if inv.status == 'paid' %}<p><strong>Paid {{ inv.paid_on }}</strong>{% if inv.paid_note %} ({{ inv.paid_note }}){% endif %}. Thank you.</p>{% endif %}
