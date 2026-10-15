@@ -1,9 +1,8 @@
 <div class="stage">
   <div class="eyebrow" style="color:#7E93A3">Start here</div>
-  <h2>How are you measuring?</h2>
-  <p class="muted">Most jobs start with a tape or laser measure. The room scan
-    below is a simulated preview of the phone and tablet scanning apps, which
-    are built but not yet tested on real devices.</p>
+  <h2>How else are you measuring?</h2>
+  <p class="muted">A tape or laser measure: type the sizes in, or import a file.{% if config.DEMO_MODE %} The room scan
+    is a simulated preview of the scanning apps, which are built but not yet tested on real devices.{% endif %}</p>
   <div class="btn-row">
     <button class="btn btn-primary"
             hx-get="{{ url_for('measure.state', slug=j.slug, state='manual') }}"
@@ -11,8 +10,8 @@
     <button class="btn"
             hx-get="{{ url_for('measure.state', slug=j.slug, state='import') }}"
             hx-target="#stage" hx-swap="innerHTML">Import measurements</button>
-    <button class="btn btn-quiet"
+    {% if config.DEMO_MODE %}<button class="btn btn-quiet"
             hx-get="{{ url_for('measure.state', slug=j.slug, state='permission') }}"
-            hx-target="#stage" hx-swap="innerHTML">Preview a room scan (simulated)</button>
+            hx-target="#stage" hx-swap="innerHTML">Preview a room scan (simulated)</button>{% endif %}
   </div>
 </div>

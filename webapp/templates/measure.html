@@ -25,11 +25,12 @@
     unverified until you confirm them.</p>
 </details>
 
+{% include "measure/phone_panel.html" %}
 <div id="stage">
   {% include "measure/" + state + ".html" %}
 </div>
 
-{% include "measure/phone_panel.html" %}
+
 <section class="card" style="margin-top:12px" aria-label="Photo measuring accuracy">
   <div class="eyebrow">Photo measuring accuracy (your tape checks)</div>
   {% if photo_accuracy %}

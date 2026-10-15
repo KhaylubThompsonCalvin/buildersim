@@ -10,15 +10,61 @@
 </head>
 <body class="phone-page">
 <main class="phone-wrap">
-  <div class="phone-brand"><span class="product-name">Manors Bid</span> · site capture</div>
+  <div class="phone-brand">{% if company_name %}<span class="company-name">{{ company_name }}</span>{% endif %}<span class="product-name">Manors Bid</span> · site capture</div>
   <h1 style="margin: 4px 0 2px">{{ job.name }}</h1>
   <p class="muted" style="margin:0 0 12px">Photos and sizes you send go to the office. Sizes wait there until the contractor confirms them.</p>
 
   {% if sent %}<div class="phone-ok" role="status">Sent: {{ sent }}</div>{% endif %}
   {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
 
+  <section class="card" style="margin-bottom: 12px" id="pm">
+    <div class="eyebrow">1 · Measure from a photo (recommended)</div>
+    <ol class="pm-steps" style="margin: 2px 0 10px; padding-left: 20px">
+      <li>Tape the printed measuring board flat on the same surface you are measuring.</li>
+      <li>Type the board's width and height below (once; this phone remembers them).</li>
+      <li>Take the photo with the whole board and both ends in view.</li>
+      <li>Tap the two ends of what you are measuring, then send.</li>
+    </ol>
+    <p class="muted" style="margin: 0 0 8px">No board? Choose something of known size on the same surface (a 4 x 8 sheet works best) and tap its 4 corners first.</p>
+    <div class="phone-grid">
+      <label style="grid-column: 1 / -1">Reference
+        <select id="pm-ref">
+          <option value="board">The printed measuring board</option>
+          {% for key, ref in references.items() %}<option value="{{ key }}">{{ ref[0] }}</option>{% endfor %}
+          <option value="custom">Something else (enter its size)</option>
+        </select>
+      </label>
+      <div id="pm-board-field" style="grid-column: 1 / -1">
+        <div class="phone-grid">
+          <label>Board width (mm)<input type="number" id="pm-board-w" placeholder="about 150" min="120" max="180" step="0.5" inputmode="decimal"></label>
+          <label>Board height (mm)<input type="number" id="pm-board-h" placeholder="about 210" min="170" max="250" step="0.5" inputmode="decimal"></label>
+        </div>
+        <small class="muted">Measure the outer edges of the squares with a ruler. Leave blank only for a rough try: sizes are then marked low confidence.</small>
+      </div>
+      <label id="pm-custom" style="display:none">Its size (in)
+        <span style="display:flex; gap:6px"><input type="number" id="pm-cw" placeholder="width" inputmode="decimal"><input type="number" id="pm-ch" placeholder="height" inputmode="decimal"></span>
+      </label>
+      <label>What
+        <select id="pm-kind">{% for k in kinds %}<option value="{{ k }}">{{ k | title }}</option>{% endfor %}</select>
+      </label>
+      <label id="pm-number-field">Number <input type="number" id="pm-number" min="1" max="30" value="1" inputmode="numeric"></label>
+      <label>Which size <select id="pm-part"></select></label>
+    </div>
+    <label class="btn btn-primary phone-camera" style="margin-top:10px">Take the photo
+      <input id="pm-input" type="file" accept="image/*" capture="environment" hidden></label>
+    <div id="pm-stage" style="display:none; margin-top:10px">
+      <p id="pm-step" class="pm-step" aria-live="polite"></p>
+      <canvas id="pm-canvas" class="pm-canvas"></canvas>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn" type="button" id="pm-undo">Undo last tap</button>
+        <button class="btn btn-primary" type="button" id="pm-send" disabled>Send this size</button>
+      </div>
+    </div>
+    <p id="pm-status" class="muted" style="margin:8px 0 0" aria-live="polite"></p>
+  </section>
+
   <section class="card" style="margin-bottom: 12px">
-    <div class="eyebrow">1 · Take photos</div>
+    <div class="eyebrow">2 · Take photos</div>
     <form id="photo-form" method="post" action="{{ url_for('phone.send_photo', token=token) }}" enctype="multipart/form-data">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <label class="btn btn-primary phone-camera">
@@ -32,7 +78,7 @@
   </section>
 
   <section class="card" style="margin-bottom: 12px">
-    <div class="eyebrow">2 · Send a size</div>
+    <div class="eyebrow">3 · Send a size you measured</div>
     <form method="post" action="{{ url_for('phone.send_measurement', token=token) }}" class="phone-measure">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <div class="phone-grid">
@@ -64,41 +110,6 @@
     </form>
   </section>
 
-  <section class="card" style="margin-bottom: 12px" id="pm">
-    <div class="eyebrow">3 · Measure from a photo</div>
-    <p class="muted" style="margin: 2px 0 8px">Tape the printed measuring board flat on the surface and take a photo: the board is found for you, then tap the 2 ends of what you are measuring. No board? Choose something of known size on the same surface (a 4 x 8 sheet works best) and tap its 4 corners first.</p>
-    <div class="phone-grid">
-      <label>Reference
-        <select id="pm-ref">
-          <option value="board">The printed measuring board</option>
-          {% for key, ref in references.items() %}<option value="{{ key }}">{{ ref[0] }}</option>{% endfor %}
-          <option value="custom">Something else (enter its size)</option>
-        </select>
-      </label>
-      <label id="pm-board-field">Printed board, measured with a ruler (mm)
-        <span style="display:flex; gap:6px"><input type="number" id="pm-board-w" placeholder="width (about 150)" min="120" max="180" step="0.5" inputmode="decimal"><input type="number" id="pm-board-h" placeholder="height (about 210)" min="170" max="250" step="0.5" inputmode="decimal"></span>
-        <small class="muted">Outer edges of the squares. Leave blank only for a rough try: sizes are then marked low confidence.</small></label>
-      <label id="pm-custom" style="display:none">Its size (in)
-        <span style="display:flex; gap:6px"><input type="number" id="pm-cw" placeholder="width" inputmode="decimal"><input type="number" id="pm-ch" placeholder="height" inputmode="decimal"></span>
-      </label>
-      <label>What
-        <select id="pm-kind">{% for k in kinds %}<option value="{{ k }}">{{ k | title }}</option>{% endfor %}</select>
-      </label>
-      <label id="pm-number-field">Number <input type="number" id="pm-number" min="1" max="30" value="1" inputmode="numeric"></label>
-      <label>Which size <select id="pm-part"></select></label>
-    </div>
-    <label class="btn btn-primary phone-camera" style="margin-top:10px">Take the photo
-      <input id="pm-input" type="file" accept="image/*" capture="environment" hidden></label>
-    <div id="pm-stage" style="display:none; margin-top:10px">
-      <p id="pm-step" class="pm-step" aria-live="polite"></p>
-      <canvas id="pm-canvas" class="pm-canvas"></canvas>
-      <div class="btn-row" style="margin-top:8px">
-        <button class="btn" type="button" id="pm-undo">Undo last tap</button>
-        <button class="btn btn-primary" type="button" id="pm-send" disabled>Send this size</button>
-      </div>
-    </div>
-    <p id="pm-status" class="muted" style="margin:8px 0 0" aria-live="polite"></p>
-  </section>
 
   <section class="card">
     <div class="eyebrow">Sent from phones</div>
@@ -286,6 +297,16 @@
     };
     img.onerror = function () { status.textContent = "That file is not a photo this page can read."; };
     img.src = url;
+  });
+})();
+</script>
+<script>
+/* Remember the measured board size on this phone (2026-10-15): typed once, used for every photo. */
+(function () {
+  ["pm-board-w", "pm-board-h"].forEach(function (id) {
+    var el = document.getElementById(id); if (!el) return;
+    try { var v = localStorage.getItem("manors-" + id); if (v && !el.value) el.value = v; } catch (e) {}
+    el.addEventListener("change", function () { try { localStorage.setItem("manors-" + id, el.value); } catch (e) {} });
   });
 })();
 </script>
