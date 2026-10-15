@@ -57,3 +57,21 @@ def test_an_item_added_later_is_repriced_and_prints_its_pick_list(app, admin_cli
     html = admin_client.get(f"/jobs/{view.slug}/job-sheet").get_data(as_text=True)
     assert "Shed wall" in html and store.assembly("framing.wall.interior").steps[0] in html
     assert "2x4x8 SPF stud" in html, "adding an item reprices, so its pick list prints at once"
+
+
+def test_sheet_names_the_install_guide_each_item_follows(app, admin_client):
+    """REQ-JS5 An item from a sourced pack prints its sources (publisher, title, link) so the crew can
+    open the manufacturer's install guide."""
+    import pathlib
+
+    from engine.packs import load_pack
+    pack = load_pack(pathlib.Path(__file__).parent / "fixtures" / "sourced_packs" / "good_roof.yaml")
+    app.extensions["packs"][pack.id] = pack
+    store = _store(app)
+    view = store.create_job("Roof - Diaz", "Diaz", "97203")
+    store.add_work_item(view, pack.id, "Main roof", {"roof_sf": 1800})
+    store.db.commit()
+    html = admin_client.get(f"/jobs/{view.slug}/job-sheet").get_data(as_text=True)
+    assert "Install guide" in html and "Example Co" in html and "Example shingle install guide" in html
+    assert 'href="https://example.com/guide"' in html
+    assert 'attr(href)' in html, "printed sheets spell out the guide's address (paper cannot be clicked)"

@@ -33,6 +33,7 @@
     body { padding: 0; max-width: none; font-size: 12pt; }
     section.item { border-color: #000; }
     a { color: inherit; text-decoration: none; }
+    a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 10pt; word-break: break-all; }
   }
 </style>
 </head>
@@ -71,6 +72,17 @@
   {% else %}
   <p class="note">No field steps for this item.</p>
   {% endfor %}
+
+  {% if r.assembly and r.assembly.sources %}
+  <h3>Install guide</h3>
+  <table>
+    {% for src in r.assembly.sources %}
+    <tr><td>{{ src.publisher }}: <a href="{{ src.url }}">{{ src.title }}</a>{% if src.covers %} <span class="note">({{ src.covers }})</span>{% endif %}</td>
+        <td class="note">retrieved {{ src.retrieved }}</td></tr>
+    {% endfor %}
+  </table>
+  <p class="note no-print">Follow the manufacturer's guide where it differs from these steps.</p>
+  {% endif %}
 
   <h3>Pick list</h3>
   {% if r.picks %}
