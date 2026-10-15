@@ -51,6 +51,11 @@
   {% else %}No before and after photos for unit {{ inv.unit }} yet.{% endif %}
 </div>
 
+{% if inv.status != 'paid' and inv.status != 'void' %}
+<p><strong>How to pay:</strong>
+  {% if biz.payment_instructions %}{{ biz.payment_instructions }}{% elif office %}not set yet: add how to pay in Settings so it prints here.{% else %}contact {{ biz.name }} for payment details.{% endif %}</p>
+{% endif %}
+
 {% if inv.status == 'paid' %}<p><strong>Paid {{ inv.paid_on }}</strong>{% if inv.paid_note %} ({{ inv.paid_note }}){% endif %}. Thank you.</p>{% endif %}
 
 {% if office %}

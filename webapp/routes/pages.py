@@ -273,7 +273,8 @@ def _save(group: str, saver):
 def settings_business():
     return _save("business", lambda: settings_service.save_business(
         g.db, name=request.form.get("name", ""),
-        proposal_terms=request.form.get("proposal_terms", "")))
+        proposal_terms=request.form.get("proposal_terms", ""),
+        payment_instructions=request.form.get("payment_instructions", "")))
 
 
 @bp.post("/settings/estimating")

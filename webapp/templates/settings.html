@@ -22,6 +22,9 @@
       <label class="field"><span class="name">Proposal terms</span>
         <textarea name="proposal_terms" required rows="3"
           style="width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:1rem var(--sans)">{{ business.proposal_terms }}</textarea></label>
+      <label class="field"><span class="name">How to pay (printed on invoices)</span>
+        <textarea name="payment_instructions" rows="2" maxlength="500" placeholder="For example: check to your business name, or the payment app you accept"
+          style="width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:1rem var(--sans)">{{ business.payment_instructions or '' }}</textarea></label>
       <button class="btn btn-primary" type="submit">Save business identity</button>
     </form>
   </section>

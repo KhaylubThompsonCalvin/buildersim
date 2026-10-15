@@ -158,3 +158,33 @@ def test_client_sees_own_invoices_only(app, turnover):
     other = app.test_client()
     login(other, email=email, password=password)
     assert other.get(f"/portal/jobs/{turnover['slug']}/invoices/1").status_code == 404
+
+
+# --- found in the browser check (2026-10-15) ------------------------------------------------------
+
+def test_invoice_says_how_to_pay(app, admin_client, turnover):
+    from webapp.services import settings as settings_service
+    _bill(app, turnover["slug"], "204", ["Unit 204 paint"])
+    assert "add how to pay in Settings" in admin_client.get(f"/jobs/{turnover['slug']}/invoices/1").get_data(as_text=True)
+    db = app.extensions["session_factory"]()
+    settings_service.save_business(db, name="Supreme Demo Painters", proposal_terms="Valid 30 days.",
+                                   payment_instructions="Check to Supreme Demo Painters, or Zelle 555-0100.")
+    db.commit()
+    html = admin_client.get(f"/jobs/{turnover['slug']}/invoices/1").get_data(as_text=True)
+    assert "How to pay" in html and "Zelle 555-0100" in html and "Supreme Demo Painters" in html
+
+
+def test_settings_form_saves_how_to_pay(app, admin_client):
+    r = admin_client.post("/settings/business", data={"_csrf": CSRF, "name": "Demo Co", "proposal_terms": "Valid 30 days.",
+                                                      "payment_instructions": "Check by mail."})
+    assert r.status_code == 302
+    assert "Check by mail." in admin_client.get("/settings").get_data(as_text=True)
+
+
+def test_rate_card_scope_hides_zero_counts(app, turnover):
+    c = app.test_client()
+    login(c, email=turnover["email"], password=turnover["password"])
+    html = c.get(f"/portal/jobs/{turnover['slug']}").get_data(as_text=True)
+    assert "Doors repainted 3" in html and "Drywall repairs 2" in html and "Unit type: 2x1" in html
+    assert "color change 0" not in html and "Accent walls 0" not in html
+    assert "walls, walls and trim, walls trim and ceiling" not in html

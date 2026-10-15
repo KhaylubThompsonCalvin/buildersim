@@ -545,10 +545,17 @@ def scope_quantity(store: DbStore, item) -> str:
     if assembly is None:
         return ""
     parts = []
+    rate = getattr(assembly, "pricing", "cost") == "rate"
     for spec in assembly.inputs:
         raw = item.inputs.get(spec.key)
         if raw is None:
             continue
+        if rate:                            # rate-card menus: short choice labels, no zero counts
+            if spec.type == "choice":
+                parts.append(f"{spec.label.split(' (')[0]}: {raw}")
+                continue
+            if str(raw) in ("0", "0.0") or raw == 0:
+                continue
         unit = f" {spec.unit}" if spec.unit else ""
         parts.append(f"{spec.label} {raw}{unit}")
     return " · ".join(parts)

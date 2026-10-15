@@ -81,12 +81,13 @@ def _dec_or_none(raw, name: str, allow_blank: bool) -> str | None:
         raise SettingsError(f"{name} must be a decimal number.") from None
 
 
-def save_business(db, *, name: str, proposal_terms: str) -> dict:
+def save_business(db, *, name: str, proposal_terms: str, payment_instructions: str = "") -> dict:
     if not name.strip():
         raise SettingsError("Business name is required.")
     if not proposal_terms.strip():
         raise SettingsError("Proposal terms are required.")
-    value = {"name": name.strip(), "proposal_terms": proposal_terms.strip()}
+    value = {"name": name.strip(), "proposal_terms": proposal_terms.strip(),
+             "payment_instructions": payment_instructions.strip()[:500]}
     _put_group(db, "business", value)
     return value
 
