@@ -125,7 +125,8 @@ def photo(token: str, job_id: str):
         if data:
             saved = phone_service.save_photo(
                 g.db, current_app.config, None, row, data,
-                caption or f"From {member.name}", crew_link=link)
+                caption or f"From {member.name}", crew_link=link,
+                unit=request.form.get("unit", ""), stage=request.form.get("stage", ""))
         if request.form.get("kind") == "issue":
             crew_service.report_issue(g.db, member, row, note, saved)
         elif saved is None:

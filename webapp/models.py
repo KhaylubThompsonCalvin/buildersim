@@ -873,6 +873,10 @@ class JobPhoto(Base):
     crew_link_id: Mapped[int | None] = mapped_column(
         ForeignKey("crew_links.id", ondelete="SET NULL"))
     caption: Mapped[str | None] = mapped_column(String(140))
+    # Photo proof (2026-10-15): which unit the photo shows and when it was taken
+    # (before, after, or condition); both empty for an ordinary site photo.
+    unit: Mapped[str | None] = mapped_column(String(24))
+    stage: Mapped[str | None] = mapped_column(String(12))
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utcnow)

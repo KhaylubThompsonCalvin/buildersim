@@ -65,12 +65,31 @@ def job(slug: str):
     messages = (g.db.query(Message)
                 .filter_by(user_id=g.current_user.id, job_id=row.id)
                 .order_by(Message.id).all())
-    from webapp.services import approvals
+    from webapp.services import approvals, proof
     return render_template("portal/job.html", row=row, p=proposal,
+                           proof=proof.for_job(g.db, row, staged_only=True), stages=proof.STAGES,
                            messages=messages,
                            approval=approvals.latest(g.db, row.id),
                            current_version=view.revision_number,
                            change_orders=_change_orders(row))
+
+
+@bp.get("/jobs/<slug>/photos/<photo_id>")
+@login_required
+def proof_photo(slug: str, photo_id: str):
+    """A proof photo of the client's own job; photos without a stage stay internal."""
+    from flask import current_app, send_file
+    from webapp.models import JobPhoto
+    from webapp.services import phone
+    _require_end_user()
+    row = _own_job_or_404(slug)
+    photo = g.db.query(JobPhoto).filter_by(public_id=photo_id, job_id=row.id).one_or_none()
+    if photo is None or not photo.stage:
+        abort(404)
+    path = phone.photo_path(current_app.config, row, photo)
+    if not path.is_file():
+        abort(404)
+    return send_file(path, mimetype="image/jpeg", max_age=0)
 
 
 def _change_orders(row):

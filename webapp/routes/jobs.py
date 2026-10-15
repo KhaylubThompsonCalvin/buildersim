@@ -82,6 +82,32 @@ def estimate(slug: str):
     )
 
 
+@bp.get("/<slug>/proof")
+@admin_required
+def proof_page(slug: str):
+    """Photo proof per unit: before, after, and condition photos, as the property manager sees them."""
+    from webapp.services import proof
+    view = _job_or_404(slug)
+    return render_template("proof.html", j=view, p=proof.for_job(g.db, view.row), stages=proof.STAGES)
+
+
+@bp.post("/<slug>/proof/<photo_id>")
+@admin_required
+def proof_tag(slug: str, photo_id: str):
+    from webapp.models import JobPhoto
+    from webapp.services import proof
+    view = _job_or_404(slug)
+    photo = g.db.query(JobPhoto).filter_by(public_id=photo_id, job_id=view.row.id).one_or_none()
+    if photo is None:
+        abort(404)
+    try:
+        proof.tag(g.db, photo, request.form.get("unit", ""), request.form.get("stage", ""))
+    except proof.ProofError as exc:
+        return render_template("proof.html", j=view, p=proof.for_job(g.db, view.row),
+                               stages=proof.STAGES, error=str(exc)), 400
+    return redirect(url_for("jobs.proof_page", slug=slug))
+
+
 @bp.route("/<slug>/change-orders/new", methods=["GET", "POST"])
 @admin_required
 def change_order_new(slug: str):

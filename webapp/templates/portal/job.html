@@ -105,6 +105,15 @@
 </div>
 {% endif %}
 
+{% if proof and proof.units %}
+{% from "components/proof_units.html" import proof_units %}
+{% set portal_url = url_for('portal.proof_photo', slug=row.public_id, photo_id='PHOTO_ID') %}
+{% macro portal_photo(ph) %}{{ portal_url | replace('PHOTO_ID', ph.public_id) }}{% endmacro %}
+<h2 style="margin-top:20px">Photo proof</h2>
+<p class="muted">Before and after photos of each unit, taken by the crew on site.</p>
+{{ proof_units(proof, stages, portal_photo) }}
+{% endif %}
+
 <h2 style="margin-top:20px">Messages about this job</h2>
 {% if messages %}
 <div class="card">

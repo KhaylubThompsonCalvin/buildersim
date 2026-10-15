@@ -1,0 +1,18 @@
+{# Photo proof per unit; photo_url(photo) gives each image's address (office or portal). #}
+{% macro proof_units(p, stages, photo_url) %}
+<p><strong>{{ p.proved_count }} of {{ p.units | length }} units have before and after photos.</strong></p>
+{% for u in p.units %}
+<section class="card" style="margin-top:12px">
+  <div class="eyebrow">Unit {{ u.unit }}{% if u.proved %} · proved{% else %} · needs {% if not u.before %}a before{% endif %}{% if not u.before and not u.after %} and {% endif %}{% if not u.after %}an after{% endif %} photo{% endif %}</div>
+  {% for key, label in stages.items() %}{% set shots = u[key] %}{% if shots %}
+  <div style="margin-top:8px"><strong>{{ label }}</strong></div>
+  <div class="photo-grid">
+    {% for ph in shots %}
+    <a href="{{ photo_url(ph) }}" target="_blank" rel="noopener">
+      <img src="{{ photo_url(ph) }}" alt="Unit {{ u.unit }}, {{ label | lower }}{% if ph.caption %}: {{ ph.caption }}{% endif %}" loading="lazy"></a>
+    {% endfor %}
+  </div>
+  {% endif %}{% endfor %}
+</section>
+{% endfor %}
+{% endmacro %}

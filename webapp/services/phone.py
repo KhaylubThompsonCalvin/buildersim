@@ -113,8 +113,13 @@ def photo_path(config, job_row, photo: JobPhoto) -> pathlib.Path:
 
 
 def save_photo(db, config, link: PhoneLink | None, job_row, data: bytes,
-               caption: str = "", crew_link=None) -> JobPhoto:
+               caption: str = "", crew_link=None, unit: str = "", stage: str = "") -> JobPhoto:
     """A photo from a phone capture link or a crew day link (one of the two)."""
+    from webapp.services import proof
+    try:
+        unit, stage = proof.clean(unit, stage)
+    except proof.ProofError as exc:
+        raise PhoneLinkError(str(exc)) from exc
     if not data:
         raise PhoneLinkError("No photo arrived. Take the photo again.")
     if len(data) > MAX_PHOTO_BYTES:
@@ -131,7 +136,7 @@ def save_photo(db, config, link: PhoneLink | None, job_row, data: bytes,
     photo = JobPhoto(job_id=job_row.id, phone_link_id=link.id if link else None,
                      crew_link_id=crew_link.id if crew_link else None,
                      caption=(caption or "").strip()[:140] or None,
-                     size_bytes=len(data))
+                     unit=unit, stage=stage, size_bytes=len(data))
     db.add(photo)
     db.flush()
     path = photo_path(config, job_row, photo)

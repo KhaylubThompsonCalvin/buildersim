@@ -71,6 +71,15 @@
       <input type="hidden" name="kind" id="crew-kind" value="photo">
       <label class="btn btn-primary phone-camera">Take a photo
         <input id="crew-photo-input" type="file" name="photo" accept="image/*" capture="environment" hidden></label>
+      <div style="display:flex; gap:8px; margin-top:8px">
+        <input type="text" name="unit" maxlength="24" placeholder="Unit (for example 204)" aria-label="Unit">
+        <select name="stage" aria-label="Before or after">
+          <option value="">Photo of</option>
+          <option value="before">Before</option>
+          <option value="after">After</option>
+          <option value="condition">Condition (heavy clean or damage)</option>
+        </select>
+      </div>
       <input type="text" name="caption" maxlength="140" placeholder="What is this? (optional)" style="margin-top:8px">
       <textarea name="issue" id="crew-issue" maxlength="500" rows="2" placeholder="Something wrong? Say what (a photo helps)" style="margin-top:8px; width:100%"></textarea>
       <button class="btn crew-flag" type="button" id="crew-flag">Send problem to the office</button>
