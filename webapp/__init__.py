@@ -111,6 +111,10 @@ def create_app(config: dict | None = None) -> Flask:
         #: Empty means "use the requesting origin", which is right for
         #: local development; production sets the public HTTPS origin.
         BASE_URL=os.environ.get("BUILDERSIM_BASE_URL", ""),
+        #: AI request drafting (2026-10-15): off without a key; never read under TESTING.
+        ANTHROPIC_API_KEY=("" if (config or {}).get("TESTING")
+                           else os.environ.get("BUILDERSIM_ANTHROPIC_API_KEY", "")),
+        ANTHROPIC_MODEL=os.environ.get("BUILDERSIM_ANTHROPIC_MODEL", "claude-haiku-5-5"),
         SEED_DEMO=not production,
         DEMO_MODE=not production,
         SESSION_COOKIE_HTTPONLY=True,

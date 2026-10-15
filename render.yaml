@@ -49,6 +49,8 @@ services:
         sync: false
       - key: BUILDERSIM_SMTP_SENDER       # e.g. accounts@manors.ai (verified sender)
         sync: false
+      - key: BUILDERSIM_ANTHROPIC_API_KEY # optional: turns on AI request drafting; dashboard only
+        sync: false
       - key: BUILDERSIM_SMTP_SENDER_NAME
         value: Manors Bid
       - key: BUILDERSIM_SMTP_USE_TLS

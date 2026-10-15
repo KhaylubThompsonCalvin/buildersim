@@ -141,6 +141,64 @@ def invoice_action(slug: str, number: int, action: str):
     return redirect(url_for("jobs.invoice_view", slug=slug, number=number))
 
 
+def _drafter():
+    from flask import current_app
+    from webapp.services import request_draft
+    fake = current_app.extensions.get("request_drafter")
+    if fake is not None:
+        return fake
+    key = current_app.config.get("ANTHROPIC_API_KEY")
+    return request_draft.AnthropicDrafter(key, current_app.config["ANTHROPIC_MODEL"]) if key else None
+
+
+@bp.route("/<slug>/draft-from-request", methods=["GET", "POST"])
+@admin_required
+def draft_from_request(slug: str):
+    """Paste a property manager's turn request; AI drafts rate-card work items to confirm."""
+    from webapp.services import request_draft as rd
+    view = _job_or_404(slug)
+    drafter = _drafter()
+    ctx = dict(j=view, enabled=drafter is not None, draft=None, usage=None, error=None,
+               text=request.form.get("request_text", ""))
+    if request.method == "GET":
+        return render_template("request_draft.html", **ctx)
+    text = ctx["text"].strip()
+    if drafter is None:
+        ctx["error"] = "AI drafting is turned off (no API key is set). Add the work by hand."
+        return render_template("request_draft.html", **ctx), 400
+    if not text or len(text) > rd.MAX_REQUEST_CHARS:
+        ctx["error"] = f"Paste the request (up to {rd.MAX_REQUEST_CHARS} characters)."
+        return render_template("request_draft.html", **ctx), 400
+    try:
+        raw, usage = drafter.draft(text, rd.catalog(g.store.packs))
+    except rd.DraftError as exc:
+        ctx["error"] = str(exc)
+        return render_template("request_draft.html", **ctx), 502
+    ctx.update(draft=rd.validate(raw, g.store.packs), usage=usage)
+    return render_template("request_draft.html", **ctx)
+
+
+@bp.post("/<slug>/draft-from-request/confirm")
+@admin_required
+def draft_confirm(slug: str):
+    import json
+    from webapp.services import request_draft as rd
+    view = _job_or_404(slug)
+    try:
+        raw = json.loads(request.form.get("payload", ""))
+    except ValueError:
+        abort(400)
+    d = rd.validate(raw, g.store.packs)
+    if d.dropped:                       # the form came back changed: refuse rather than guess
+        abort(400)
+    take = sorted({int(n) for n in request.form.getlist("take") if n.isdigit() and int(n) < len(d.items)})
+    for n in take:
+        item = d.items[n]
+        g.store.add_work_item(view, item.assembly_id, item.name, item.inputs)
+        view = g.store.get(slug)
+    return redirect(url_for("jobs.estimate", slug=slug))
+
+
 @bp.get("/<slug>/proof")
 @admin_required
 def proof_page(slug: str):

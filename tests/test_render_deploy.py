@@ -55,5 +55,6 @@ def test_render_blueprint_is_one_service_with_a_disk_and_no_secrets():
     assert env["BUILDERSIM_DATABASE"]["value"].startswith("/var/data/")
     assert env["BUILDERSIM_PROXY_HOPS"]["value"] == "1"
     assert env["BUILDERSIM_SECRET_KEY"].get("generateValue") is True
-    for secret in ("BUILDERSIM_SMTP_PASSWORD", "BUILDERSIM_SMTP_USERNAME", "BUILDERSIM_TRUSTED_HOSTS", "BUILDERSIM_BASE_URL"):
+    for secret in ("BUILDERSIM_SMTP_PASSWORD", "BUILDERSIM_SMTP_USERNAME", "BUILDERSIM_TRUSTED_HOSTS", "BUILDERSIM_BASE_URL",
+                   "BUILDERSIM_ANTHROPIC_API_KEY"):
         assert env[secret].get("sync") is False and "value" not in env[secret], secret
