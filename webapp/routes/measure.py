@@ -118,6 +118,17 @@ def phone_link_revoke(slug: str, link_id: str):
     return redirect(url_for("measure.measure", slug=view.slug) + "#phone")
 
 
+@bp.get("/board.png")
+@admin_required
+def board(slug: str):
+    """The printable measuring board (US letter, 300 dpi): print at 100 percent."""
+    import io
+    from webapp.services import marker_measure as mm
+    _job_or_404(slug)
+    return send_file(io.BytesIO(mm.printable_board_png(dpi=300)), mimetype="image/png",
+                     download_name="manors-bid-measuring-board.png", max_age=0)
+
+
 @bp.get("/photo/<photo_id>")
 @admin_required
 def photo(slug: str, photo_id: str):

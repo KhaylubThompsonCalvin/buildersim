@@ -33,6 +33,11 @@ LINK_HOURS = 8                  # one site visit
 MAX_USES = 300                  # page loads plus submissions per link
 MAX_PHOTOS_PER_LINK = 60
 MAX_PHOTO_BYTES = 900_000       # the phone sends a resized JPEG (about 1600 px)
+#: Board-measurement photos are sent larger (about 3200 px) so the printed board's squares cover
+#: more pixels (OpenCV: larger elements in frame pixels reduce detection uncertainty). Only the two
+#: measurement routes accept this size; see webapp/__init__.py (per-request body limit).
+MAX_MEASURE_PHOTO_BYTES = 4_000_000
+MEASURE_ENDPOINTS = frozenset({"phone.marker_detect", "phone.photo_measure"})
 JPEG_MAGIC = b"\xff\xd8\xff"
 
 KINDS = {
@@ -113,8 +118,10 @@ def photo_path(config, job_row, photo: JobPhoto) -> pathlib.Path:
 
 
 def save_photo(db, config, link: PhoneLink | None, job_row, data: bytes,
-               caption: str = "", crew_link=None, unit: str = "", stage: str = "") -> JobPhoto:
-    """A photo from a phone capture link or a crew day link (one of the two)."""
+               caption: str = "", crew_link=None, unit: str = "", stage: str = "",
+               max_bytes: int = MAX_PHOTO_BYTES) -> JobPhoto:
+    """A photo from a phone capture link or a crew day link (one of the two). Measurement photos
+    pass max_bytes=MAX_MEASURE_PHOTO_BYTES; every other photo keeps the ordinary limit."""
     from webapp.services import proof
     try:
         unit, stage = proof.clean(unit, stage)
@@ -122,7 +129,7 @@ def save_photo(db, config, link: PhoneLink | None, job_row, data: bytes,
         raise PhoneLinkError(str(exc)) from exc
     if not data:
         raise PhoneLinkError("No photo arrived. Take the photo again.")
-    if len(data) > MAX_PHOTO_BYTES:
+    if len(data) > min(max_bytes, MAX_MEASURE_PHOTO_BYTES):
         raise PhoneLinkError("That photo is too large. Take it again; the page shrinks it.")
     if not data.startswith(JPEG_MAGIC):
         raise PhoneLinkError("Only camera photos (JPEG) can be sent.")

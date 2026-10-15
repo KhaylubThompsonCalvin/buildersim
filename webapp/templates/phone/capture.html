@@ -66,14 +66,18 @@
 
   <section class="card" style="margin-bottom: 12px" id="pm">
     <div class="eyebrow">3 · Measure from a photo</div>
-    <p class="muted" style="margin: 2px 0 8px">Put something of known size flat on the same surface (a 4 x 8 sheet works best), take a photo, tap its 4 corners, then the 2 ends of what you are measuring.</p>
+    <p class="muted" style="margin: 2px 0 8px">Tape the printed measuring board flat on the surface and take a photo: the board is found for you, then tap the 2 ends of what you are measuring. No board? Choose something of known size on the same surface (a 4 x 8 sheet works best) and tap its 4 corners first.</p>
     <div class="phone-grid">
       <label>Reference
         <select id="pm-ref">
+          <option value="board">The printed measuring board</option>
           {% for key, ref in references.items() %}<option value="{{ key }}">{{ ref[0] }}</option>{% endfor %}
           <option value="custom">Something else (enter its size)</option>
         </select>
       </label>
+      <label id="pm-board-field">Printed board, measured with a ruler (mm)
+        <span style="display:flex; gap:6px"><input type="number" id="pm-board-w" placeholder="width (about 150)" min="120" max="180" step="0.5" inputmode="decimal"><input type="number" id="pm-board-h" placeholder="height (about 210)" min="170" max="250" step="0.5" inputmode="decimal"></span>
+        <small class="muted">Outer edges of the squares. Leave blank only for a rough try: sizes are then marked low confidence.</small></label>
       <label id="pm-custom" style="display:none">Its size (in)
         <span style="display:flex; gap:6px"><input type="number" id="pm-cw" placeholder="width" inputmode="decimal"><input type="number" id="pm-ch" placeholder="height" inputmode="decimal"></span>
       </label>
@@ -129,9 +133,11 @@
       canvas = document.getElementById("pm-canvas"), ctx = canvas.getContext("2d"),
       stage = document.getElementById("pm-stage"), step = document.getElementById("pm-step"),
       send = document.getElementById("pm-send"), pmStatus = document.getElementById("pm-status"),
-      photo = null, blob = null, taps = [];
+      photo = null, blob = null, taps = [], mode = "taps", outline = null;
   var NAMES = ["top-left corner of the reference", "top-right corner", "bottom-right corner",
                "bottom-left corner", "first end of what you are measuring", "second end"];
+  var END_NAMES = ["first end of what you are measuring (on the board's surface)", "second end"];
+  function need() { return mode === "marker" ? 2 : 6; }
   function pmParts() {
     var spec = kinds[pmKind.value]; pmPart.innerHTML = "";
     spec[0].forEach(function (p) { var o = document.createElement("option"); o.value = p; o.textContent = p; pmPart.appendChild(o); });
@@ -140,11 +146,56 @@
   pmKind.addEventListener("change", pmParts); pmParts();
   pmRef.addEventListener("change", function () {
     document.getElementById("pm-custom").style.display = pmRef.value === "custom" ? "" : "none";
+    document.getElementById("pm-board-field").style.display = pmRef.value === "board" ? "" : "none";
   });
+  function boardSize(data) {
+    data.set("board_w_mm", document.getElementById("pm-board-w").value);
+    data.set("board_h_mm", document.getElementById("pm-board-h").value);
+  }
+  function findBoard() {
+    mode = "taps"; outline = null;
+    if (pmRef.value !== "board") { stage.style.display = ""; draw(); return; }
+    var data = new FormData();
+    data.set("_csrf", document.querySelector("#photo-form input[name=_csrf]").value);
+    boardSize(data);
+    data.set("photo", blob, "measure.jpg");
+    step.textContent = "Looking for the board..."; stage.style.display = "";
+    ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
+    fetch(location.pathname + "/marker-detect", {method: "POST", body: data, headers: {"Accept": "application/json"}})
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res.found) {
+          mode = "marker"; outline = res.outline;
+          pmStatus.textContent = "Board found (" + res.corners_found + " corners)." +
+            (res.scale === "measured" ? "" : " Board size not entered: the size will be low confidence.");
+        } else {
+          pmStatus.textContent = res.error ? res.error + " Or choose a reference above and tap its 4 corners." : res.message;
+          pmRef.value = "plywood"; pmRef.dispatchEvent(new Event("change"));
+        }
+        draw();
+      })
+      .catch(function () { pmStatus.textContent = "It did not send. Check the signal and try again."; draw(); });
+  }
   function draw() {
     ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
     var r = Math.max(6, canvas.width / 120);
     ctx.lineWidth = Math.max(2, canvas.width / 400);
+    if (mode === "marker") {
+      ctx.strokeStyle = "#2E7D46"; ctx.beginPath();
+      outline.forEach(function (p, i) { i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); });
+      ctx.closePath(); ctx.stroke();
+      if (taps.length === 2) {
+        ctx.strokeStyle = "#C62828"; ctx.beginPath(); ctx.moveTo(taps[0][0], taps[0][1]); ctx.lineTo(taps[1][0], taps[1][1]); ctx.stroke();
+      }
+      taps.forEach(function (p, i) {
+        ctx.fillStyle = "#C62828"; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = "#111"; ctx.font = "bold " + Math.round(r * 1.6) + "px sans-serif";
+        ctx.fillText(String(i + 1), p[0] + r * 1.2, p[1] - r * 1.2);
+      });
+      step.textContent = taps.length < 2 ? "Board found. Tap the " + END_NAMES[taps.length] + "." : "Ready. Check the dots, then send.";
+      send.disabled = taps.length !== 2;
+      return;
+    }
     if (taps.length > 1) {
       ctx.strokeStyle = "#F2B705"; ctx.beginPath();
       taps.slice(0, Math.min(4, taps.length)).forEach(function (p, i) { i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); });
@@ -164,7 +215,7 @@
     send.disabled = taps.length !== 6;
   }
   canvas.addEventListener("click", function (e) {
-    if (!photo || taps.length >= 6) return;
+    if (!photo || taps.length >= need()) return;
     var box = canvas.getBoundingClientRect();
     taps.push([(e.clientX - box.left) * canvas.width / box.width, (e.clientY - box.top) * canvas.height / box.height]);
     draw();
@@ -174,14 +225,16 @@
     var file = ev.target.files && ev.target.files[0]; if (!file) return;
     var img = new Image(), url = URL.createObjectURL(file);
     img.onload = function () {
-      var max = 1600, scale = Math.min(1, max / Math.max(img.width, img.height));
+      // Board photos keep more pixels (more pixels per square, better detection); others stay 1600 px.
+      var board = pmRef.value === "board";
+      var max = board ? 3200 : 1600, scale = Math.min(1, max / Math.max(img.width, img.height));
       canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
       canvas.toBlob(function (b) {
-        blob = b; photo = new Image(); photo.onload = function () { taps = []; stage.style.display = ""; draw(); };
+        blob = b; photo = new Image(); photo.onload = function () { taps = []; findBoard(); };
         photo.src = URL.createObjectURL(b);
-      }, "image/jpeg", 0.82);
+      }, "image/jpeg", board ? 0.88 : 0.82);
     };
     img.src = url;
   });
@@ -190,9 +243,12 @@
     data.set("_csrf", document.querySelector("#photo-form input[name=_csrf]").value);
     data.set("kind", pmKind.value); data.set("part", pmPart.value);
     data.set("number", document.getElementById("pm-number").value);
-    data.set("points", JSON.stringify({corners: taps.slice(0, 4), ends: taps.slice(4, 6),
-      image_w: canvas.width, image_h: canvas.height, reference: pmRef.value,
-      custom_w: document.getElementById("pm-cw").value, custom_h: document.getElementById("pm-ch").value}));
+    data.set("points", JSON.stringify(mode === "marker"
+      ? {mode: "marker", ends: taps.slice(0, 2), board_w_mm: document.getElementById("pm-board-w").value,
+         board_h_mm: document.getElementById("pm-board-h").value}
+      : {corners: taps.slice(0, 4), ends: taps.slice(4, 6),
+         image_w: canvas.width, image_h: canvas.height, reference: pmRef.value,
+         custom_w: document.getElementById("pm-cw").value, custom_h: document.getElementById("pm-ch").value}));
     data.set("photo", blob, "measure.jpg");
     pmStatus.textContent = "Measuring...";
     fetch(location.pathname + "/photo-measure", {method: "POST", body: data, headers: {"Accept": "application/json"}})
