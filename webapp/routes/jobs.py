@@ -203,6 +203,31 @@ def record_actual(slug: str):
     return redirect(url_for("jobs.actuals", slug=slug))
 
 
+@bp.get("/<slug>/job-sheet")
+@admin_required
+def job_sheet(slug: str):
+    """One printable page per job for a crew that works from paper: scope, the measurements
+    each item was priced from, field steps as tick boxes, and the pick list. No prices."""
+    import json
+
+    from webapp.services import crew as crew_service
+    view = _job_or_404(slug)
+    work = {w["uuid"]: w for w in crew_service.work_view(g.db, g.store, view.row)}
+    rows = []
+    for row in sorted(view.row.work_items, key=lambda r: r.position):
+        assembly = g.store.assembly(row.assembly_id)
+        given = json.loads(row.inputs_json or "{}")
+        suffix = {"_ft": "ft", "_in": "in", "_sf": "sf", "_lf": "lf", "_cy": "cy"}
+        measurements = [(spec.label, given[spec.key],
+                         spec.unit or next((u for k, u in suffix.items() if spec.key.endswith(k)), ""))
+                        for spec in (assembly.inputs if assembly else []) if spec.key in given]
+        w = work.get(row.item_uuid, {"steps": [], "picks": []})
+        rows.append({"name": row.name, "assembly": assembly, "measurements": measurements,
+                     "steps": w["steps"], "picks": w["picks"]})
+    return render_template("job_sheet.html", j=view, rows=rows, sealed=bool(view.revisions),
+                           biz=_biz())
+
+
 @bp.get("/<slug>/steps")
 @admin_required
 def steps(slug: str):
