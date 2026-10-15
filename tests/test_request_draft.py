@@ -38,10 +38,10 @@ GOOD = {"items": [
 
 class FakeDrafter:
     def __init__(self, raw):
-        self.raw, self.seen = raw, None
+        self.raw, self.seen, self.images = raw, None, None
 
-    def draft(self, text, catalog):
-        self.seen = (text, catalog)
+    def draft(self, text, catalog, images=None):
+        self.seen, self.images = (text, catalog), images
         return self.raw, {"model": "fake", "input_tokens": 10, "output_tokens": 5}
 
 
@@ -130,3 +130,66 @@ def test_api_call_shape():
     assert sent["headers"]["x-api-key"] == "sk-test-key" and "sk-test-key" not in json.dumps(sent["body"])
     assert sent["body"]["tool_choice"] == {"type": "tool", "name": "draft_turn_request"}
     assert REQUEST in json.dumps(sent["body"]["messages"])
+
+
+# --- photo to scope (2026-10-15) --------------------------------------------------------------
+# REQ-RD6 The contractor can pick up to six of the job's photos (with or without text); each photo is
+#         sent with its unit and stage, and a drafted item for a unit no picked photo shows is dropped.
+# REQ-RD7 Photos go to the API as JPEG image blocks; only photos of this job can be picked.
+
+def _photo(app, unit, stage, tmp_path):
+    from webapp.models import Job, JobPhoto
+    from webapp.services import phone
+    from tests.test_crew_view import JPEG
+    app.config["PHOTO_DIR"] = str(tmp_path / "photos")
+    db = app.extensions["session_factory"]()
+    job = db.query(Job).filter_by(public_id="kitchen-smith").one()
+    p = phone.save_photo(db, app.config, None, job, JPEG, crew_link=type("L", (), {"id": None})(), unit=unit, stage=stage)
+    db.commit()
+    return p.public_id
+
+
+def test_units_not_in_the_photos_are_dropped(packs):
+    d = rd.validate(GOOD, packs, allowed_units={"204"})
+    assert {i.unit for i in d.items} == {"204"} and any("205" in x for x in d.dropped)
+
+
+def test_photo_draft_sends_labelled_photos(app, admin_client, tmp_path):
+    a = _photo(app, "204", "before", tmp_path)
+    b = _photo(app, "204", "condition", tmp_path)
+    fake = FakeDrafter(GOOD)
+    app.extensions["request_drafter"] = fake
+    page = admin_client.get("/jobs/kitchen-smith/draft-from-request").get_data(as_text=True)
+    assert f'value="{a}"' in page and "Unit 204, before" in page
+    html = admin_client.post("/jobs/kitchen-smith/draft-from-request",
+                             data={"_csrf": CSRF, "request_text": "", "photo": [a, b]}).get_data(as_text=True)
+    labels = [label for label, _ in fake.images]
+    assert labels == ["Photo 1: unit 204, before", "Photo 2: unit 204, condition"]
+    assert all(data.startswith(b"\xff\xd8") for _, data in fake.images)
+    assert "Unit 204 - Apartment painting" in html and "Unit 205" not in html.split("Left out")[0]
+
+
+def test_too_many_or_foreign_photos_are_refused(app, admin_client, tmp_path):
+    app.extensions["request_drafter"] = FakeDrafter(GOOD)
+    ids = [_photo(app, "204", "before", tmp_path) for _ in range(7)]
+    r = admin_client.post("/jobs/kitchen-smith/draft-from-request", data={"_csrf": CSRF, "photo": ids})
+    assert r.status_code == 400
+    r = admin_client.post("/jobs/basement-chen/draft-from-request", data={"_csrf": CSRF, "photo": ids[:1]})
+    assert r.status_code == 400
+
+
+def test_api_sends_image_blocks():
+    sent = {}
+
+    def handler(request):
+        sent["body"] = json.loads(request.content)
+        return httpx.Response(200, json={"content": [{"type": "tool_use", "name": "draft_turn_request", "input": GOOD}],
+                                         "usage": {"input_tokens": 1, "output_tokens": 1}})
+
+    drafter = rd.AnthropicDrafter("k", client=httpx.Client(transport=httpx.MockTransport(handler)))
+    drafter.draft("", [], images=[("Photo 1: unit 204, before", b"\xff\xd8\xff\xe0abc")])
+    content = sent["body"]["messages"][0]["content"]
+    kinds = [c["type"] for c in content]
+    assert "image" in kinds and "Photo 1: unit 204, before" in json.dumps(content)
+    img = next(c for c in content if c["type"] == "image")
+    assert img["source"]["media_type"] == "image/jpeg" and img["source"]["type"] == "base64"

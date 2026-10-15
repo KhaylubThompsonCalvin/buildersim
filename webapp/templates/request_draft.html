@@ -16,8 +16,22 @@
 <form method="post" class="card">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <label for="request_text">The request</label>
-  <textarea id="request_text" name="request_text" rows="7" maxlength="6000" style="width:100%" {% if not enabled %}disabled{% endif %}>{{ text }}</textarea>
-  <p class="muted" style="margin:6px 0">The text is sent to Anthropic's API to draft. Leave out tenant names, phone numbers, and door codes.</p>
+  <textarea id="request_text" name="request_text" rows="7" maxlength="6000" style="width:100%" placeholder="Optional when you pick photos" {% if not enabled %}disabled{% endif %}>{{ text }}</textarea>
+  {% if photos %}
+  <fieldset style="margin-top:10px">
+    <legend>Or draft from photos (up to {{ max_photos }}; name the unit on each photo first)</legend>
+    <div class="photo-grid">
+    {% for ph in photos %}
+      <label style="display:inline-block; text-align:center; margin:4px">
+        <img src="{{ url_for('measure.photo', slug=j.slug, photo_id=ph.public_id) }}" alt="{{ ph.caption or 'Site photo' }}" style="width:110px; height:82px; object-fit:cover" loading="lazy"><br>
+        <input type="checkbox" name="photo" value="{{ ph.public_id }}" {% if ph.public_id in picked %}checked{% endif %} {% if not enabled %}disabled{% endif %}>
+        {% if ph.unit %}Unit {{ ph.unit }}{% else %}No unit{% endif %}, {{ ph.stage or 'no stage' }}
+      </label>
+    {% endfor %}
+    </div>
+  </fieldset>
+  {% endif %}
+  <p class="muted" style="margin:6px 0">The text and picked photos are sent to Anthropic's API to draft. Leave out tenant names, phone numbers, and door codes, and do not pick photos showing people or personal papers.</p>
   <button class="btn btn-primary" type="submit" {% if not enabled %}disabled{% endif %}>Draft the work</button>
 </form>
 

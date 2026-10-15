@@ -156,25 +156,53 @@ def _drafter():
 def draft_from_request(slug: str):
     """Paste a property manager's turn request; AI drafts rate-card work items to confirm."""
     from webapp.services import request_draft as rd
+    from flask import current_app
+    from webapp.models import JobPhoto
+    from webapp.services import phone
     view = _job_or_404(slug)
     drafter = _drafter()
+    job_photos = (g.db.query(JobPhoto).filter_by(job_id=view.row.id).order_by(JobPhoto.id.desc()).limit(60).all())
     ctx = dict(j=view, enabled=drafter is not None, draft=None, usage=None, error=None,
-               text=request.form.get("request_text", ""))
+               text=request.form.get("request_text", ""), photos=job_photos, max_photos=rd.MAX_PHOTOS,
+               picked=set(request.form.getlist("photo")))
     if request.method == "GET":
         return render_template("request_draft.html", **ctx)
     text = ctx["text"].strip()
+
+    def refuse(message, code=400):
+        ctx["error"] = message
+        return render_template("request_draft.html", **ctx), code
+
     if drafter is None:
-        ctx["error"] = "AI drafting is turned off (no API key is set). Add the work by hand."
-        return render_template("request_draft.html", **ctx), 400
-    if not text or len(text) > rd.MAX_REQUEST_CHARS:
-        ctx["error"] = f"Paste the request (up to {rd.MAX_REQUEST_CHARS} characters)."
-        return render_template("request_draft.html", **ctx), 400
+        return refuse("AI drafting is turned off (no API key is set). Add the work by hand.")
+    by_id = {p.public_id: p for p in job_photos}
+    picked_ids = list(dict.fromkeys(request.form.getlist("photo")))
+    if len(picked_ids) > rd.MAX_PHOTOS:
+        return refuse(f"Pick up to {rd.MAX_PHOTOS} photos.")
+    if any(pid not in by_id for pid in picked_ids):
+        return refuse("That photo is not on this job.")
+    if not text and not picked_ids:
+        return refuse("Paste the request, pick photos, or both.")
+    if len(text) > rd.MAX_REQUEST_CHARS:
+        return refuse(f"The request is too long (up to {rd.MAX_REQUEST_CHARS} characters).")
+    images, units = [], set()
+    for n, pid in enumerate(picked_ids, start=1):
+        p = by_id[pid]
+        path = phone.photo_path(current_app.config, view.row, p)
+        if not path.is_file():
+            return refuse("A picked photo file is missing; pick another.")
+        where = f"unit {p.unit}" if p.unit else "unit not named"
+        images.append((f"Photo {n}: {where}, {p.stage or 'no stage'}", path.read_bytes()))
+        if p.unit:
+            units.add(p.unit)
+    if picked_ids and not text and not units:
+        return refuse("Name the unit on the photos first (Photo proof page), or paste the request too.")
     try:
-        raw, usage = drafter.draft(text, rd.catalog(g.store.packs))
+        raw, usage = drafter.draft(text, rd.catalog(g.store.packs), images=images or None)
     except rd.DraftError as exc:
-        ctx["error"] = str(exc)
-        return render_template("request_draft.html", **ctx), 502
-    ctx.update(draft=rd.validate(raw, g.store.packs), usage=usage)
+        return refuse(str(exc), 502)
+    allowed = units if (picked_ids and not text) else None
+    ctx.update(draft=rd.validate(raw, g.store.packs, allowed_units=allowed), usage=usage)
     return render_template("request_draft.html", **ctx)
 
 
