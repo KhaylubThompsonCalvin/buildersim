@@ -296,6 +296,15 @@ def create_app(config: dict | None = None) -> Flask:
         from webapp.services import data_status
         return data_status.banner(data_status.status(g.db))
 
+    def _company_name() -> str | None:
+        """The contractor's business name from Settings, or None while it is still the product default."""
+        db = g.get("db")
+        if db is None:
+            return None
+        from webapp.services.settings import SEED_DEFAULTS, get_group
+        name = (get_group(db, "business").get("name") or "").strip()
+        return name if name and name != SEED_DEFAULTS["business"]["name"] else None
+
     @app.context_processor
     def _globals() -> dict:
         return {
@@ -311,6 +320,7 @@ def create_app(config: dict | None = None) -> Flask:
             "market_context": lambda view: __import__(
                 "webapp.services.market_index", fromlist=["job_context"]).job_context(g.db, view),
             "store": g.get("store"),
+            "company_name": _company_name(),
             "current_user": g.get("current_user"),
             "csrf_token": security.csrf_token,
             "suggest_work": lambda view: __import__(

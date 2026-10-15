@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Home{% endblock %} · Manors Bid</title>
+  <title>{% block title %}Home{% endblock %}{% if company_name %} · {{ company_name }}{% endif %} · Manors Bid</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <script src="{{ url_for('static', filename='vendor/htmx.min.js') }}" defer></script>
@@ -34,6 +34,7 @@
   {% endif %}
   <div class="shell-main">
     <header class="topbar">
+      {% if company_name %}<span class="company-name">{{ company_name }}</span>{% endif %}
       <span class="wordmark">manors<span class="dot">.</span>ai</span>
       <span class="product-name" aria-label="Product">Manors Bid</span>
       <span class="spacer"></span>

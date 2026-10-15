@@ -502,3 +502,8 @@ h1 { font-size: 1.7rem; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* The contractor's company leads the header; Manors Bid stays a small product credit (2026-10-15). */
+.company-name { font-family: var(--serif); font-weight: 700; font-size: 1.12rem; color: var(--ink); margin-right: 14px; white-space: nowrap; }
+.company-name ~ .wordmark, .company-name ~ .product-name { font-size: 0.8rem; opacity: 0.7; }
+@media (max-width: 560px) { .company-name ~ .wordmark { display: none; } .company-name ~ .product-name { border-left: 0; } }
