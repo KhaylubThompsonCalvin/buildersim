@@ -58,3 +58,24 @@ def test_a_refused_key_is_named():
         assert "key was refused" in str(exc)
     else:
         raise AssertionError("expected DraftError")
+
+
+def _status(code, message, error_code=None):
+    body = {"type": "error", "error": {"type": "x", "message": message}}
+    if error_code:
+        body["error"]["details"] = {"error_code": error_code}
+    return rd.AnthropicDrafter("k", client=httpx.Client(transport=httpx.MockTransport(
+        lambda request: httpx.Response(code, json=body))))
+
+
+def test_spend_limits_are_named():
+    # Anthropic docs (platform.claude.com/docs/en/api/rate-limits, read 2026-10-15): your own limit answers 400
+    # "You have reached your specified API usage limits"; the tier cap answers 429 enforced_spend_limit_reached.
+    for drafter in (_status(400, "You have reached your specified API usage limits. Access resumes ..."),
+                    _status(429, "You have reached your API usage limits", "enforced_spend_limit_reached")):
+        try:
+            drafter.draft("x", [])
+        except rd.DraftError as exc:
+            assert "spend limit" in str(exc)
+        else:
+            raise AssertionError("expected DraftError")
