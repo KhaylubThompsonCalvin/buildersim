@@ -44,3 +44,41 @@ DOOR-PREHUNG-EXT,Exterior prehung door unit,ea,,,,seed
 SILL-PAN,Door sill pan,ea,,,,seed
 WINDOW-NAILFIN,Nail-fin window unit,ea,,,,seed
 FLASH-TAPE-LF,Window flashing tape,lf,,,,seed
+RATE-APTPAINT-WALLS-STUDIO,"Apartment painting, walls only, Studio",unit,,,,seed
+RATE-APTPAINT-WALLS-1X1,"Apartment painting, walls only, 1 bed 1 bath",unit,,,,seed
+RATE-APTPAINT-WALLS-2X1,"Apartment painting, walls only, 2 bed 1 bath",unit,,,,seed
+RATE-APTPAINT-WALLS-2X2,"Apartment painting, walls only, 2 bed 2 bath",unit,,,,seed
+RATE-APTPAINT-WALLS-3X2,"Apartment painting, walls only, 3 bed 2 bath",unit,,,,seed
+RATE-APTPAINT-WALLS-TRIM-STUDIO,"Apartment painting, walls and trim, Studio",unit,,,,seed
+RATE-APTPAINT-WALLS-TRIM-1X1,"Apartment painting, walls and trim, 1 bed 1 bath",unit,,,,seed
+RATE-APTPAINT-WALLS-TRIM-2X1,"Apartment painting, walls and trim, 2 bed 1 bath",unit,,,,seed
+RATE-APTPAINT-WALLS-TRIM-2X2,"Apartment painting, walls and trim, 2 bed 2 bath",unit,,,,seed
+RATE-APTPAINT-WALLS-TRIM-3X2,"Apartment painting, walls and trim, 3 bed 2 bath",unit,,,,seed
+RATE-APTPAINT-WALLS-TRIM-CEILING-STUDIO,"Apartment painting, walls, trim, and ceiling, Studio",unit,,,,seed
+RATE-APTPAINT-WALLS-TRIM-CEILING-1X1,"Apartment painting, walls, trim, and ceiling, 1 bed 1 bath",unit,,,,seed
+RATE-APTPAINT-WALLS-TRIM-CEILING-2X1,"Apartment painting, walls, trim, and ceiling, 2 bed 1 bath",unit,,,,seed
+RATE-APTPAINT-WALLS-TRIM-CEILING-2X2,"Apartment painting, walls, trim, and ceiling, 2 bed 2 bath",unit,,,,seed
+RATE-APTPAINT-WALLS-TRIM-CEILING-3X2,"Apartment painting, walls, trim, and ceiling, 3 bed 2 bath",unit,,,,seed
+RATE-APTCLEAN-SPIFF-ONLY,"Turnover cleaning, spiff only",unit,,,,seed
+RATE-APTCLEAN-STUDIO,"Turnover cleaning, Studio",unit,,,,seed
+RATE-APTCLEAN-1X1,"Turnover cleaning, 1 bed 1 bath",unit,,,,seed
+RATE-APTCLEAN-2X1,"Turnover cleaning, 2 bed 1 bath",unit,,,,seed
+RATE-APTCLEAN-2X2,"Turnover cleaning, 2 bed 2 bath",unit,,,,seed
+RATE-APTCLEAN-3X2,"Turnover cleaning, 3 bed 2 bath",unit,,,,seed
+RATE-KCAB-STUDIO,"Kitchen cabinets painted, Studio",unit,,,,seed
+RATE-KCAB-1X1,"Kitchen cabinets painted, 1 bed 1 bath",unit,,,,seed
+RATE-KCAB-2X1,"Kitchen cabinets painted, 2 bed 1 bath",unit,,,,seed
+RATE-KCAB-2X2,"Kitchen cabinets painted, 2 bed 2 bath",unit,,,,seed
+RATE-KCAB-3X2,"Kitchen cabinets painted, 3 bed 2 bath",unit,,,,seed
+RATE-BCAB-STUDIO,"Bathroom cabinets painted, Studio (per bathroom)",bathroom,,,,seed
+RATE-BCAB-1X1,"Bathroom cabinets painted, 1 bed 1 bath (per bathroom)",bathroom,,,,seed
+RATE-BCAB-2X1,"Bathroom cabinets painted, 2 bed 1 bath (per bathroom)",bathroom,,,,seed
+RATE-BCAB-2X2,"Bathroom cabinets painted, 2 bed 2 bath (per bathroom)",bathroom,,,,seed
+RATE-BCAB-3X2,"Bathroom cabinets painted, 3 bed 2 bath (per bathroom)",bathroom,,,,seed
+RATE-DOOR-REPAINT,Door repaint,door,,,,seed
+RATE-DOOR-COLOR,Door color change (added to the repaint),door,,,,seed
+RATE-ACCENT-WALL,Accent wall (primer and color included),wall,,,,seed
+RATE-DRYWALL-REPAIR,"Drywall repair over 1/2 in (patch, mud, sand, texture)",repair,,,,seed
+RATE-DOOR-WIPE,Door wipe-down,door,,,,seed
+RATE-WINDOW-TREATMENT,Window treatment (blind) cleaning,ea,,,,seed
+RATE-HEAVY-CLEAN,Heavy clean surcharge (from; pictures provided),unit,,,,seed

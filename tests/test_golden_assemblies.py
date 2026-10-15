@@ -22,7 +22,7 @@ def packs():
 
 
 def test_every_pack_loads_and_validates(packs):
-    assert len(packs) == 23
+    assert len(packs) == 27
 
 
 def test_every_pack_has_steps(packs):
@@ -33,8 +33,9 @@ def test_every_pack_has_steps(packs):
 def test_every_referenced_sku_exists_in_the_template_book(packs):
     template = pathlib.Path(__file__).parent.parent / "data" / "price_book.template.csv"
     known = set(LocalBookProvider.from_csv(template).rows)
+    from tests.test_rate_packs import expand          # rate packs fill codes such as RATE-APTPAINT-{package}-{unit_type}
     unknown = {
-        (pid, m.sku) for pid, a in packs.items() for m in a.materials if m.sku not in known
+        (pid, code) for pid, a in packs.items() for m in a.materials for code in expand(m.sku, a) if code not in known
     }
     assert unknown == set()
 

@@ -36,7 +36,7 @@ def qty(result, sku):
 
 
 def test_ten_new_sourced_packs_load(packs):
-    assert len(packs) == 23
+    assert len(packs) == 27
     for pid in NEW:
         a = packs[pid]
         assert a.sources, pid

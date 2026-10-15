@@ -58,7 +58,7 @@ def test_every_assembly_is_offered_and_its_form_renders(app, admin_client):
     html = admin_client.get("/jobs/basement-chen/work/new").get_data(as_text=True)
     store = _store(app)
     ids = [a.id for group in store.assemblies_by_trade().values() for a in group]
-    assert len(ids) == 23
+    assert len(ids) == 27
     for assembly_id in ids:
         assert f"/jobs/basement-chen/work/new/{assembly_id}" in html
         assert admin_client.get(f"/jobs/basement-chen/work/new/{assembly_id}").status_code == 200
