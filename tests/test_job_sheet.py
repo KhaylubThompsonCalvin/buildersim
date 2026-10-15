@@ -85,3 +85,17 @@ def test_a_real_trade_pack_prints_its_guides_and_no_empty_links(app, admin_clien
     html = admin_client.get(f"/jobs/{view.slug}/job-sheet").get_data(as_text=True)
     assert "JELD-WEN" in html and "Measured or counted on site" in html
     assert 'href=""' not in html
+
+
+def test_pick_list_uses_material_names_and_units_and_crew_hours_stay_off_the_sheet(app, admin_client):
+    """Found by looking at the printed sheet (2026-10-15): codes and '?' units, a labor input under
+    Measurements, and tick boxes that collapsed to a bar inside the pick-list table."""
+    store = _store(app)
+    view = store.create_job("Roof - Ortiz", "Ortiz", "97206")
+    store.add_work_item(view, "roofing.asphalt_shingle", "Main roof", {"roof_sf": 1968, "ridge_lf": 40, "crew_hours_per_square": 2.5})
+    store.db.commit()
+    html = admin_client.get(f"/jobs/{view.slug}/job-sheet").get_data(as_text=True)
+    assert "Owens Corning Duration shingles" in html and "80 bundle" in html
+    assert " ?<" not in html and "? </td>" not in html
+    assert "Crew hours per square" not in html
+    assert re.search(r"\.box\s*\{[^}]*width:\s*18px", html)

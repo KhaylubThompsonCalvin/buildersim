@@ -240,8 +240,25 @@ def job_sheet(slug: str):
     import json
 
     from webapp.services import crew as crew_service
+    import csv
+    import pathlib
+
+    from webapp.models import PriceBookEntry
     view = _job_or_404(slug)
     work = {w["uuid"]: w for w in crew_service.work_view(g.db, g.store, view.row)}
+    # A crew reads names and units, not codes: the contractor's price book first, then the template.
+    names: dict[str, tuple[str, str]] = {}
+    template = pathlib.Path(__file__).resolve().parents[2] / "data" / "price_book.template.csv"
+    if template.exists():
+        with template.open(encoding="utf-8", newline="") as fh:
+            names.update({r["sku"]: (r["item"], r["unit"]) for r in csv.DictReader(fh)})
+    names.update({e.sku: (e.item, e.unit) for e in g.db.query(PriceBookEntry).all()})
+
+    def readable(pick):
+        item, unit = names.get(pick.sku, (pick.description, pick.unit))
+        desc = item if (not pick.description or pick.description == pick.sku) else pick.description
+        return {"description": desc, "qty": pick.qty, "unit": pick.unit if pick.unit not in (None, "", "?") else unit}
+
     rows = []
     for row in sorted(view.row.work_items, key=lambda r: r.position):
         assembly = g.store.assembly(row.assembly_id)
@@ -249,10 +266,11 @@ def job_sheet(slug: str):
         suffix = {"_ft": "ft", "_in": "in", "_sf": "sf", "_lf": "lf", "_cy": "cy"}
         measurements = [(spec.label, given[spec.key],
                          spec.unit or next((u for k, u in suffix.items() if spec.key.endswith(k)), ""))
-                        for spec in (assembly.inputs if assembly else []) if spec.key in given]
+                        for spec in (assembly.inputs if assembly else [])
+                        if spec.key in given and not spec.key.startswith("crew_hours")]   # estimating inputs, not site facts
         w = work.get(row.item_uuid, {"steps": [], "picks": []})
         rows.append({"name": row.name, "assembly": assembly, "measurements": measurements,
-                     "steps": w["steps"], "picks": w["picks"]})
+                     "steps": w["steps"], "picks": [readable(p) for p in w["picks"]]})
     return render_template("job_sheet.html", j=view, rows=rows, sealed=bool(view.revisions),
                            biz=_biz())
 
