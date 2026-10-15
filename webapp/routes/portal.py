@@ -65,8 +65,9 @@ def job(slug: str):
     messages = (g.db.query(Message)
                 .filter_by(user_id=g.current_user.id, job_id=row.id)
                 .order_by(Message.id).all())
-    from webapp.services import approvals, proof
+    from webapp.services import approvals, invoices, proof
     return render_template("portal/job.html", row=row, p=proposal,
+                           invoices=[i for i in invoices.for_job(g.db, row.id) if i.status != "void"],
                            proof=proof.for_job(g.db, row, staged_only=True), stages=proof.STAGES,
                            messages=messages,
                            approval=approvals.latest(g.db, row.id),
@@ -90,6 +91,21 @@ def proof_photo(slug: str, photo_id: str):
     if not path.is_file():
         abort(404)
     return send_file(path, mimetype="image/jpeg", max_age=0)
+
+
+@bp.get("/jobs/<slug>/invoices/<int:number>")
+@login_required
+def invoice(slug: str, number: int):
+    from webapp.models import Invoice
+    from webapp.services import approvals, invoices
+    _require_end_user()
+    row = _own_job_or_404(slug)
+    inv = g.db.query(Invoice).filter_by(job_id=row.id, number=number).one_or_none()
+    if inv is None or inv.status == "void":
+        abort(404)
+    return render_template("invoice.html", j=g.store.view(row), inv=inv, lines=invoices.lines(inv), biz=_biz(),
+                           client_name=g.store.view(row).client, approval=approvals.latest(g.db, row.id),
+                           proof=invoices.proof_status(g.db, row, inv.unit), office=False, error=None)
 
 
 def _change_orders(row):

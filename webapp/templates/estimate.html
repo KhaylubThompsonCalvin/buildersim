@@ -121,6 +121,8 @@
       <a href="{{ url_for('jobs.steps', slug=j.slug) }}">Field steps for the crew</a>
       <a href="{{ url_for('jobs.job_sheet', slug=j.slug) }}">Printable job sheet</a>
       <a href="{{ url_for('jobs.proof_page', slug=j.slug) }}">Photo proof per unit</a>
+      <a href="{{ url_for('jobs.invoice_new', slug=j.slug) }}">Bill a unit (invoice)</a>
+      {% for inv in invoices or [] %}<a href="{{ url_for('jobs.invoice_view', slug=j.slug, number=inv.number) }}">Invoice {{ inv.number }} · unit {{ inv.unit }} · {{ inv.status }}</a>{% endfor %}
     </div>
   </details>
 </div>

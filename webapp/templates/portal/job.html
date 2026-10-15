@@ -105,6 +105,14 @@
 </div>
 {% endif %}
 
+{% if invoices %}
+<h2 style="margin-top:20px">Invoices</h2>
+<div class="card"><ul class="phone-list">
+  {% for inv in invoices %}<li><a href="{{ url_for('portal.invoice', slug=row.public_id, number=inv.number) }}">Invoice {{ inv.number }}</a>
+    · unit {{ inv.unit }} · {{ inv.total }} · {% if inv.status == 'paid' %}paid {{ inv.paid_on }}{% else %}due {{ inv.due_on }}{% endif %}</li>{% endfor %}
+</ul></div>
+{% endif %}
+
 {% if proof and proof.units %}
 {% from "components/proof_units.html" import proof_units %}
 {% set portal_url = url_for('portal.proof_photo', slug=row.public_id, photo_id='PHOTO_ID') %}

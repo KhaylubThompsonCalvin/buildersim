@@ -78,8 +78,67 @@ def estimate(slug: str):
         "estimate.html", j=view, scope_quantity=scope_quantity,
         progress=job_progress(g.db, g.store, view, _biz()),
         change_orders=changes.for_job(g.db, view.row.id),
+        invoices=__import__("webapp.services.invoices", fromlist=["for_job"]).for_job(g.db, view.row.id),
         pending_change=pending if pending and pending["to_revision"] not in sent else None,
     )
+
+
+@bp.route("/<slug>/invoices/new", methods=["GET", "POST"])
+@admin_required
+def invoice_new(slug: str):
+    """Bill one unit: pick its rate-card work from the signed version."""
+    from webapp.services import invoices
+    view = _job_or_404(slug)
+    taken = invoices.billed(g.db, view.row.id)
+    items = [(i, invoices.rate_amount(i), taken.get(str(i.id))) for i in view.job.work_items]
+    signed = invoices.signed_version(g.db, view) is not None
+    if request.method == "POST":
+        try:
+            inv = invoices.create(g.db, g.store, view, unit=request.form.get("unit", ""),
+                                  item_ids=request.form.getlist("item"), due_days=request.form.get("due_days", ""))
+        except invoices.InvoiceError as exc:
+            return render_template("invoice_new.html", j=view, items=items, signed=signed,
+                                   error=str(exc), form=request.form), 400
+        return redirect(url_for("jobs.invoice_view", slug=slug, number=inv.number))
+    return render_template("invoice_new.html", j=view, items=items, signed=signed, error=None, form={})
+
+
+def _invoice_or_404(view, number: int):
+    from webapp.models import Invoice
+    inv = g.db.query(Invoice).filter_by(job_id=view.row.id, number=number).one_or_none()
+    if inv is None:
+        abort(404)
+    return inv
+
+
+@bp.get("/<slug>/invoices/<int:number>")
+@admin_required
+def invoice_view(slug: str, number: int):
+    from webapp.services import approvals, invoices
+    view = _job_or_404(slug)
+    inv = _invoice_or_404(view, number)
+    return render_template("invoice.html", j=view, inv=inv, lines=invoices.lines(inv), biz=_biz(),
+                           client_name=view.client, approval=approvals.latest(g.db, view.row.id),
+                           proof=invoices.proof_status(g.db, view.row, inv.unit), office=True,
+                           error=request.args.get("error"))
+
+
+@bp.post("/<slug>/invoices/<int:number>/<action>")
+@admin_required
+def invoice_action(slug: str, number: int, action: str):
+    from webapp.services import invoices
+    view = _job_or_404(slug)
+    inv = _invoice_or_404(view, number)
+    try:
+        if action == "paid":
+            invoices.mark_paid(g.db, inv, paid_on_raw=request.form.get("paid_on", ""), note=request.form.get("note", ""))
+        elif action == "void":
+            invoices.void(g.db, inv)
+        else:
+            abort(404)
+    except invoices.InvoiceError as exc:
+        return redirect(url_for("jobs.invoice_view", slug=slug, number=number, error=str(exc)))
+    return redirect(url_for("jobs.invoice_view", slug=slug, number=number))
 
 
 @bp.get("/<slug>/proof")

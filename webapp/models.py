@@ -712,6 +712,33 @@ class ChangeOrder(Base):
     signer_name: Mapped[str | None] = mapped_column(String(128))
 
 
+class Invoice(Base):
+    """A bill for one unit (brother pilot, direction A, 2026-10-15): rate-card work items from the
+    version the customer signed, at their signed amounts. Lines are frozen when issued; an invoice
+    is never edited, only marked paid or void."""
+    __tablename__ = "invoices"
+    __table_args__ = (Index("ix_invoices_job", "job_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    number: Mapped[int] = mapped_column(Integer, unique=True, nullable=False)
+    unit: Mapped[str] = mapped_column(String(24), nullable=False)
+    revision_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    item_ids_json: Mapped[str] = mapped_column(Text, nullable=False)
+    lines_json: Mapped[str] = mapped_column(Text, nullable=False)
+    total: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="sent")
+    issued_on: Mapped[date] = mapped_column(Date, nullable=False)
+    due_on: Mapped[date] = mapped_column(Date, nullable=False)
+    paid_on: Mapped[date | None] = mapped_column(Date)
+    paid_note: Mapped[str | None] = mapped_column(String(140))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
 # --- scheduling --------------------------------------------------------------
 
 BLOCK_STATUSES = ("planned", "started", "completed", "cancelled")

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% set active_tab = 'jobs' %}
+{% block title %}Bill a unit · {{ j.name }}{% endblock %}
+{% block content %}
+
+<h1>Bill a unit</h1>
+<p class="muted">{{ j.name }}. Pick the unit's rate-card work from the version the customer signed. Each item
+  is billed once, at its signed price.</p>
+
+{% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+{% if not signed %}<div class="alert" role="status">The customer has not signed the current version yet. Billing
+  opens once they sign (send a change order if the scope changed).</div>{% endif %}
+
+<form method="post" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label>Unit <input type="text" name="unit" maxlength="24" required value="{{ form.get('unit', '') }}" placeholder="for example 204"></label>
+  <label style="margin-top:8px">Days until due <input type="number" name="due_days" min="0" max="120" required value="{{ form.get('due_days', '') }}"></label>
+  <fieldset style="margin-top:12px">
+    <legend>Work to bill</legend>
+    {% for item, amount, billed_on in items %}
+    <label style="display:block; margin:6px 0">
+      {% if amount is none %}
+        <input type="checkbox" disabled> {{ item.name }} <span class="muted">(estimated work: billed with the whole job, not per unit)</span>
+      {% elif billed_on %}
+        <input type="checkbox" disabled> {{ item.name }} · {{ amount }} <span class="muted">(on invoice {{ billed_on }})</span>
+      {% else %}
+        <input type="checkbox" name="item" value="{{ item.id }}"> {{ item.name }} · {{ amount }}
+      {% endif %}
+    </label>
+    {% endfor %}
+  </fieldset>
+  <button class="btn btn-primary" type="submit" style="margin-top:12px" {% if not signed %}disabled{% endif %}>Create invoice</button>
+</form>
+<p style="margin-top:16px"><a href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the job</a></p>
+{% endblock %}
