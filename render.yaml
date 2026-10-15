@@ -1,0 +1,55 @@
+# Manors Bid on Render: one always-on web service for the design partner (brother pilot, 2026-10-15).
+# NOT deployed. Creating the service is the owner's decision; see docs/owner/render-deployment.md.
+#
+# Why this shape: SQLite needs one instance and a persistent disk (the free plan has no disk and sleeps after
+# 15 minutes idle, so it is not for production). The disk at /var/data holds the database, its automatic
+# Backups/ folder, and job_photos/, which all follow the database path. Render terminates HTTPS at its proxy,
+# so BUILDERSIM_PROXY_HOPS=1 lets the app build https links. Every credential is entered in the Render
+# dashboard (sync: false) and never written here.
+services:
+  - type: web
+    name: manors-bid
+    runtime: python
+    region: oregon
+    plan: starter
+    numInstances: 1
+    branch: feat/brother-pilot          # change to master after V1 acceptance and merge
+    autoDeploy: false                   # deploy deliberately, after the tests pass
+    buildCommand: pip install ".[web,prod]"
+    startCommand: flask --app webapp db-upgrade && flask --app webapp serve --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    disk:
+      name: manors-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.1"
+      - key: BUILDERSIM_ENV
+        value: production
+      - key: BUILDERSIM_DATABASE
+        value: /var/data/buildersim.sqlite
+      - key: BUILDERSIM_PROXY_HOPS
+        value: "1"
+      - key: BUILDERSIM_SECRET_KEY
+        generateValue: true
+      - key: BUILDERSIM_TRUSTED_HOSTS     # e.g. manors-bid.onrender.com,app.manors.ai
+        sync: false
+      - key: BUILDERSIM_BASE_URL          # e.g. https://app.manors.ai (origin used in emailed links)
+        sync: false
+      - key: BUILDERSIM_EMAIL_PROVIDER
+        value: smtp
+      - key: BUILDERSIM_SMTP_HOST
+        sync: false
+      - key: BUILDERSIM_SMTP_PORT
+        value: "587"
+      - key: BUILDERSIM_SMTP_USERNAME
+        sync: false
+      - key: BUILDERSIM_SMTP_PASSWORD
+        sync: false
+      - key: BUILDERSIM_SMTP_SENDER       # e.g. accounts@manors.ai (verified sender)
+        sync: false
+      - key: BUILDERSIM_SMTP_SENDER_NAME
+        value: Manors Bid
+      - key: BUILDERSIM_SMTP_USE_TLS
+        value: "true"

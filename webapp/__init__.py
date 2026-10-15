@@ -322,4 +322,12 @@ def create_app(config: dict | None = None) -> Flask:
     from webapp.cli_admin import register_cli
     register_cli(app)
 
+    # Behind a known number of reverse proxies (Render terminates HTTPS: BUILDERSIM_PROXY_HOPS=1), trust
+    # X-Forwarded-For/-Proto from exactly that many hops so self-built links (crew and phone QR links) use
+    # https. Unset means the headers are ignored and cannot be spoofed.
+    hops = os.environ.get("BUILDERSIM_PROXY_HOPS", "").strip()
+    if hops:
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        n = int(hops)
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=n, x_proto=n)
     return app
