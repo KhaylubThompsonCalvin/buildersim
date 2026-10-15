@@ -144,11 +144,7 @@ def invoice_action(slug: str, number: int, action: str):
 def _drafter():
     from flask import current_app
     from webapp.services import request_draft
-    fake = current_app.extensions.get("request_drafter")
-    if fake is not None:
-        return fake
-    key = current_app.config.get("ANTHROPIC_API_KEY")
-    return request_draft.AnthropicDrafter(key, current_app.config["ANTHROPIC_MODEL"]) if key else None
+    return request_draft.drafter_for(current_app)
 
 
 @bp.route("/<slug>/draft-from-request", methods=["GET", "POST"])

@@ -19,6 +19,9 @@ DEFAULT_MODEL = "claude-haiku-5-5"
 MAX_REQUEST_CHARS = 6000
 TOOL = "draft_turn_request"
 MAX_PHOTOS = 6
+#: The fictional request `flask ai-check` sends (no real property, tenant, or address).
+SAMPLE_REQUEST = ("Hi, unit 204 (2 bed 1 bath) moves out Nov 1. Walls and trim please, 3 doors need a repaint "
+                  "and 2 holes patched. Unit 205 is a studio and just needs a standard clean. Thanks, Pat")
 
 SYSTEM = (
     "You turn a property manager's apartment turnover request into draft work items for a painting and "
@@ -103,6 +106,8 @@ class AnthropicDrafter:
                 "x-api-key": self._key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
         except httpx.HTTPError:
             raise DraftError("The drafting service could not be reached. Try again, or add the work by hand.") from None
+        if resp.status_code in (401, 403):
+            raise DraftError(f"The API key was refused ({resp.status_code}). Check BUILDERSIM_ANTHROPIC_API_KEY.")
         if resp.status_code != 200:
             raise DraftError(f"The drafting service answered {resp.status_code}. Add the work by hand for now.")
         data = resp.json()
@@ -112,6 +117,15 @@ class AnthropicDrafter:
         usage = data.get("usage", {})
         return raw, {"model": self.model, "input_tokens": usage.get("input_tokens"),
                      "output_tokens": usage.get("output_tokens")}
+
+
+def drafter_for(app):
+    """The drafter in use: a test double if one is installed, else the API when a key is set, else None."""
+    fake = app.extensions.get("request_drafter")
+    if fake is not None:
+        return fake
+    key = app.config.get("ANTHROPIC_API_KEY")
+    return AnthropicDrafter(key, app.config.get("ANTHROPIC_MODEL") or DEFAULT_MODEL) if key else None
 
 
 @dataclass

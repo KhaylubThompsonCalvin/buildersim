@@ -6,6 +6,8 @@
     flask --app webapp db-schema
     flask --app webapp db-backup
     flask --app webapp db-upgrade
+    flask --app webapp ai-status
+    flask --app webapp ai-check
 
 Passwords are prompted without echo and never printed, logged, or stored in
 anything but an Argon2id hash.
@@ -176,6 +178,46 @@ def register_cli(app: Flask) -> None:
         else:
             click.echo("  development outbox: no external mail leaves "
                        "this machine")
+
+    @app.cli.command("ai-status")
+    def ai_status() -> None:
+        """Is AI request drafting on? Never prints the key; sends nothing."""
+        on = bool(current_app.config.get("ANTHROPIC_API_KEY"))
+        click.echo(f"AI drafting: {'on' if on else 'off'}")
+        click.echo(f"  BUILDERSIM_ANTHROPIC_API_KEY: {'set' if on else 'MISSING'}")
+        click.echo(f"  model: {current_app.config.get('ANTHROPIC_MODEL') or 'claude-haiku-5-5'}")
+        if not on:
+            click.echo("  To turn it on: docs/owner/ai-drafting.md (key in .env locally, in the Render dashboard online).")
+
+    @app.cli.command("ai-check")
+    @click.option("--yes", is_flag=True, help="Send without asking (one paid request).")
+    def ai_check(yes: bool) -> None:
+        """Send ONE fictional turnover request to the model and print the checked draft (a few cents)."""
+        from webapp.services import request_draft as rd
+        drafter = rd.drafter_for(current_app)
+        if drafter is None:
+            raise click.ClickException("AI drafting is off: no API key is set. See docs/owner/ai-drafting.md.")
+        if not yes:
+            click.confirm("This sends one request to Anthropic (billed, a few cents). Continue?", abort=True)
+        packs = current_app.extensions["packs"]
+        try:
+            raw, usage = drafter.draft(rd.SAMPLE_REQUEST, rd.catalog(packs))
+        except rd.DraftError as exc:
+            raise click.ClickException(str(exc))
+        d = rd.validate(raw, packs)
+        click.echo(f"Request: {rd.SAMPLE_REQUEST}")
+        click.echo(f"Drafted by {usage.get('model')} ({usage.get('input_tokens')} tokens in, "
+                   f"{usage.get('output_tokens')} tokens out)")
+        for item in d.items:
+            shown = ", ".join(f"{k}={v}" for k, v in item.inputs.items() if v != 0)
+            click.echo(f"  ITEM {item.name}: {shown}")
+        for line in d.dropped:
+            click.echo(f"  LEFT OUT {line}")
+        for q in d.questions:
+            click.echo(f"  QUESTION {q}")
+        if not d.items:
+            raise click.ClickException("The model answered, but no item passed the checks. Read the lines above.")
+        click.echo("Check passed: the key works and the draft validated. Nothing was saved.")
 
     @app.cli.command("email-test")
     @click.option("--to", "to_email", prompt="Destination email",
