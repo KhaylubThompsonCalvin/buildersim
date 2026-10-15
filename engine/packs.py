@@ -43,6 +43,14 @@ def _validate(assembly: Assembly, label: str) -> None:
     if not assembly.materials and not assembly.labor:
         raise PackError(f"{label}: assembly must declare materials or labor")
 
+    declared = {src.id for src in assembly.sources}
+    if assembly.sources:                                  # never invent a number: every quantity cites its source
+        for spec in assembly.materials:
+            if not spec.source:
+                raise PackError(f"{label}: material {spec.sku} must cite a source (the pack declares sources)")
+            if spec.source not in declared:
+                raise PackError(f"{label}: material {spec.sku} cites unknown source {spec.source!r}")
+
     keys = assembly.input_keys
     used: set[str] = set()
     for spec in assembly.materials:
