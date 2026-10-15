@@ -679,6 +679,39 @@ class ProposalApproval(Base):
         DateTime, nullable=False, default=utcnow)
 
 
+CHANGE_ORDER_STATUSES = ("sent", "approved", "declined")
+
+
+class ChangeOrder(Base):
+    """A priced change after the customer signed: what changed between the signed
+    version and the current one, why, and the difference; the customer signs or
+    declines it. Append-only like approvals (brother pilot, 2026-10-15)."""
+    __tablename__ = "change_orders"
+    __table_args__ = (
+        Index("ix_change_orders_job", "job_id"),
+        UniqueConstraint("job_id", "number", name="uq_change_orders_job_number"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    from_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    to_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    delta: Mapped[str] = mapped_column(String(32), nullable=False)
+    lines_json: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="sent")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime)
+    signer_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    signer_name: Mapped[str | None] = mapped_column(String(128))
+
+
 # --- scheduling --------------------------------------------------------------
 
 BLOCK_STATUSES = ("planned", "started", "completed", "cancelled")

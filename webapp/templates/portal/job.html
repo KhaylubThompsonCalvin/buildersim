@@ -40,6 +40,35 @@
   <p class="muted" style="margin-top:18px">{{ p.terms }}</p>
 </div>
 
+{% for co, co_lines in change_orders or [] %}
+<div class="card" style="margin-top:14px" aria-label="Change order {{ co.number }}">
+  <h3 style="margin-top:0">Change order {{ co.number }}{% if co.status != 'sent' %} ({{ co.status }}){% endif %}</h3>
+  <p style="margin:0 0 6px">{{ co.reason }}</p>
+  {% if co_lines.added %}<p class="muted" style="margin:0">Added: {{ co_lines.added | map(attribute='name') | join(', ') }}</p>{% endif %}
+  {% if co_lines.removed %}<p class="muted" style="margin:0">Removed: {{ co_lines.removed | map(attribute='name') | join(', ') }}</p>{% endif %}
+  {% if co_lines.changed %}<p class="muted" style="margin:0">Changed: {{ co_lines.changed | map(attribute='name') | join(', ') }}</p>{% endif %}
+  <p style="margin:6px 0">Price difference: <strong>{{ co.delta }}</strong> (new total {{ co_lines.new_total }})</p>
+  {% if co.status == 'sent' %}
+  <form method="post" action="{{ url_for('portal.change_order_approve', slug=row.public_id, number=co.number) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% if change_error and change_error_number == co.number %}<div class="form-error" role="alert">{{ change_error }}</div>{% endif %}
+    <label class="field"><span class="name">Type your full name to sign</span>
+      <input type="text" name="signer_name" autocomplete="name" maxlength="128"></label>
+    <label class="field" style="display:flex; gap:8px; align-items:flex-start">
+      <input type="checkbox" name="agree" value="yes" style="width:auto; min-height:0; margin-top:4px">
+      <span>I accept this change and the new total.</span></label>
+    <button class="btn btn-primary" type="submit">Sign the change order</button>
+  </form>
+  <form method="post" action="{{ url_for('portal.change_order_decline', slug=row.public_id, number=co.number) }}" style="margin-top:8px">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="btn btn-quiet" type="submit">Decline</button>
+  </form>
+  {% elif co.signer_name %}
+  <p class="muted" style="margin:0">Signed as {{ co.signer_name }}.</p>
+  {% endif %}
+</div>
+{% endfor %}
+
 {% if approval and approval.revision_number == current_version %}
 <div class="card" style="margin-top:14px; border-color: var(--ok)">
   <strong>You approved this proposal</strong>

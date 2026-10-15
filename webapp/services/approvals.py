@@ -41,5 +41,9 @@ def approve(db, *, row, revision_number: int, total: str, user,
                                 signer_name=name)
     db.add(approval)
     row.status = "won"
+    from webapp.models import ChangeOrder
+    from webapp.db import utcnow
+    for co in db.query(ChangeOrder).filter_by(job_id=row.id, status="sent", to_revision=revision_number).all():
+        co.status, co.decided_at, co.signer_user_id, co.signer_name = "approved", utcnow(), user.id, name   # same version, same signature
     db.flush()
     return approval

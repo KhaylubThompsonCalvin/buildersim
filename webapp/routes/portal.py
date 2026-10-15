@@ -69,7 +69,66 @@ def job(slug: str):
     return render_template("portal/job.html", row=row, p=proposal,
                            messages=messages,
                            approval=approvals.latest(g.db, row.id),
-                           current_version=view.revision_number)
+                           current_version=view.revision_number,
+                           change_orders=_change_orders(row))
+
+
+def _change_orders(row):
+    from webapp.services import changes
+    return [(co, changes.lines(co)) for co in changes.for_job(g.db, row.id)]
+
+
+def _change_order_or_404(row, number: int):
+    from webapp.models import ChangeOrder
+    co = g.db.query(ChangeOrder).filter_by(job_id=row.id, number=number).one_or_none()
+    if co is None:
+        abort(404)
+    return co
+
+
+@bp.post("/jobs/<slug>/change-orders/<int:number>/approve")
+@login_required
+def change_order_approve(slug: str, number: int):
+    """The customer signs a change order; that also approves the version it names.
+    Ownership first (404); the version and total come from the server."""
+    from webapp.services import approvals, changes
+    _require_end_user()
+    row = _own_job_or_404(slug)
+    co = _change_order_or_404(row, number)
+    view = g.store.view(row)
+    try:
+        proposal = client_proposal(view, g.store, _biz()["name"], _biz()["proposal_terms"])
+    except ProposalBlocked:
+        abort(409)
+    try:
+        changes.approve(g.db, co=co, row=row, current_revision=view.revision_number, total=proposal.total,
+                        user=g.current_user, signer_name=request.form.get("signer_name", ""),
+                        agreed=request.form.get("agree") == "yes")
+    except (changes.ChangeError, approvals.ApprovalError) as exc:
+        messages = (g.db.query(Message).filter_by(user_id=g.current_user.id, job_id=row.id).order_by(Message.id).all())
+        return render_template("portal/job.html", row=row, p=proposal, messages=messages,
+                               approval=approvals.latest(g.db, row.id), current_version=view.revision_number,
+                               change_orders=_change_orders(row), change_error=str(exc),
+                               change_error_number=number), 400
+    user_service.send_customer_message(g.db, user=g.current_user, job=row,
+                                       body=f"I signed change order {co.number} ({co.delta}).")
+    return redirect(url_for("portal.job", slug=slug))
+
+
+@bp.post("/jobs/<slug>/change-orders/<int:number>/decline")
+@login_required
+def change_order_decline(slug: str, number: int):
+    from webapp.services import changes
+    _require_end_user()
+    row = _own_job_or_404(slug)
+    co = _change_order_or_404(row, number)
+    try:
+        changes.decline(g.db, co=co, user=g.current_user)
+    except changes.ChangeError:
+        abort(409)
+    user_service.send_customer_message(g.db, user=g.current_user, job=row,
+                                       body=f"I declined change order {co.number}.")
+    return redirect(url_for("portal.job", slug=slug))
 
 
 @bp.post("/jobs/<slug>/approve")

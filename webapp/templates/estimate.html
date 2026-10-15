@@ -47,6 +47,15 @@
 </div>
 
 {% set nxt = progress.next %}
+{% if pending_change or change_orders %}
+<div class="price-update-note" role="status" aria-label="Change orders">
+  <span>
+  {% for co in change_orders %}<strong>Change order {{ co.number }}</strong> ({{ co.status }}{% if co.signer_name %}, signed by {{ co.signer_name }}{% endif %}): {{ co.reason }}{% if not loop.last %} · {% endif %}{% endfor %}
+  {% if pending_change %}{% if change_orders %} · {% endif %}The scope changed since the customer signed.{% endif %}
+  </span>
+  {% if pending_change %}<a class="btn" href="{{ url_for('jobs.change_order_new', slug=j.slug) }}">Send a change order</a>{% endif %}
+</div>
+{% endif %}
 {% set changed = price_changes(j) %}
 {% if changed %}
 <div class="price-update-note" role="status">

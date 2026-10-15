@@ -67,11 +67,40 @@ def create_job():
 @admin_required
 def estimate(slug: str):
     from webapp.services.progress import job_progress
+    from webapp.services import changes
     view = _job_or_404(slug)
+    try:
+        pending = changes.diff(g.store, view)
+    except changes.ChangeError:
+        pending = None
+    sent = {co.to_revision for co in changes.for_job(g.db, view.row.id)}
     return render_template(
         "estimate.html", j=view, scope_quantity=scope_quantity,
         progress=job_progress(g.db, g.store, view, _biz()),
+        change_orders=changes.for_job(g.db, view.row.id),
+        pending_change=pending if pending and pending["to_revision"] not in sent else None,
     )
+
+
+@bp.route("/<slug>/change-orders/new", methods=["GET", "POST"])
+@admin_required
+def change_order_new(slug: str):
+    """What changed since the customer signed, and a reason; sending it puts it in the customer's portal."""
+    from webapp.services import changes
+    view = _job_or_404(slug)
+    error = None
+    try:
+        d = changes.diff(g.store, view)
+    except changes.ChangeError as exc:
+        d, error = None, str(exc)
+    if request.method == "POST":
+        try:
+            changes.create(g.db, row=view.row, d=d, reason=request.form.get("reason", ""))
+        except changes.ChangeError as exc:
+            return render_template("change_order_new.html", j=view, d=d, error=str(exc),
+                                   reason=request.form.get("reason", "")), 400
+        return redirect(url_for("jobs.estimate", slug=slug))
+    return render_template("change_order_new.html", j=view, d=d, error=error, reason="")
 
 
 @bp.post("/<slug>/status")
