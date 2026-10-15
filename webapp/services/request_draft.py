@@ -106,6 +106,15 @@ class AnthropicDrafter:
                 "x-api-key": self._key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
         except httpx.HTTPError:
             raise DraftError("The drafting service could not be reached. Try again, or add the work by hand.") from None
+        if resp.status_code != 200:
+            try:
+                err = (resp.json() or {}).get("error") or {}
+            except ValueError:
+                err = {}
+            if ("usage limits" in str(err.get("message") or "")
+                    or (err.get("details") or {}).get("error_code") == "enforced_spend_limit_reached"):
+                raise DraftError("The Anthropic spend limit was reached; drafting pauses until it resets or is raised "
+                                 "(Billing page in the Claude Console). Add the work by hand for now.")
         if resp.status_code in (401, 403):
             raise DraftError(f"The API key was refused ({resp.status_code}). Check BUILDERSIM_ANTHROPIC_API_KEY.")
         if resp.status_code != 200:
