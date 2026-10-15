@@ -115,6 +115,8 @@ def create_app(config: dict | None = None) -> Flask:
         ANTHROPIC_API_KEY=("" if (config or {}).get("TESTING")
                            else os.environ.get("BUILDERSIM_ANTHROPIC_API_KEY", "")),
         ANTHROPIC_MODEL=os.environ.get("BUILDERSIM_ANTHROPIC_MODEL", "claude-haiku-5-5"),
+        #: Off-server backup download for the owner's automation; off unless set (never read under TESTING).
+        OPS_BACKUP_TOKEN=("" if (config or {}).get("TESTING") else os.environ.get("BUILDERSIM_BACKUP_TOKEN", "")),
         SEED_DEMO=not production,
         DEMO_MODE=not production,
         SESSION_COOKIE_HTTPONLY=True,
@@ -266,6 +268,8 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(items.bp)
     app.register_blueprint(phone.bp)
     app.register_blueprint(crew.bp)
+    from webapp.routes import ops as ops_routes
+    app.register_blueprint(ops_routes.bp)
 
     @app.get("/favicon.ico")
     def favicon():
