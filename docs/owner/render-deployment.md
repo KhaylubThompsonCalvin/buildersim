@@ -43,8 +43,10 @@ production (research run launch-20261015-97fbdc).
 7. **Send a test email:** `flask --app webapp email-test` to your own inbox.
 8. **Give your brother access:** sign in, set his business name and proposal terms in Settings, enter his
    labor rates and his supplier prices (the price book has every new trade's materials with blank costs).
-9. **Uptime alerts:** point a monitor at `/healthz` (research: UptimeRobot Solo about 12 dollars a month for
-   business use; the free plan is for hobby use).
+9. **Uptime alerts:** point a monitor at `/healthz`. UptimeRobot's terms (read 2026-10-15) allow every plan,
+   Free included, for commercial and business use: Free checks every 5 minutes; Solo (about 12 dollars a month
+   billed annually) checks every 60 seconds. Free is enough for the free pilot. Also set Render's own email
+   alerts: the service's Settings, Notifications, "Only failure notifications".
 10. **Backups off the server:** the disk keeps `Backups/` automatically; decide how often to download one.
 
 ## Custom domain (optional)
