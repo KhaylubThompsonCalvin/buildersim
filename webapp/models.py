@@ -359,6 +359,25 @@ class Measurement(Base):
     job: Mapped[Job] = relationship(back_populates="measurements")
 
 
+class MeasureCheck(Base):
+    """A photo measurement checked against a tape measure (2026-10-15): the evidence of how accurate photo
+    measuring really is, collected from the contractor's own corrections. Append-only."""
+    __tablename__ = "measure_checks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"))
+    measurement_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    label: Mapped[str] = mapped_column(String(255), nullable=False)
+    method: Mapped[str] = mapped_column(String(24), nullable=False)
+    photo_value: Mapped[str] = mapped_column(String(32), nullable=False)
+    tape_value: Mapped[str] = mapped_column(String(32), nullable=False)
+    unit: Mapped[str] = mapped_column(String(16), nullable=False)
+    error: Mapped[str] = mapped_column(String(32), nullable=False)
+    error_pct: Mapped[str] = mapped_column(String(32), nullable=False)
+    confidence: Mapped[str] = mapped_column(String(8), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+
+
 # --- work items (working scope) ---------------------------------------------
 
 class WorkItemRow(Base):

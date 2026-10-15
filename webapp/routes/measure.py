@@ -74,7 +74,8 @@ def measure(slug: str):
 
 def _phone_context(view, new_link=None) -> dict:
     from webapp.services import phone
-    return {"phone_links": phone.active_links(g.db, view.row),
+    from webapp.services import accuracy
+    return {"photo_accuracy": accuracy.summary(g.db), "phone_links": phone.active_links(g.db, view.row),
             "job_photos": phone.photos(g.db, view.row), "new_link": new_link}
 
 
@@ -198,6 +199,11 @@ def correct(slug: str, key: str):
         return render_template(
             "measure/edit.html", j=view, m=m, error=ERRORS["value"],
         )
+    if request.form.get("tape_checked") == "yes":
+        from webapp.services import accuracy
+        m = next((m for m in view.row.measurements if m.key == key), None)
+        if m is not None:
+            accuracy.record(g.db, view.row, m, value)
     g.store.confirm_measurement(view, key, corrected_value=value)
     return _stage_or_page(view, "review")
 

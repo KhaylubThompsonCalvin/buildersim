@@ -12,6 +12,12 @@
       <input type="number" name="value" step="0.01" min="0.01" required
              value="{{ m.value }}" autofocus>
     </label>
+    {% if m.method in ('photo_marker_plane', 'photo_reference_taps') %}
+    <label class="field" style="display:flex; gap:8px; align-items:center">
+      <input type="checkbox" name="tape_checked" value="yes" checked>
+      <span>I measured this with a tape measure (adds it to the photo accuracy record)</span>
+    </label>
+    {% endif %}
     <div class="btn-row">
       <button class="btn btn-primary" type="submit">Save correction</button>
       <button class="btn" type="button"
