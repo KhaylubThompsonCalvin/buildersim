@@ -1,0 +1,57 @@
+# Insulation - fiberglass batts in walls. Quantities come from the cited manufacturer documents (research run manors-20261015-180909,
+# retrieved 2026-10-15); labor is the crew's own hours per unit, entered per job; waste starts at 0 because no source states it.
+id: insulation.batt_wall
+trade: insulation
+name: Insulation - fiberglass batts in walls
+version: 1
+unit: room
+sources:
+- id: oc_pink
+  title: PINK Next Gen Fiberglas manufacturer's fact sheet
+  publisher: Owens Corning
+  url: https://dcpd6wotaa0mb.cloudfront.net/mdms/dms/Residential%20Insulation/10025109/10025109-PINK-Next-Gen-Fiberglas-Manufacturers-Fact-Sheet.pdf?v=1779444298000
+  retrieved: '2026-10-15'
+  covers: sq ft per package by R-value, facing, width and length
+- id: jm
+  title: Fiberglass manufacturer's fact sheet
+  publisher: Johns Manville
+  url: https://www.jm.com/content/dam/jm/global/en/building-insulation/Files/BI%20Toolbox/JM%20Fiberglass%20Manufacturers%20Fact%20Sheet.pdf
+  retrieved: '2026-10-15'
+  covers: sq ft per bag by R-value and size
+inputs:
+- key: wall_sf
+  label: Wall area to insulate
+  unit: sf
+  type: number
+  min: 0
+- key: sf_per_bag
+  label: Square feet per package from the fact sheet (OC R-13 15x93 unfaced = 106.56)
+  unit: sf
+  type: number
+  min: 1
+- key: crew_hours_per_100sf
+  label: Crew hours per 100 sq ft
+  type: number
+  min: 0
+materials:
+- sku: BATT-BAG
+  qty: wall_sf / sf_per_bag
+  waste_pct: 0
+  rounding: up
+  source: oc_pink
+labor:
+- trade: insulation worker
+  soc: 47-2131
+  productivity_hr_per: 1
+  quantity: wall_sf / 100 * crew_hours_per_100sf
+  confidence: low
+  basis: the crew's own hours, entered per job (no published rate); the timer actuals show the real figure
+steps:
+- 'Package coverage (sq ft): Owens Corning R-13 15x93 unfaced 106.56, kraft 125.94; R-13 23x93 unfaced 178.25, kraft 148.54; R-15 15x93 unfaced
+  77.5, kraft 67.81; R-19 15x93 77.5; R-19 23x93 118.83.'
+- 'Johns Manville: R-13 15x93 106.56; R-13 23x93 163.39; R-15 15x93 67.81; R-19 15x93 87.18; R-19 23x93 133.68.'
+- 'Pick the width by stud spacing: 15 in batts for 16 in o.c., 23 in for 24 in o.c.'
+- R-19 in a 2x6 wall compresses to about R-17 to R-18.
+- Kraft facing must not be left exposed; it goes in contact with the finished wall.
+- 'Install steps are not in the fact sheets: fill each cavity fully without compressing; cut around boxes and pipes.'
+- Confirm package coverage on the actual bag before ordering.

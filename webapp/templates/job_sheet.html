@@ -77,7 +77,7 @@
   <h3>Install guide</h3>
   <table>
     {% for src in r.assembly.sources %}
-    <tr><td>{{ src.publisher }}: <a href="{{ src.url }}">{{ src.title }}</a>{% if src.covers %} <span class="note">({{ src.covers }})</span>{% endif %}</td>
+    <tr><td>{{ src.publisher }}: {% if src.url %}<a href="{{ src.url }}">{{ src.title }}</a>{% else %}{{ src.title }}{% endif %}{% if src.covers %} <span class="note">({{ src.covers }})</span>{% endif %}</td>
         <td class="note">retrieved {{ src.retrieved }}</td></tr>
     {% endfor %}
   </table>

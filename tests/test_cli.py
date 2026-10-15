@@ -12,7 +12,7 @@ def test_validate_packs_exits_zero_on_the_shipped_packs():
         cwd=ROOT, capture_output=True, text=True,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "13 assemblies" in result.stdout
+    assert "23 assemblies" in result.stdout
 
 
 def test_estimate_prints_a_bid_with_lineage():

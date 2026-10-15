@@ -24,6 +24,10 @@ TRADES: tuple[tuple[str, str], ...] = (
     ("47-2141", "Painter"),
     ("47-2051", "Cement mason"),
     ("47-2061", "General laborer"),
+    ("47-2181", "Roofer"),
+    ("47-2042", "Floor layer"),
+    ("47-2044", "Tile setter"),
+    ("47-2131", "Insulation worker"),
 )
 TRADE_NAMES = dict(TRADES)
 MAX_WAGE = Decimal("500")

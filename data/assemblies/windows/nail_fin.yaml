@@ -1,0 +1,71 @@
+# Window - nail fin, new construction (Pella method). Quantities come from the cited manufacturer documents (research run manors-20261015-180909,
+# retrieved 2026-10-15); labor is the crew's own hours per unit, entered per job; waste starts at 0 because no source states it.
+id: windows.nail_fin
+trade: windows
+name: Window - nail fin, new construction (Pella method)
+version: 1
+unit: opening
+sources:
+- id: pella
+  title: Nail-fin window installation booklet
+  publisher: Pella
+  url: https://media.pella.com/professional/installation/Nail-Fin_Booklet.pdf
+  retrieved: '2026-10-15'
+  covers: opening 3/4 to 1 in oversize; sill tapes 12 in longer than width; jamb tapes 4 in taller; flashing order
+- id: measured
+  title: Measured or counted on site
+  publisher: Job measurement
+  url: ''
+  retrieved: per job
+  covers: the quantity itself; the price comes from the contractor's price book
+inputs:
+- key: window_count
+  label: Number of windows
+  unit: ea
+  type: number
+  min: 0
+- key: width_in
+  label: Window opening width
+  unit: in
+  type: number
+  min: 0
+- key: height_in
+  label: Window opening height
+  unit: in
+  type: number
+  min: 0
+- key: crew_hours_per_window
+  label: Crew hours per window
+  type: number
+  min: 0
+materials:
+- sku: WINDOW-NAILFIN
+  qty: window_count
+  waste_pct: 0
+  rounding: up
+  source: measured
+- sku: FLASH-TAPE-LF
+  qty: window_count * (2 * (width_in + 12) + 2 * (height_in + 4)) / 12
+  waste_pct: 0
+  rounding: up
+  source: pella
+labor:
+- trade: carpenter
+  soc: 47-2031
+  productivity_hr_per: 1
+  quantity: window_count * crew_hours_per_window
+  confidence: low
+  basis: the crew's own hours, entered per job (no published rate); the timer actuals show the real figure
+steps:
+- 'Check first: opening plumb, sill level (never sloped inward), 3/4 to 1 in larger than the window, 1-1/2 in solid blocking; fix problems first.'
+- Cut the wrap (modified I cut), fold the sides in and staple, tape the top flap up out of the way.
+- Sill tape 1 across the sill, 1 in onto the face and 6 in up each jamb; sill tape 2 laps it at least 1 in.
+- Sill shims 1 in wide, 1/4 to 3/8 in thick, 1/2 in from each side.
+- Set the window on the shims, center it, nail one fastener near each end of the top fin.
+- Plumb and square with shims (never above the window), then nail each end of the sill fin.
+- Open, close and lock to test; then finish nailing the fins per the anchor chart without over-driving.
+- Jamb tapes over the fins, 2 in past top and bottom; head tape 1 in past each jamb tape.
+- 'Never tape the bottom fin: water must drain.'
+- Fold the wrap's top flap down over the head tape and tape the diagonal cuts.
+- Interior sealant, head flashing integrated with siding and wrap, exterior sealant after cladding.
+- 'Head tape is not counted in the tape length (its width is not published): add it on site.'

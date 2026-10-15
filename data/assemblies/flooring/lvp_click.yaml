@@ -1,0 +1,60 @@
+# Floor - luxury vinyl plank, rigid core click. Quantities come from the cited manufacturer documents (research run manors-20261015-180909,
+# retrieved 2026-10-15); labor is the crew's own hours per unit, entered per job; waste starts at 0 because no source states it.
+id: flooring.lvp_click
+trade: flooring
+name: Floor - luxury vinyl plank, rigid core click
+version: 1
+unit: room
+sources:
+- id: msi
+  title: LVT installation, warranty and care
+  publisher: MSI
+  url: https://cdn.msisurfaces.com/files/flyers/lvt-installation-warranty-and-care.pdf
+  retrieved: '2026-10-15'
+  covers: 1/4 in expansion gap; flatness 1/8 in per 6 ft; transitions at doorways and over 40 ft; row joints 10 in apart
+- id: carton
+  title: Coverage printed on the chosen product's carton
+  publisher: Product manufacturer
+  url: ''
+  retrieved: per job
+  covers: square feet per carton, entered from the box
+inputs:
+- key: floor_sf
+  label: Floor area
+  unit: sf
+  type: number
+  min: 0
+- key: carton_sf
+  label: Square feet per carton (from the box)
+  unit: sf
+  type: number
+  min: 1
+- key: crew_hours_per_100sf
+  label: Crew hours per 100 sq ft
+  type: number
+  min: 0
+materials:
+- sku: LVP-CARTON
+  qty: floor_sf / carton_sf
+  waste_pct: 0
+  rounding: up
+  source: carton
+labor:
+- trade: floor layer
+  soc: 47-2042
+  productivity_hr_per: 1
+  quantity: floor_sf / 100 * crew_hours_per_100sf
+  confidence: low
+  basis: the crew's own hours, entered per job (no published rate); the timer actuals show the real figure
+steps:
+- 'Check first: acclimate 12 h only if cartons saw below 40 F, above 95 F, or humidity outside 35 to 70%; no carpet underneath; keep moisture
+  and flatness records for the warranty.'
+- Finish wet work (paint, plumbing) before flooring arrives.
+- Test moisture and check flatness (1/8 in in 6 ft); level and record readings. New slabs cure 60 days.
+- Undercut door casings with an upside-down plank as the guide.
+- If the last row would be under 2 in wide, rip the first row.
+- Start in the left corner, tongue to the wall, spacers 1/4 in off every wall and fixed object.
+- Click short ends, then angle long sides in and lower to lock; end pieces at least 8 in, row joints at least 10 in apart.
+- T-molding at doorways and at runs over 40 ft.
+- Pull spacers; nail quarter round to the baseboard, never through the floor. Never stack underlayment layers.
+- 'Waste is not published: set this item''s waste % for the room''s cuts.'

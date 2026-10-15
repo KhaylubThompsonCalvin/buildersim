@@ -1,0 +1,54 @@
+# Deck boards - composite (Trex, hidden fasteners). Quantities come from the cited manufacturer documents (research run manors-20261015-180909,
+# retrieved 2026-10-15); labor is the crew's own hours per unit, entered per job; waste starts at 0 because no source states it.
+id: decking.composite
+trade: decking
+name: Deck boards - composite (Trex, hidden fasteners)
+version: 1
+unit: deck
+sources:
+- id: trex
+  title: Trex decking installation guide
+  publisher: Trex
+  url: https://images.trex.com/is/content/trexcompany/decking-installation-guidepdf
+  retrieved: '2026-10-15'
+  covers: 5.5 in boards; 3/16 in side gap; one hidden-fastener box per 50 sq ft; joists 16 in o.c. (1 in boards)
+inputs:
+- key: deck_sf
+  label: Deck surface area
+  unit: sf
+  type: number
+  min: 0
+- key: crew_hours_per_100sf
+  label: Crew hours per 100 sq ft
+  type: number
+  min: 0
+materials:
+- sku: TREX-BOARD-LF
+  qty: deck_sf * 12 / 5.6875
+  waste_pct: 0
+  rounding: up
+  source: trex
+- sku: TREX-HIDDEN-BOX
+  qty: deck_sf / 50
+  waste_pct: 0
+  rounding: up
+  source: trex
+labor:
+- trade: carpenter
+  soc: 47-2031
+  productivity_hr_per: 1
+  quantity: deck_sf / 100 * crew_hours_per_100sf
+  confidence: low
+  basis: the crew's own hours, entered per job (no published rate); the timer actuals show the real figure
+steps:
+- 'Check first: install temperature (sets the end gap); heavy loads such as hot tubs need engineer span guidance; use only listed fasteners.'
+- Store bundles flat on dunnage, never on the ground.
+- Check joists level and plumb at 16 in o.c. for 1 in boards (24 in for 2x6 boards; tighter for angled boards). Framing is a separate item.
+- Mix boards from several bundles so the color blends.
+- Start the first board with starter clips, 1/4 to 1/2 in off the house depending on temperature.
+- Set a hidden fastener at every joist and drive the screw flush with the fastener.
+- Keep 3/16 in side gaps; end gaps 1/8 in above 40 F or 3/16 in below; every board end needs its own support and each board crosses at least 3
+  joists.
+- 'Face screwing instead: two approved composite screws per joist, flush, never countersunk.'
+- Rip the last board as needed; overhang 1/2 in max.
+- 'Waste is not published: set this item''s waste % for the layout.'

@@ -27,3 +27,20 @@ VAPOR-6,6 mil vapor barrier,sf,,,,seed
 GRAVEL-BASE,Crushed base rock,cy,,,,seed
 SONOTUBE,Sonotube form,lf,,,,seed
 GENERIC-UNIT,User defined item,ea,,,,seed
+SHINGLE-OC-DUR,Owens Corning Duration shingles (bundle),bundle,,,,seed
+RIDGE-OC-DECO,Owens Corning DecoRidge hip and ridge,lf,,,,seed
+UNDERLAY-SYN,Synthetic roof underlayment,sf,,,,seed
+HARDIE-PLANK-12,HardiePlank lap siding 12 ft plank,ea,,,,seed
+TREX-BOARD-LF,Trex composite deck board,lf,,,,seed
+TREX-HIDDEN-BOX,Trex hidden fasteners (box per 50 sq ft),box,,,,seed
+SAKRETE-RP-66,Sakrete Rapid Post 66 lb bag,bag,,,,seed
+LVP-CARTON,Luxury vinyl plank carton,carton,,,,seed
+TILE-SF,Tile,sf,,,,seed
+THINSET-MS-50,Custom MultiSet thin-set 50 lb,bag,,,,seed
+GROUT-SANDED-25,Sanded grout 25 lb,bag,,,,seed
+BATT-BAG,Fiberglass batt insulation package,bag,,,,seed
+PAINT-EXT-GAL,Benjamin Moore Aura exterior paint,gal,,,,seed
+DOOR-PREHUNG-EXT,Exterior prehung door unit,ea,,,,seed
+SILL-PAN,Door sill pan,ea,,,,seed
+WINDOW-NAILFIN,Nail-fin window unit,ea,,,,seed
+FLASH-TAPE-LF,Window flashing tape,lf,,,,seed

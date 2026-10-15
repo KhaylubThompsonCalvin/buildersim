@@ -1,0 +1,81 @@
+# Tile - set in thin-set and grout (Custom MultiSet, Polyblend). Quantities come from the cited manufacturer documents (research run manors-20261015-180909,
+# retrieved 2026-10-15); labor is the crew's own hours per unit, entered per job; waste starts at 0 because no source states it.
+id: tile.floor_thinset
+trade: tile
+name: Tile - set in thin-set and grout (Custom MultiSet, Polyblend)
+version: 1
+unit: room
+sources:
+- id: multiset
+  title: MultiSet thin-set mortar
+  publisher: Custom Building Products
+  url: https://www.custombuildingproducts.com/products/multiset-economical-thin-set-mortar-2
+  retrieved: '2026-10-15'
+  covers: '50 lb bag: 85 to 95 sq ft (1/4 in square notch), 60 to 67 sq ft (1/4 x 3/8 in); 80% / 95% contact'
+- id: grout_card
+  title: Grout coverage card
+  publisher: Custom Building Products
+  url: https://www.custombuildingproducts.com/wp-content/uploads/Grout_Card_CC25_6-25_WEB-2.pdf
+  retrieved: '2026-10-15'
+  covers: sq ft per 25 lb sanded grout by tile size and joint width (confirm against the printed card)
+- id: measured
+  title: Measured or counted on site
+  publisher: Job measurement
+  url: ''
+  retrieved: per job
+  covers: the quantity itself; the price comes from the contractor's price book
+inputs:
+- key: tile_sf
+  label: Tile area
+  unit: sf
+  type: number
+  min: 0
+- key: thinset_sf_per_bag
+  label: Thin-set per 50 lb bag (1/4 in notch = 85, 1/4 x 3/8 in notch = 60; low end)
+  unit: sf
+  type: choice
+  choices:
+  - 85
+  - 60
+  default: 85
+- key: grout_sf_per_bag
+  label: Grout per bag from the grout card for this tile and joint (12x12 at 1/8 in = 348)
+  unit: sf
+  type: number
+  min: 1
+- key: crew_hours_per_100sf
+  label: Crew hours per 100 sq ft
+  type: number
+  min: 0
+materials:
+- sku: TILE-SF
+  qty: tile_sf
+  waste_pct: 0
+  rounding: up
+  source: measured
+- sku: THINSET-MS-50
+  qty: tile_sf / thinset_sf_per_bag
+  waste_pct: 0
+  rounding: up
+  source: multiset
+- sku: GROUT-SANDED-25
+  qty: tile_sf / grout_sf_per_bag
+  waste_pct: 0
+  rounding: up
+  source: grout_card
+labor:
+- trade: tile setter
+  soc: 47-2044
+  productivity_hr_per: 1
+  quantity: tile_sf / 100 * crew_hours_per_100sf
+  confidence: low
+  basis: the crew's own hours, entered per job (no published rate); the timer actuals show the real figure
+steps:
+- 'Check first: MultiSet is for interior floors and walls over concrete, cement backerboard or existing tile; wet areas and exteriors need 95%
+  contact.'
+- Pick the trowel notch from the coverage chart and order from it.
+- 'Large or deep-backed tiles: use a larger notch and back-trowel the tile (add that mortar to the order).'
+- 'Lift test tiles: 80% contact in dry areas, 95% in wet areas, all edges supported.'
+- Grout with a product rated for the joint width (Polyblend Plus non-sanded only to 1/8 in; Polyblend HP to 3/4 in; Prism to 1/2 in).
+- 'Mixing, open time and cure-before-grout times: follow the thin-set bag (not captured in our sources).'
+- 'Waste is not published: set this item''s waste % for the layout and cuts.'

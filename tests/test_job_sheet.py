@@ -75,3 +75,13 @@ def test_sheet_names_the_install_guide_each_item_follows(app, admin_client):
     assert "Install guide" in html and "Example Co" in html and "Example shingle install guide" in html
     assert 'href="https://example.com/guide"' in html
     assert 'attr(href)' in html, "printed sheets spell out the guide's address (paper cannot be clicked)"
+
+
+def test_a_real_trade_pack_prints_its_guides_and_no_empty_links(app, admin_client):
+    store = _store(app)
+    view = store.create_job("Porch door - Kim", "Kim", "97204")
+    store.add_work_item(view, "doors.exterior_prehung", "Back door", {"door_count": 1, "crew_hours_per_door": 4})
+    store.db.commit()
+    html = admin_client.get(f"/jobs/{view.slug}/job-sheet").get_data(as_text=True)
+    assert "JELD-WEN" in html and "Measured or counted on site" in html
+    assert 'href=""' not in html

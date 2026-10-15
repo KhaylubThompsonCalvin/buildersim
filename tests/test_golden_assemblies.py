@@ -22,7 +22,7 @@ def packs():
 
 
 def test_every_pack_loads_and_validates(packs):
-    assert len(packs) == 13
+    assert len(packs) == 23
 
 
 def test_every_pack_has_steps(packs):
