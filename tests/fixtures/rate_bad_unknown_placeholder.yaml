@@ -1,0 +1,17 @@
+id: test.rate.turnover
+trade: turnover
+name: Test apartment painting (flat rate)
+version: 1
+unit: unit
+pricing: rate
+sources:
+  - {id: card, title: "Published rate card", publisher: "Example Painters", url: "https://example.com/rates", retrieved: "2026-10-15", covers: "price per unit by type and package"}
+inputs:
+  - {key: unit_type, label: Unit type, type: choice, choices: [studio, 1x1, 2x1, 2x2, 3x2], default: 2x1}
+  - {key: package, label: Package, type: choice, choices: [walls, walls-trim, walls-trim-ceiling], default: walls-trim}
+  - {key: units, label: Number of units, unit: ea, type: number, min: 0}
+materials:
+  - {sku: "RATE-APTPAINT-{package}-{size}", qty: "units", waste_pct: 0, rounding: none, source: card}
+labor: []
+steps:
+  - "Paint the agreed surfaces."

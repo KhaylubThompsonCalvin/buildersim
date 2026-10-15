@@ -24,6 +24,8 @@ class Rollup(BaseModel):
     total: Decimal | None
     cost_only: bool
     cost_only_reason: str | None
+    #: Rate-card lines, added after margin (0 on snapshots made before 2026-10-15).
+    flat_rate: Decimal = Decimal(0)
 
 
 GapKind = Literal["unresolved", "seed", "stale", "setting", "invalid_item"]

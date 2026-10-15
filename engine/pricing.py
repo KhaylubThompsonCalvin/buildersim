@@ -34,6 +34,7 @@ def price_materials(
                 waste_pct=qty.waste_pct,
                 unit_cost=ref,
                 extended=extended,
+                rate=getattr(qty, "rate", False),
             )
         )
     return lines

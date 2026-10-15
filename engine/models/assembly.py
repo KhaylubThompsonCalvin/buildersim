@@ -69,6 +69,9 @@ class Assembly(BaseModel):
     steps: list[str]
     pack_hash: str
     sources: list[SourceSpec] = []
+    #: "cost" lines are marked up by the job's overhead, contingency, and margin; "rate" lines are selling
+    #: prices from the contractor's own rate card and are added after margin, unchanged.
+    pricing: Literal["cost", "rate"] = "cost"
 
     @property
     def input_keys(self) -> set[str]:
