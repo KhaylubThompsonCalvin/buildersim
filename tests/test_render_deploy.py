@@ -4,7 +4,7 @@ REQ-RD1 Behind a known number of proxies (BUILDERSIM_PROXY_HOPS, Render: 1), lin
         (crew and phone QR links) use the visitor's https scheme from X-Forwarded-Proto.
 REQ-RD2 Without that setting the forwarded headers are ignored, so they cannot be spoofed.
 REQ-RD3 The Render blueprint runs one always-on web service with a persistent disk holding the database,
-        its backups, and job photos; secrets are never written in it.
+        its backups, and job photos; secrets are never written in it (the public addresses are).
 """
 from __future__ import annotations
 
@@ -55,6 +55,9 @@ def test_render_blueprint_is_one_service_with_a_disk_and_no_secrets():
     assert env["BUILDERSIM_DATABASE"]["value"].startswith("/var/data/")
     assert env["BUILDERSIM_PROXY_HOPS"]["value"] == "1"
     assert env["BUILDERSIM_SECRET_KEY"].get("generateValue") is True
-    for secret in ("BUILDERSIM_SMTP_PASSWORD", "BUILDERSIM_SMTP_USERNAME", "BUILDERSIM_TRUSTED_HOSTS", "BUILDERSIM_BASE_URL",
-                   "BUILDERSIM_ANTHROPIC_API_KEY"):
+    # Public addresses, not secrets: kept in the blueprint so a sync sets them (app.manors.ai, 2026-10-15).
+    assert env["BUILDERSIM_TRUSTED_HOSTS"]["value"] == "manors-bid.onrender.com,app.manors.ai"
+    assert env["BUILDERSIM_BASE_URL"]["value"] == "https://app.manors.ai"
+    for secret in ("BUILDERSIM_SMTP_PASSWORD", "BUILDERSIM_SMTP_USERNAME", "BUILDERSIM_ANTHROPIC_API_KEY",
+                   "BUILDERSIM_BACKUP_TOKEN"):
         assert env[secret].get("sync") is False and "value" not in env[secret], secret

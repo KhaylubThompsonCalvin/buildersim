@@ -1,5 +1,5 @@
 # Manors Bid on Render: one always-on web service for the design partner (brother pilot, 2026-10-15).
-# NOT deployed. Creating the service is the owner's decision; see docs/owner/render-deployment.md.
+# Live since 2026-10-15 at https://app.manors.ai (Blueprint manors-bid); see docs/owner/render-deployment.md.
 #
 # Why this shape: SQLite needs one instance and a persistent disk (the free plan has no disk and sleeps after
 # 15 minutes idle, so it is not for production). The disk at /var/data holds the database, its automatic
@@ -33,10 +33,10 @@ services:
         value: "1"
       - key: BUILDERSIM_SECRET_KEY
         generateValue: true
-      - key: BUILDERSIM_TRUSTED_HOSTS     # e.g. manors-bid.onrender.com,app.manors.ai
-        sync: false
-      - key: BUILDERSIM_BASE_URL          # e.g. https://app.manors.ai (origin used in emailed links)
-        sync: false
+      - key: BUILDERSIM_TRUSTED_HOSTS     # public addresses, not secrets; the old one keeps sent links working
+        value: manors-bid.onrender.com,app.manors.ai
+      - key: BUILDERSIM_BASE_URL          # origin used in emailed links (custom domain added 2026-10-15)
+        value: https://app.manors.ai
       - key: BUILDERSIM_EMAIL_PROVIDER
         value: smtp
       - key: BUILDERSIM_SMTP_HOST
