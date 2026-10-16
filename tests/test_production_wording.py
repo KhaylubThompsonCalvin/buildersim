@@ -114,7 +114,7 @@ def test_production_wording_names_what_works(prod_admin):
     new_job = prod_admin.get("/jobs/new").get_data(as_text=True)
     assert "Demo wages" not in new_job and "labor rates" in new_job
     settings = prod_admin.get("/settings").get_data(as_text=True)
-    assert "sample wage" not in settings and "not looked up live" in settings
+    assert "sample wage" not in settings and "shows as a named gap" in settings
 
 
 # --- REQ-PW2 -------------------------------------------------------------------------------

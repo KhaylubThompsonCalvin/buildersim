@@ -25,7 +25,7 @@
            value="{{ form.site_zip if form else '97201' }}"
            placeholder="97201">
     {% if config.DEMO_MODE %}<span class="muted">Drives the labor market and tax jurisdiction. Demo wages are recorded for the Portland area (97201–97230).</span>
-    {% else %}<span class="muted">Drives the labor market and tax jurisdiction. Labor is priced from your labor rates in Settings first.</span>{% endif %}
+    {% else %}<span class="muted">Drives the tax jurisdiction. Labor is priced from your labor rates in Settings; a trade without a rate shows as a named gap.</span>{% endif %}
   </label>
 
   <div class="eyebrow" style="margin-top: 6px">Trades available</div>

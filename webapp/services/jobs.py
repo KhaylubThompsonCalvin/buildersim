@@ -211,10 +211,14 @@ class DbStore:
     """Session-scoped durable store. One instance per request/context."""
 
     def __init__(self, db: Session, packs: dict[str, Assembly],
-                 crosswalk: dict[str, str]) -> None:
+                 crosswalk: dict[str, str], *, sample_wages: bool = False) -> None:
+        """``sample_wages`` lets an unset carpenter rate fall back to the
+        stored sample wage file (webapp/demo_data). Demo mode only; off by
+        default so production never prices from it (owner, 2026-10-15)."""
         self.db = db
         self.packs = packs
         self._crosswalk = crosswalk
+        self.sample_wages = sample_wages
 
     # -- pricing infrastructure ----------------------------------------------
 
@@ -231,13 +235,20 @@ class DbStore:
         return rows
 
     def chain(self, book_rows: dict[str, BookRow] | None = None) -> ProviderChain:
-        from webapp.services.labor_rates import ContractorRateProvider, get_rates
-        return ProviderChain([
+        from webapp.services.labor_rates import (
+            ContractorRateProvider,
+            MissingRateProvider,
+            get_rates,
+        )
+        providers = [
             LocalBookProvider(book_rows if book_rows is not None
                               else self._book_rows()),
             ContractorRateProvider(get_rates(self.db)),     # the contractor's own rates first
-            BlsLaborProvider(fetch=_recorded_fetch, crosswalk=self._crosswalk),
-        ])
+        ]
+        if self.sample_wages:                               # demo mode only: the stored sample wage
+            providers.append(BlsLaborProvider(fetch=_recorded_fetch, crosswalk=self._crosswalk))
+        providers.append(MissingRateProvider())             # otherwise a named gap, never a number
+        return ProviderChain(providers)
 
     def spec_for(self, row: Job) -> dict:
         settings = row.settings

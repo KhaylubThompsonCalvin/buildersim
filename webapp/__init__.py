@@ -197,7 +197,8 @@ def create_app(config: dict | None = None) -> Flask:
         db = app.extensions["session_factory"]()
         try:
             from webapp.services.seed import seed_demo_jobs
-            seed_demo_jobs(DbStore(db, packs, crosswalk))
+            seed_demo_jobs(DbStore(db, packs, crosswalk,
+                                   sample_wages=app.config["DEMO_MODE"]))
             db.commit()
         finally:
             db.close()
@@ -209,7 +210,8 @@ def create_app(config: dict | None = None) -> Flask:
             return None
         g.db = app.extensions["session_factory"]()
         g.store = DbStore(g.db, app.extensions["packs"],
-                          app.extensions["crosswalk"])
+                          app.extensions["crosswalk"],
+                          sample_wages=app.config["DEMO_MODE"])
         g.current_user = security.load_current_user(g.db)
         if request.method in ("POST", "PUT", "PATCH", "DELETE"):
             from webapp.services import phone as phone_service

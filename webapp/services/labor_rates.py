@@ -5,9 +5,11 @@ Portland carpenter), and the other trades were always gaps. Contractor
 estimating tools keep labor rates in the contractor's own cost catalog
 (public product pages, 2026-10-12), so here the contractor enters a base
 hourly wage per trade on the Settings page. It is the FIRST labor source in
-the pricing chain; burden is still applied on top. A trade with no rate falls
-back to the existing chain unchanged (the stored sample wage for carpenters,
-a named gap for the rest). Nothing here is estimated or looked up.
+the pricing chain; burden is still applied on top. A trade with no rate is a
+named gap ("Needs a labor rate: ..."). Only demo mode (the local practice
+copy) may fill an unset carpenter rate from the stored sample wage file, with
+its SAMPLE tag; production never reads that file (owner decision 2026-10-15).
+Nothing here is estimated or looked up.
 """
 from __future__ import annotations
 
@@ -92,3 +94,28 @@ class ContractorRateProvider:
             confidence="confirmed",
             rule=f"Your base hourly wage for {trade.lower()}s, entered {rate['as_of']} (burden added on top)",
         )
+
+
+def missing_rate_text(soc: str) -> str:
+    """The plain gap wording for a trade with no labor rate."""
+    trade = TRADE_NAMES.get(soc)
+    what = f"the {trade.lower()} rate" if trade else f"a rate for SOC {soc}"
+    return f"Needs a labor rate: set {what} in Settings"
+
+
+class MissingRateProvider:
+    """Last in the chain: a trade nobody priced is a named gap in plain words.
+
+    It answers with an unresolved PriceRef (never a number), so the line is
+    excluded from the totals and reported through the existing gap path. The
+    source stays "chain", the same as an exhausted chain, so sealed estimates
+    do not report a spurious price change.
+    """
+
+    name = "missing-rate"
+
+    def material(self, sku: str, ctx: PriceContext) -> PriceRef | None:
+        return None
+
+    def labor(self, soc: str, ctx: PriceContext) -> PriceRef | None:
+        return PriceRef.unresolved(unit="hr", source="chain", rule=missing_rate_text(soc))

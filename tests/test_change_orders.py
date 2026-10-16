@@ -26,7 +26,9 @@ SLUG = "kitchen-smith"
 
 def _store(app):
     db = app.extensions["session_factory"]()
-    return DbStore(db, app.extensions["packs"], app.extensions["crosswalk"])
+    # demo app: the seeded jobs were priced with the sample wage, so price the same way
+    return DbStore(db, app.extensions["packs"], app.extensions["crosswalk"],
+                   sample_wages=app.config["DEMO_MODE"])
 
 
 def _sign(c, slug=SLUG):
