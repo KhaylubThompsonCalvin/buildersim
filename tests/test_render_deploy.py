@@ -55,9 +55,9 @@ def test_render_blueprint_is_one_service_with_a_disk_and_no_secrets():
     assert env["BUILDERSIM_DATABASE"]["value"].startswith("/var/data/")
     assert env["BUILDERSIM_PROXY_HOPS"]["value"] == "1"
     assert env["BUILDERSIM_SECRET_KEY"].get("generateValue") is True
-    # Public addresses, not secrets: kept in the blueprint so a sync sets them (app.manors.ai, 2026-10-15).
-    assert env["BUILDERSIM_TRUSTED_HOSTS"]["value"] == "manors-bid.onrender.com,app.manors.ai"
-    assert env["BUILDERSIM_BASE_URL"]["value"] == "https://app.manors.ai"
+    # Public addresses, not secrets: kept in the blueprint so a sync sets them (manors.ai, owner's choice 2026-10-15).
+    assert env["BUILDERSIM_TRUSTED_HOSTS"]["value"] == "manors-bid.onrender.com,manors.ai,www.manors.ai"
+    assert env["BUILDERSIM_BASE_URL"]["value"] == "https://manors.ai"
     for secret in ("BUILDERSIM_SMTP_PASSWORD", "BUILDERSIM_SMTP_USERNAME", "BUILDERSIM_ANTHROPIC_API_KEY",
                    "BUILDERSIM_BACKUP_TOKEN"):
         assert env[secret].get("sync") is False and "value" not in env[secret], secret
