@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Log in{% endblock %}
 {% from "components/promise.html" import promise_panel %}
+{% from "components/turnover_panel.html" import turnover_panel %}
 {% block content %}
 <div class="auth-layout">
 <div>
@@ -25,6 +26,6 @@
   <p style="margin-top:14px">New customer?
     <a href="{{ url_for('auth.signup') }}">Create account</a></p>
 </div>
-{{ promise_panel() }}
+{% if company_name %}{{ turnover_panel(company_name) }}{% else %}{{ promise_panel() }}{% endif %}
 </div>
 {% endblock %}

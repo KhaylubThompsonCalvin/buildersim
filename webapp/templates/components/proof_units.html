@@ -1,18 +1,36 @@
-{# Photo proof per unit; photo_url(photo) gives each image's address (office or portal). #}
-{% macro proof_units(p, stages, photo_url) %}
-<p><strong>{{ p.proved_count }} of {{ p.units | length }} units have before and after photos.</strong></p>
-{% for u in p.units %}
-<section class="card" style="margin-top:12px">
-  <div class="eyebrow">Unit {{ u.unit }}{% if u.proved %} · proved{% else %} · needs {% if not u.before %}a before{% endif %}{% if not u.before and not u.after %} and {% endif %}{% if not u.after %}an after{% endif %} photo{% endif %}</div>
-  {% for key, label in stages.items() %}{% set shots = u[key] %}{% if shots %}
+{# Photo proof per unit; photo_url(photo) gives each image's address (office or portal).
+   customer=True lists only units that have photos and leaves out the office's "needs a photo" hints;
+   the "x of N units" count still covers every unit, including units named in work items with no photos. #}
+{% macro _shots(u, key, label, photo_url) %}{% set shots = u[key] %}
   <div style="margin-top:8px"><strong>{{ label }}</strong></div>
+  {% if shots %}
   <div class="photo-grid">
     {% for ph in shots %}
     <a href="{{ photo_url(ph) }}" target="_blank" rel="noopener">
       <img src="{{ photo_url(ph) }}" alt="Unit {{ u.unit }}, {{ label | lower }}{% if ph.caption %}: {{ ph.caption }}{% endif %}" loading="lazy"></a>
     {% endfor %}
   </div>
-  {% endif %}{% endfor %}
+  {% else %}<p class="muted" style="margin:4px 0 0">No {{ label | lower }} photo yet.</p>{% endif %}
+{% endmacro %}
+
+{% macro proof_units(p, stages, photo_url, customer=False) %}
+<p><strong>{{ p.proved_count }} of {{ p.units | length }} units have before and after photos.</strong></p>
+{% for u in (p.with_photos if customer else p.units) %}
+<section class="card" style="margin-top:12px">
+  {% if not u.has_photos %}
+  <div class="eyebrow">Unit {{ u.unit }}: no photos yet</div>
+  {% else %}
+  <div class="eyebrow">Unit {{ u.unit }}{% if u.proved %} · Photos complete{% elif not customer %} · needs {% if not u.before %}a before{% endif %}{% if not u.before and not u.after %} and {% endif %}{% if not u.after %}an after{% endif %} photo{% endif %}</div>
+  {% if u.before or u.after %}
+  <div class="proof-pair">
+    <div class="proof-side">{{ _shots(u, 'before', stages['before'], photo_url) }}</div>
+    <div class="proof-side">{{ _shots(u, 'after', stages['after'], photo_url) }}</div>
+  </div>
+  {% endif %}
+  {% for key, label in stages.items() if key not in ('before', 'after') and u[key] %}
+  {{ _shots(u, key, label, photo_url) }}
+  {% endfor %}
+  {% endif %}
 </section>
 {% endfor %}
 {% endmacro %}

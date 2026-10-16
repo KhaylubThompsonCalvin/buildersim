@@ -235,7 +235,7 @@ def test_proposal_serializer_key_allowlist_is_exact(app):
     assert keys == {
         "business_name", "client", "site", "proposal_date", "proposal_number",
         "scope", "exclusions", "price", "tax", "total", "terms",
-        "name", "description", "quantity",
+        "name", "description", "quantity", "amount",
     }
 
 

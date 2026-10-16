@@ -128,6 +128,22 @@ def _qty(value) -> str:
     return s
 
 
+def clock(value) -> str:
+    """'08:00' or a time -> '8 AM'; '08:30' -> '8:30 AM'. Blank stays blank."""
+    if value is None or value == "":
+        return ""
+    if isinstance(value, str):
+        try:
+            hh, mm = (int(x) for x in value.strip().split(":")[:2])
+        except ValueError:
+            return value
+    else:
+        hh, mm = value.hour, value.minute
+    suffix = "AM" if hh < 12 else "PM"
+    h12 = hh % 12 or 12
+    return f"{h12} {suffix}" if mm == 0 else f"{h12}:{mm:02d} {suffix}"
+
+
 def work_view(db, store, job: Job) -> list[dict]:
     """Per work item: its steps (with ticks) and its pick list."""
     view = store.view(job)
@@ -147,6 +163,8 @@ def work_view(db, store, job: Job) -> list[dict]:
         item = sealed.get(str(row.item_uuid))
         if item is not None:
             for line in item.material_lines:
+                if Decimal(str(line.qty)) == 0:
+                    continue                  # nothing to load (a zero-count input)
                 picks.append(Pick(line.description, line.sku, _qty(line.qty), line.unit))
         out.append({"name": row.name, "uuid": row.item_uuid, "steps": steps, "picks": picks})
     return out

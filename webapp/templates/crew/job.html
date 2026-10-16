@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>{{ job.name }} · Manors Bid</title>
+  <title>{{ job.name }}{% if company_name %} · {{ company_name }}{% endif %} · Manors Bid</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body class="phone-page">
 <main class="phone-wrap">
-  <a class="phone-brand" href="{{ url_for('crew.day', token=token) }}">← My day</a>
+  <div class="phone-brand">{% if company_name %}<span class="company-name">{{ company_name }}</span> {% endif %}<span class="product-name">Manors Bid</span> · crew</div>
+  <a class="phone-back" href="{{ url_for('crew.day', token=token) }}">← My day</a>
   <h1 style="margin: 4px 0 2px">{{ job.name }}</h1>
   <p class="muted" style="margin:0 0 12px">ZIP {{ job.site_zip }}</p>
 
@@ -37,11 +38,12 @@
   {% for w in work %}
   <section class="card" style="margin-top:12px">
     <div class="eyebrow">{{ w.name }}</div>
-    {% if w.picks %}
+    {% set picks = w.picks | rejectattr('qty', 'in', ['0', '0.0', '0.00']) | list %}
+    {% if picks %}
       <details class="crew-picks" open>
-        <summary><strong>Pick list</strong> <span class="muted">({{ w.picks | length }} items to load)</span></summary>
+        <summary><strong>Pick list</strong> <span class="muted">({{ picks | length }} {{ 'item' if picks | length == 1 else 'items' }} to load)</span></summary>
         <ul class="phone-list">
-        {% for p in w.picks %}
+        {% for p in picks %}
           <li><span>{{ p.description }}</span> <strong>{{ p.qty }} {{ p.unit }}</strong></li>
         {% endfor %}
         </ul>
@@ -69,10 +71,8 @@
     <form id="crew-photo" method="post" action="{{ url_for('crew.photo', token=token, job_id=job.public_id) }}" enctype="multipart/form-data">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <input type="hidden" name="kind" id="crew-kind" value="photo">
-      <label class="btn btn-primary phone-camera">Take a photo
-        <input id="crew-photo-input" type="file" name="photo" accept="image/*" capture="environment" hidden></label>
-      <div style="display:flex; gap:8px; margin-top:8px">
-        <input type="text" name="unit" maxlength="24" placeholder="Unit (for example 204)" aria-label="Unit">
+      <div class="crew-photo-fields">
+        <input type="text" name="unit" maxlength="24" placeholder="Unit, e.g. 204" aria-label="Unit">
         <select name="stage" aria-label="Before or after">
           <option value="">Photo of</option>
           <option value="before">Before</option>
@@ -80,6 +80,8 @@
           <option value="condition">Condition (heavy clean or damage)</option>
         </select>
       </div>
+      <label class="btn btn-primary phone-camera">Take a photo
+        <input id="crew-photo-input" type="file" name="photo" accept="image/*" capture="environment" hidden></label>
       <input type="text" name="caption" maxlength="140" placeholder="What is this? (optional)" style="margin-top:8px">
       <textarea name="issue" id="crew-issue" maxlength="500" rows="2" placeholder="Something wrong? Say what (a photo helps)" style="margin-top:8px; width:100%"></textarea>
       <button class="btn crew-flag" type="button" id="crew-flag">Send problem to the office</button>

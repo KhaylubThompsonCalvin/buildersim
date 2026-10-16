@@ -436,8 +436,16 @@ def job_sheet(slug: str):
                         for spec in (assembly.inputs if assembly else [])
                         if spec.key in given and not spec.key.startswith("crew_hours")]   # estimating inputs, not site facts
         w = work.get(row.item_uuid, {"steps": [], "picks": []})
-        rows.append({"name": row.name, "assembly": assembly, "measurements": measurements,
-                     "steps": w["steps"], "picks": [readable(p) for p in w["picks"]]})
+        def nonzero(v) -> bool:
+            try:
+                return float(v) != 0
+            except (TypeError, ValueError):
+                return True
+        rate = getattr(assembly, "pricing", "cost") == "rate"
+        if rate:   # a rate-card item lists services; counts of zero are not work
+            measurements = [m for m in measurements if nonzero(m[1])]
+        rows.append({"name": row.name, "assembly": assembly, "measurements": measurements, "rate": rate,
+                     "steps": w["steps"], "picks": [readable(p) for p in w["picks"] if nonzero(p.qty)]})
     return render_template("job_sheet.html", j=view, rows=rows, sealed=bool(view.revisions),
                            biz=_biz())
 

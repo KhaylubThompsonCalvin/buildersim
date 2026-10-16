@@ -185,7 +185,7 @@ def test_rate_card_scope_hides_zero_counts(app, turnover):
     c = app.test_client()
     login(c, email=turnover["email"], password=turnover["password"])
     html = c.get(f"/portal/jobs/{turnover['slug']}").get_data(as_text=True)
-    assert "Doors repainted 3" in html and "Drywall repairs 2" in html and "Unit type: 2x1" in html
+    assert "3 doors repainted" in html and "2 drywall repairs" in html and "2 bed 1 bath, walls and trim" in html
     assert "color change 0" not in html and "Accent walls 0" not in html
     assert "walls, walls and trim, walls trim and ceiling" not in html
 

@@ -14,7 +14,7 @@
 <form method="post" class="card">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <label>Unit <input type="text" name="unit" maxlength="24" required value="{{ form.get('unit', '') }}" placeholder="for example 204"></label>
-  <label style="margin-top:8px">Days until due <input type="number" name="due_days" min="0" max="120" required value="{{ form.get('due_days', '') }}"></label>
+  <label style="margin-top:8px">Days until due <input type="number" name="due_days" min="0" max="120" required value="{{ form.get('due_days', '15') }}"></label>
   <fieldset style="margin-top:12px">
     <legend>Work to bill</legend>
     {% for item, amount, billed_on in items %}
@@ -22,9 +22,9 @@
       {% if amount is none %}
         <input type="checkbox" disabled> {{ item.name }} <span class="muted">(estimated work: billed with the whole job, not per unit)</span>
       {% elif billed_on %}
-        <input type="checkbox" disabled> {{ item.name }} · {{ amount }} <span class="muted">(on invoice {{ billed_on }})</span>
+        <input type="checkbox" disabled> {{ item.name }} · ${{ '{:,.2f}'.format(amount) }} <span class="muted">(on invoice {{ billed_on }})</span>
       {% else %}
-        <input type="checkbox" name="item" value="{{ item.id }}"> {{ item.name }} · {{ amount }}
+        <input type="checkbox" name="item" value="{{ item.id }}"> {{ item.name }} · ${{ '{:,.2f}'.format(amount) }}
       {% endif %}
     </label>
     {% endfor %}
@@ -32,4 +32,14 @@
   <button class="btn btn-primary" type="submit" style="margin-top:12px" {% if not signed %}disabled{% endif %}>Create invoice</button>
 </form>
 <p style="margin-top:16px"><a href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the job</a></p>
+<script>
+/* Ticking "Unit 204 - ..." fills the unit box when it is empty (2026-10-15). */
+document.querySelectorAll('input[name="item"]').forEach(function (box) {
+  box.addEventListener("change", function () {
+    var unit = document.querySelector('input[name="unit"]');
+    var m = box.parentElement.textContent.match(/Unit\s+([^\s-]+)/);
+    if (box.checked && m && unit && !unit.value) unit.value = m[1];
+  });
+});
+</script>
 {% endblock %}

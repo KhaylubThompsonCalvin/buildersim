@@ -120,6 +120,7 @@ class ProposalLine(BaseModel):
     name: str
     description: str
     quantity: str          # display string, physical units only ("180 sf")
+    amount: str = ""       # "$725.00" for a rate-card item (its own selling price); blank for estimated work
 
 
 class ClientProposal(BaseModel):
@@ -156,11 +157,58 @@ def _fmt_money(value: Decimal) -> str:
     return f"${value:,.2f}"
 
 
+#: Customer words for rate-card choices (design review, 2026-10-15).
+CHOICE_WORDS: dict[str, str] = {
+    "studio": "Studio", "1x1": "1 bed 1 bath", "2x1": "2 bed 1 bath", "2x2": "2 bed 2 bath",
+    "3x2": "3 bed 2 bath", "spiff-only": "spiff only",
+    "walls": "walls only", "walls-trim": "walls and trim", "walls-trim-ceiling": "walls, trim, and ceiling",
+}
+
+
+def _count_words(label: str, n) -> str:
+    """'Doors repainted', 3 -> '3 doors repainted'; one of a thing reads singular."""
+    words = label.split(" (")[0].removeprefix("Number of ").removesuffix(" of this type").split()
+    if n == 1:
+        for i, w in enumerate(words[:2]):
+            if w.endswith("s") and not w.endswith("ss"):
+                words[i] = w[:-1]
+                break
+    text = " ".join(words)
+    return f"{n} {text[:1].lower()}{text[1:]}"
+
+
+def rate_details(assembly, item) -> str:
+    """A rate-card item in customer words: '2 bed 1 bath, walls and trim, 1 unit'. Zero counts are left out."""
+    parts = []
+    for spec in assembly.inputs:
+        raw = item.inputs.get(spec.key)
+        if raw is None:
+            continue
+        if spec.type == "choice":
+            parts.append(CHOICE_WORDS.get(str(raw), str(raw)))
+            continue
+        try:
+            n = Decimal(str(raw)).normalize()
+        except ArithmeticError:
+            continue
+        if n == 0:
+            continue
+        parts.append(_count_words(spec.label, int(n) if n == n.to_integral_value() else n))
+    text = ", ".join(parts)
+    return text[:1].upper() + text[1:]
+
+
+def short_pack_name(name: str) -> str:
+    """'Apartment painting (rate card: unit type and package)' -> 'Apartment painting'."""
+    return name.split(" (rate card")[0]
+
+
 def client_proposal(demo_job, store, business_name: str, terms: str) -> ClientProposal:
     """Build the client proposal by allowlist from a priced demo job.
 
     Refuses (ProposalBlocked) when the job is cost-only or has no price - a cost-only figure handed to a client is an invented price.
     """
+    from webapp.services.invoices import rate_amount
     from webapp.services.jobs import scope_quantity
 
     r = demo_job.rollup
@@ -175,11 +223,20 @@ def client_proposal(demo_job, store, business_name: str, terms: str) -> ClientPr
             exclusions.append(f"{item.name}: to be scoped separately")
             continue
         assembly = store.assembly(item.assembly_id)
-        scope.append(ProposalLine(
-            name=item.name,
-            description=assembly.name if assembly else item.assembly_id,
-            quantity=scope_quantity(store, item),
-        ))
+        if assembly is not None and getattr(assembly, "pricing", "cost") == "rate":
+            amount = rate_amount(item)
+            scope.append(ProposalLine(
+                name=item.name,
+                description=short_pack_name(assembly.name),
+                quantity=rate_details(assembly, item),
+                amount=_fmt_money(amount) if amount is not None else "",
+            ))
+        else:
+            scope.append(ProposalLine(
+                name=item.name,
+                description=assembly.name if assembly else item.assembly_id,
+                quantity=scope_quantity(store, item),
+            ))
         for line in item.material_lines:
             if line.extended is None:
                 exclusions.append(

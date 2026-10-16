@@ -49,5 +49,6 @@ materials:
   source: card
 labor: []
 steps:
-- Agreed cabinets only; the property manager supplies color and primer.
-- Bathroom cabinets are priced per bathroom (published).
+- 'Paint only the cabinets on the work order. The property manager supplies the color and primer.'
+- 'Bathroom cabinets are counted by the bathroom, so note how many bathrooms you did.'
+- 'Found cabinets that are not on the order? Take a photo and send it as a problem; the office makes a change order.'

@@ -39,6 +39,11 @@
       <button class="btn btn-primary" type="submit">Save business identity</button>
     </form>
   </section>
+</div>
+<details class="card advanced"{% if (saved and saved != 'business') or error %} open{% endif %} style="margin-top:14px">
+  <summary><strong>Advanced estimating (not needed for rate-card work)</strong>
+    <span class="muted">Overhead, margin, labor rates, burden, and price freshness for jobs estimated from materials and labor.</span></summary>
+<div class="grid-2" style="align-items:start; margin-top:12px">
 
   <section class="card">
     <form method="post" action="{{ url_for('pages.settings_estimating') }}">
@@ -140,5 +145,6 @@
     </form>
   </section>
 </div>
+</details>
 
 {% endblock %}

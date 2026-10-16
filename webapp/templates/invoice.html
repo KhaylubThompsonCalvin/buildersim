@@ -1,4 +1,4 @@
-<!doctype html>
+{% from "components/money.html" import money, day %}<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -16,6 +16,8 @@
   th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
   td.n, th.n { text-align: right; white-space: nowrap; }
   tfoot td { font-weight: 700; border-bottom: 0; }
+  .btn { display: inline-block; padding: 6px 14px; border: 1px solid var(--ink); border-radius: 6px; color: var(--ink); text-decoration: none; margin-right: 6px; }
+  .btn:hover { background: #f2f2f2; }
   .status { display: inline-block; padding: 2px 8px; border: 1px solid var(--ink); border-radius: 4px; text-transform: uppercase; font-size: 12px; }
   .proof { margin: 12px 0; padding: 8px 10px; border-left: 4px solid var(--ink); }
   .office { margin-top: 24px; padding-top: 12px; border-top: 2px dashed var(--line); }
@@ -24,26 +26,26 @@
 </style>
 </head>
 <body>
-<p class="noprint"><a href="{{ url_for('jobs.estimate', slug=j.slug) if office else url_for('portal.job', slug=j.slug) }}">Back to the job</a> · <a href="javascript:window.print()">Print</a></p>
+<p class="noprint"><a class="btn" href="{{ url_for('jobs.estimate', slug=j.slug) if office else url_for('portal.job', slug=j.slug) }}">Back to the job</a><a class="btn" href="javascript:window.print()">Print</a></p>
 
-<h1>{{ biz.name }}: Invoice {{ inv.number }} <span class="status">{{ inv.status }}</span></h1>
+<h1>{{ biz.name }}: Invoice {{ inv.number }} <span class="status">{% if inv.status == 'paid' %}Paid {{ day(inv.paid_on) }}{% elif inv.status == 'void' %}Void{% else %}Unpaid, due {{ day(inv.due_on) }}{% endif %}</span></h1>
 <div class="meta">
   <div><span>Job</span>{{ j.name }}</div>
   <div><span>Unit</span>Unit {{ inv.unit }}</div>
   <div><span>Bill to</span>{{ client_name or "Needs Confirmation" }}</div>
-  <div><span>Issued</span>{{ inv.issued_on }}</div>
-  <div><span>Due</span>{{ inv.due_on }}</div>
-  <div><span>Signed version</span>{{ inv.revision_number }}{% if approval and approval.revision_number == inv.revision_number %}, signed by {{ approval.signer_name }}{% endif %}</div>
+  <div><span>Issued</span>{{ day(inv.issued_on) }}</div>
+  <div><span>Due</span>{{ day(inv.due_on) }}</div>
+  {% if approval and approval.revision_number == inv.revision_number %}<div><span>Approval</span>Signed proposal: {{ day(approval.approved_at) }} by {{ approval.signer_name }}</div>{% endif %}
 </div>
 
 <table>
   <thead><tr><th>Work</th><th>Item</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Amount</th></tr></thead>
   <tbody>
   {% for ln in lines %}
-    <tr><td>{{ ln.item }}</td><td>{{ ln.description }}</td><td class="n">{{ ln.qty }} {{ ln.unit }}</td><td class="n">{{ ln.unit_price }}</td><td class="n">{{ ln.amount }}</td></tr>
+    <tr><td>{{ ln.item }}</td><td>{{ ln.description }}</td><td class="n">{{ ln.qty }} {{ ln.unit }}</td><td class="n">{{ money(ln.unit_price) }}</td><td class="n">{{ money(ln.amount) }}</td></tr>
   {% endfor %}
   </tbody>
-  <tfoot><tr><td colspan="4">Total</td><td class="n">{{ inv.total }}</td></tr></tfoot>
+  <tfoot><tr><td colspan="4">Total</td><td class="n">{{ money(inv.total) }}</td></tr></tfoot>
 </table>
 
 <div class="proof">
@@ -63,7 +65,7 @@
   {% elif office %}not set yet: add how to pay in Settings so it prints here.{% else %}contact {{ biz.name }} for payment details.{% endif %}</div>
 {% endif %}
 
-{% if inv.status == 'paid' %}<p><strong>Paid {{ inv.paid_on }}</strong>{% if inv.paid_note %} ({{ inv.paid_note }}){% endif %}. Thank you.</p>{% endif %}
+{% if inv.status == 'paid' %}<p><strong>Paid {{ day(inv.paid_on) }}</strong>{% if inv.paid_note %} ({{ inv.paid_note }}){% endif %}. Thank you.</p>{% endif %}
 
 {% if office %}
 <div class="office">

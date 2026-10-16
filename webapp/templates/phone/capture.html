@@ -39,7 +39,7 @@
           <label>Board width (mm)<input type="number" id="pm-board-w" placeholder="about 150" min="120" max="180" step="0.5" inputmode="decimal"></label>
           <label>Board height (mm)<input type="number" id="pm-board-h" placeholder="about 210" min="170" max="250" step="0.5" inputmode="decimal"></label>
         </div>
-        <small class="muted">Measure the outer edges of the squares with a ruler. Leave blank only for a rough try: sizes are then marked low confidence.</small>
+        <small class="muted">Measure the outer edges of the squares with a ruler. Leave blank only for a quick try: sizes are then marked rough.</small>
       </div>
       <label id="pm-custom" style="display:none">Its size (in)
         <span style="display:flex; gap:6px"><input type="number" id="pm-cw" placeholder="width" inputmode="decimal"><input type="number" id="pm-ch" placeholder="height" inputmode="decimal"></span>
@@ -47,8 +47,8 @@
       <label>What
         <select id="pm-kind">{% for k in kinds %}<option value="{{ k }}">{{ k | title }}</option>{% endfor %}</select>
       </label>
-      <label id="pm-number-field">Number <input type="number" id="pm-number" min="1" max="30" value="1" inputmode="numeric"></label>
-      <label>Which size <select id="pm-part"></select></label>
+      <label id="pm-number-field">Which one (1, 2...) <input type="number" id="pm-number" min="1" max="30" value="1" inputmode="numeric"></label>
+      <label>Measuring <select id="pm-part"></select></label>
     </div>
     <label class="btn btn-primary phone-camera" style="margin-top:10px">Take the photo
       <input id="pm-input" type="file" accept="image/*" capture="environment" hidden></label>
@@ -87,10 +87,10 @@
             {% for k in kinds %}<option value="{{ k }}">{{ k | title }}</option>{% endfor %}
           </select>
         </label>
-        <label id="number-field">Number
+        <label id="number-field">Which one (1, 2...)
           <input type="number" name="number" min="1" max="30" value="1" inputmode="numeric">
         </label>
-        <label>Which size
+        <label>Measuring
           <select name="part" id="part"></select>
         </label>
         <label>Measured with
@@ -178,7 +178,7 @@
         if (res.found) {
           mode = "marker"; outline = res.outline;
           pmStatus.textContent = "Board found (" + res.corners_found + " corners)." +
-            (res.scale === "measured" ? "" : " Board size not entered: the size will be low confidence.");
+            (res.scale === "measured" ? "" : " Board size not entered: the size will be rough.");
         } else {
           pmStatus.textContent = res.error ? res.error + " Or choose a reference above and tap its 4 corners." : res.message;
           pmRef.value = "plywood"; pmRef.dispatchEvent(new Event("change"));

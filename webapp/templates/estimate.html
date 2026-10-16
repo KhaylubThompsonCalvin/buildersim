@@ -146,7 +146,7 @@
         </span>
         {% endif %}
       </div>
-      <div class="src" style="margin-top:2px">{{ item.assembly_id }}</div>
+      <div class="src" style="margin-top:2px" title="{{ item.assembly_id }}">{{ (store.assembly(item.assembly_id).name if store.assembly(item.assembly_id) else item.assembly_id).split(' (')[0] }}</div>
       {% if not item.valid %}
         <div class="cost-only" style="margin-top:10px">Excluded - {{ item.error }}</div>
       {% else %}
@@ -211,6 +211,15 @@
         empty arithmetic, not a price.
       </div>
       {% endif %}
+      {% set rate_only = j.rollup.flat_rate and j.rollup.direct_cost == 0 and not j.rollup.cost_only %}
+      {% if rate_only %}
+      <div class="rollup">
+        <div class="line total"><span class="label">Rate-card work</span>{{ money(j.rollup.flat_rate, 'big') }}</div>
+        <p class="muted" style="margin: 2px 0 8px">Your published prices, exactly as on your rate card: no markup is added.</p>
+        <div class="line"><span class="label">Tax</span>{{ money(j.rollup.tax) }}</div>
+        <div class="line"><span class="label">Total</span>{{ money(j.rollup.total) }}</div>
+      </div>
+      {% else %}
       <div class="rollup">
         <div class="line"><span class="label">Materials</span>{{ money(j.rollup.material_cost) }}</div>
         <div class="line"><span class="label">Labor (burdened)</span>{{ money(j.rollup.labor_cost) }}</div>
@@ -239,6 +248,7 @@
           <div class="line"><span class="label">Total</span>{{ money(j.rollup.total) }}</div>
         {% endif %}
       </div>
+      {% endif %}
     </section>
 
     <section class="card">

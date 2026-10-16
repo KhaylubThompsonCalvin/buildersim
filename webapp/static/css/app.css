@@ -507,3 +507,30 @@ h1 { font-size: 1.7rem; }
 .company-name { font-family: var(--serif); font-weight: 700; font-size: 1.12rem; color: var(--ink); margin-right: 14px; white-space: nowrap; }
 .company-name ~ .wordmark, .company-name ~ .product-name { font-size: 0.8rem; opacity: 0.7; }
 @media (max-width: 560px) { .company-name ~ .wordmark { display: none; } .company-name ~ .product-name { border-left: 0; } }
+
+/* Contractor login panel: the turnover flow and who signs in (2026-10-15). */
+.turnover-panel .flow { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 12px; counter-reset: none; }
+.turnover-panel .flow li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; }
+.turnover-panel .flow li strong { display: block; color: #fff; font-size: .95rem; }
+.turnover-panel .flow li .text { color: #9FB0BC; font-size: .85rem; }
+.turnover-panel .who { border-top: 1px dashed rgba(255,255,255,.18); padding-top: 12px; }
+.turnover-panel .who p { color: #D7DEE3; font-size: .88rem; margin: 6px 0; }
+.turnover-panel .who strong { color: #fff; }
+.turnover-panel .muted-dark { color: #9FB0BC !important; }
+
+/* crew UX 2026-10-15 */
+.phone-brand .company-name { font-size: 1rem; margin-right: 6px; white-space: normal; }
+.phone-back { display: inline-block; margin-top: 6px; font-size: .9rem; }
+.crew-photo-fields { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.crew-photo-fields input, .crew-photo-fields select { width: 100%; box-sizing: border-box; }
+
+/* admin UX 2026-10-15 */
+.stage.stage-compact { min-height: 0; }
+details.advanced > summary { cursor: pointer; list-style: revert; }
+details.advanced > summary .muted { display: block; font-weight: 400; margin-top: 4px; }
+
+/* customer UX 2026-10-15 */
+.proof-pair { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .proof-pair { grid-template-columns: 1fr 1fr; } }
+.proof-pair .proof-side { min-width: 0; }
+td.money { text-align: right; white-space: nowrap; }

@@ -1,0 +1,22 @@
+{# What a contractor's Manors Bid site does, for the people who sign in (2026-10-15). #}
+{% macro turnover_panel(company) %}
+{% set owner = company ~ ("'" if company.endswith('s') else "'s") %}
+<aside class="promise turnover-panel" aria-label="What this site does">
+  <div class="promise-brand">{{ company }} <span>with Manors Bid</span></div>
+  <h2>Apartment turnovers, request to paid.</h2>
+  <p class="lede">Every unit priced from {{ owner }} published rate card, done by the crew, proved with photos, and billed on its own invoice.</p>
+  <ol class="flow" aria-label="How a turnover moves">
+    <li><span class="mark">1</span><div><strong>Request</strong><span class="text">The property manager sends the units and what they need.</span></div></li>
+    <li><span class="mark">2</span><div><strong>Quote</strong><span class="text">Priced from the rate card; you sign it online.</span></div></li>
+    <li><span class="mark">3</span><div><strong>Crew on site</strong><span class="text">Each crew member works from a checklist on their phone.</span></div></li>
+    <li><span class="mark">4</span><div><strong>Before and after photos</strong><span class="text">Proof for every unit, in your portal.</span></div></li>
+    <li><span class="mark">5</span><div><strong>Invoice per unit</strong><span class="text">One bill per unit, at the price you signed.</span></div></li>
+  </ol>
+  <div class="who">
+    <div class="eyebrow" style="color:#9FB0BC">Who signs in here</div>
+    <p><strong>Property managers:</strong> proposals, signatures, photo proof, and invoices.</p>
+    <p><strong>The {{ company }} office:</strong> jobs, measuring, crews, and billing.</p>
+    <p class="muted-dark">Crew members do not need an account: they use the phone link the office sends them.</p>
+  </div>
+</aside>
+{% endmacro %}

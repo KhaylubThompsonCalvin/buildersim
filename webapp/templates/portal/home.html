@@ -2,6 +2,7 @@
 {% set active_tab = 'portal' %}
 {% block title %}My jobs{% endblock %}
 {% block content %}
+{% from "components/money.html" import status_word %}
 <h1>My jobs</h1>
 {% for job in jobs %}
 <a class="joblink" href="{{ url_for('portal.job', slug=job.public_id) }}">
@@ -9,7 +10,7 @@
     <div class="row">
       <h2 style="margin:0">{{ job.name }}</h2>
       <span class="spacer"></span>
-      <span class="badge badge-status-{{ job.status }}">{{ job.status }}</span>
+      <span class="badge badge-status-{{ job.status }}">{{ status_word(job.status) }}</span>
     </div>
     <p class="muted" style="margin:6px 0 0">ZIP {{ job.site_zip }}</p>
   </div>

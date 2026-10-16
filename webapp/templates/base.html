@@ -45,7 +45,7 @@
           <button class="btn btn-quiet" type="submit">Log out</button>
         </form>
       {% elif not hide_tagline %}
-        <span class="muted">Bids you can defend</span>
+        <span class="muted">{% if company_name %}Turnovers, request to paid{% else %}Bids you can defend{% endif %}</span>
       {% endif %}
     </header>
     <main class="content">

@@ -5,7 +5,7 @@
 <div class="row">
   <h1 style="margin:0">{{ user.email }}</h1>
   <span class="spacer"></span>
-  <span class="badge badge-neutral">{{ user.role }}</span>
+  <span class="badge badge-neutral">{{ {'end_user': 'Property manager', 'admin': 'Office (admin)'}.get(user.role, user.role) }}</span>
   <span class="badge badge-{{ 'confirmed' if user.status == 'active' else 'unresolved' if user.status == 'disabled' else 'medium' }}"><span class="tick"></span>{{ user.status }}</span>
 </div>
 <p class="muted">Created {{ user.created_at.strftime('%Y-%m-%d') }}

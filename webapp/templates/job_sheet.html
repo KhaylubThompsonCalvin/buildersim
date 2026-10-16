@@ -74,20 +74,20 @@
   {% endfor %}
 
   {% if r.assembly and r.assembly.sources %}
-  <h3>Install guide</h3>
+  <h3>{{ 'Service details' if r.rate else 'Install guide' }}</h3>
   <table>
     {% for src in r.assembly.sources %}
     <tr><td>{{ src.publisher }}: {% if src.url %}<a href="{{ src.url }}">{{ src.title }}</a>{% else %}{{ src.title }}{% endif %}{% if src.covers %} <span class="note">({{ src.covers }})</span>{% endif %}</td>
         <td class="note">retrieved {{ src.retrieved }}</td></tr>
     {% endfor %}
   </table>
-  <p class="note no-print">Follow the manufacturer's guide where it differs from these steps.</p>
+  {% if not r.rate %}<p class="note no-print">Follow the manufacturer's guide where it differs from these steps.</p>{% endif %}
   {% endif %}
 
-  <h3>Pick list</h3>
+  <h3>{{ 'Work list' if r.rate else 'Pick list' }}</h3>
   {% if r.picks %}
   <table>
-    <tr><th>Material</th><th>Quantity</th><th>Got it</th></tr>
+    <tr><th>{{ 'Service' if r.rate else 'Material' }}</th><th>Quantity</th><th>{{ 'Done' if r.rate else 'Got it' }}</th></tr>
     {% for p in r.picks %}
     <tr><td>{{ p.description }}</td><td>{{ p.qty }} {{ p.unit }}</td><td><span class="box" aria-hidden="true" style="display:inline-block"></span></td></tr>
     {% endfor %}

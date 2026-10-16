@@ -45,8 +45,9 @@ materials:
   source: card
 labor: []
 steps:
-- Agreed surfaces only; the property manager supplies the paint color and primer (the published terms).
-- Lay carpet and vinyl coverings (included at no extra charge).
-- Patch nail and screw holes; repairs over 1/2 in are priced as drywall repairs.
-- Cut in, then roll walls; trim and ceilings only when the package includes them.
-- Walk the unit for a quality check before turnover; note anything outside the package as a change order.
+- 'Paint only the walls (and trim or ceiling) on the work order. The property manager supplies the paint and primer.'
+- 'Cover carpet and vinyl before you start.'
+- 'Patch nail and screw holes. A hole bigger than 1/2 inch is a drywall repair: photograph it and tell the office.'
+- 'Cut in, then roll the walls. Do trim and ceilings only if the work order lists them.'
+- 'Walk the unit and check your work before you leave.'
+- 'Found work that is not on the order? Take a photo and send it as a problem; the office makes a change order.'

@@ -40,7 +40,7 @@ def day(token: str):
     running = {e.job_id for e in g.db.query(crew_service.TimeEntry)
                .filter_by(crew_member_id=member.id, ended_at=None).all()}
     return render_template("crew/day.html", token=token, member=member,
-                           blocks=blocks, running=running,
+                           blocks=blocks, running=running, clock=crew_service.clock,
                            today=crew_service.utcnow().date())
 
 

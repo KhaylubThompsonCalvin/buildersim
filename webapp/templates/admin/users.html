@@ -18,7 +18,7 @@
     <label class="field" style="flex:1; margin:0">
       <span class="name">Role</span>
       <select name="role">
-        <option value="end_user">Customer (portal access)</option>
+        <option value="end_user">Property manager (customer portal)</option>
         <option value="admin">Admin (full access)</option>
       </select>
     </label>
@@ -36,7 +36,7 @@
       {% for u in users %}
       <tr>
         <td><a href="{{ url_for('admin.user_detail', public_id=u.public_id) }}">{{ u.email }}</a></td>
-        <td><span class="badge badge-neutral">{{ u.role }}</span></td>
+        <td><span class="badge badge-neutral">{{ {'end_user': 'Property manager', 'admin': 'Office (admin)'}.get(u.role, u.role) }}</span></td>
         <td><span class="badge badge-{{ 'confirmed' if u.status == 'active' else 'unresolved' if u.status == 'disabled' else 'medium' }}"><span class="tick"></span>{{ u.status }}</span></td>
         <td class="src">{{ u.verified_at.strftime('%Y-%m-%d') if u.verified_at else 'not yet' }}</td>
         <td><a href="{{ url_for('admin.user_detail', public_id=u.public_id) }}">Manage</a></td>

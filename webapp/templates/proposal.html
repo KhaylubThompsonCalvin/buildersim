@@ -4,9 +4,7 @@
 {% block content %}
 
 <div class="internal-note">
-  Internal preview of the client document. It is built from a separate
-  allowlist serializer - cost, burden, overhead, and margin are not in it,
-  not merely hidden.
+  This is exactly what the customer sees. Your costs, overhead, and margin are never part of it.
   <a href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the internal estimate</a>
 </div>
 
@@ -26,13 +24,14 @@
   <h2>Scope of work</h2>
   <div class="table-scroll">
   <table class="ledger">
-    <thead><tr><th>Item</th><th>Work</th><th>Dimensions</th></tr></thead>
+    <thead><tr><th>Item</th><th>Work</th><th>Details</th><th>Amount</th></tr></thead>
     <tbody>
       {% for line in p.scope %}
       <tr>
         <td><strong>{{ line.name }}</strong></td>
         <td>{{ line.description }}</td>
         <td>{{ line.quantity }}</td>
+        <td class="money">{{ line.amount }}</td>
       </tr>
       {% endfor %}
     </tbody>

@@ -13,6 +13,7 @@
 {% endif %}
 {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
 
+{% if enabled %}
 <form method="post" class="card">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <label for="request_text">The request</label>
@@ -34,6 +35,7 @@
   <p class="muted" style="margin:6px 0">The text and picked photos are sent to Anthropic's API to draft. Leave out tenant names, phone numbers, and door codes, and do not pick photos showing people or personal papers.</p>
   <button class="btn btn-primary" type="submit" {% if not enabled %}disabled{% endif %}>Draft the work</button>
 </form>
+{% endif %}
 
 {% if draft %}
 <form method="post" action="{{ url_for('jobs.draft_confirm', slug=j.slug) }}" class="card" style="margin-top:12px">

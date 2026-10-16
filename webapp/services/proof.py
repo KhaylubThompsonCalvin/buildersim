@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from webapp.models import JobPhoto
+from webapp.models import JobPhoto, WorkItemRow
 
 STAGES = {"before": "Before", "after": "After", "condition": "Condition (heavy clean or damage)"}
 
@@ -43,6 +43,10 @@ class UnitProof:
     def proved(self) -> bool:
         return bool(self.before and self.after)
 
+    @property
+    def has_photos(self) -> bool:
+        return bool(self.before or self.after or self.condition or self.other)
+
 
 @dataclass
 class JobProof:
@@ -53,6 +57,10 @@ class JobProof:
     def proved_count(self) -> int:
         return sum(1 for u in self.units if u.proved)
 
+    @property
+    def with_photos(self) -> list[UnitProof]:
+        return [u for u in self.units if u.has_photos]
+
 
 NO_UNIT = "Unit not named"
 
@@ -61,9 +69,20 @@ def _natural(text: str):
     return [int(p) if p.isdigit() else p.lower() for p in re.split(r"(\d+)", text)]
 
 
+#: "Unit 204 - Apartment painting" names unit 204.
+_UNIT_IN_NAME = re.compile(r"^\s*unit\s+([A-Za-z0-9][A-Za-z0-9-]*)", re.IGNORECASE)
+
+
+def units_in_work(db, job_row) -> list[str]:
+    """Units named by the job's work items, so a unit with no photos yet still counts."""
+    names = db.query(WorkItemRow.name).filter_by(job_id=job_row.id).order_by(WorkItemRow.position).all()
+    found = (_UNIT_IN_NAME.match(n) for (n,) in names)
+    return list(dict.fromkeys(m.group(1)[:24] for m in found if m))
+
+
 def for_job(db, job_row, staged_only: bool = False) -> JobProof:
     rows = db.query(JobPhoto).filter_by(job_id=job_row.id).order_by(JobPhoto.id).all()
-    units: dict[str, UnitProof] = {}
+    units: dict[str, UnitProof] = {name: UnitProof(name) for name in units_in_work(db, job_row)}
     untagged: list[JobPhoto] = []
     for p in rows:
         if staged_only and not p.stage:

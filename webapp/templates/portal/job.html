@@ -2,10 +2,11 @@
 {% set active_tab = 'portal' %}
 {% block title %}{{ row.name }}{% endblock %}
 {% block content %}
+{% from "components/money.html" import money, day, status_word %}
 <div class="row">
   <h1 style="margin:0">{{ row.name }}</h1>
   <span class="spacer"></span>
-  <span class="badge badge-status-{{ row.status }}">{{ row.status }}</span>
+  <span class="badge badge-status-{{ row.status }}">{{ status_word(row.status) }}</span>
 </div>
 <p class="muted">ZIP {{ row.site_zip }}</p>
 
@@ -20,10 +21,10 @@
   <h3>Scope of work</h3>
   <div class="table-scroll">
   <table class="ledger">
-    <thead><tr><th>Item</th><th>Work</th><th>Dimensions</th></tr></thead>
+    <thead><tr><th>Item</th><th>Work</th><th>Details</th><th>Amount</th></tr></thead>
     <tbody>
       {% for line in p.scope %}
-      <tr><td><strong>{{ line.name }}</strong></td><td>{{ line.description }}</td><td>{{ line.quantity }}</td></tr>
+      <tr><td><strong>{{ line.name }}</strong></td><td>{{ line.description }}</td><td>{{ line.quantity }}</td><td class="money">{{ line.amount }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -73,7 +74,7 @@
 <div class="card" style="margin-top:14px; border-color: var(--ok)">
   <strong>You approved this proposal</strong>
   <p class="muted" style="margin:4px 0 0">Signed as {{ approval.signer_name }} on
-    {{ approval.approved_at.strftime('%b %d, %Y at %I:%M %p') }} UTC, total {{ approval.total }}.</p>
+    {{ approval.approved_at.strftime('%b %d, %Y at %I:%M %p') }} UTC, total {{ money(approval.total) }}.</p>
 </div>
 {% else %}
 {% if approval %}
@@ -109,17 +110,17 @@
 <h2 style="margin-top:20px">Invoices</h2>
 <div class="card"><ul class="phone-list">
   {% for inv in invoices %}<li><a href="{{ url_for('portal.invoice', slug=row.public_id, number=inv.number) }}">Invoice {{ inv.number }}</a>
-    · unit {{ inv.unit }} · {{ inv.total }} · {% if inv.status == 'paid' %}paid {{ inv.paid_on }}{% else %}due {{ inv.due_on }}{% endif %}</li>{% endfor %}
+    · unit {{ inv.unit }} · {{ money(inv.total) }} · {% if inv.status == 'paid' %}paid {{ day(inv.paid_on) }}{% else %}due {{ day(inv.due_on) }}{% endif %}</li>{% endfor %}
 </ul></div>
 {% endif %}
 
-{% if proof and proof.units %}
+{% if proof and proof.with_photos %}
 {% from "components/proof_units.html" import proof_units %}
 {% set portal_url = url_for('portal.proof_photo', slug=row.public_id, photo_id='PHOTO_ID') %}
 {% macro portal_photo(ph) %}{{ portal_url | replace('PHOTO_ID', ph.public_id) }}{% endmacro %}
 <h2 style="margin-top:20px">Photo proof</h2>
 <p class="muted">Before and after photos of each unit, taken by the crew on site.</p>
-{{ proof_units(proof, stages, portal_photo) }}
+{{ proof_units(proof, stages, portal_photo, customer=True) }}
 {% endif %}
 
 <h2 style="margin-top:20px">Messages about this job</h2>
