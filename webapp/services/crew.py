@@ -166,8 +166,21 @@ def work_view(db, store, job: Job) -> list[dict]:
                 if Decimal(str(line.qty)) == 0:
                     continue                  # nothing to load (a zero-count input)
                 picks.append(Pick(line.description, line.sku, _qty(line.qty), line.unit))
-        out.append({"name": row.name, "uuid": row.item_uuid, "steps": steps, "picks": picks})
+        out.append({"name": row.name, "uuid": row.item_uuid, "steps": steps, "picks": picks,
+                    "rate": getattr(assembly, "pricing", "cost") == "rate"})
     return out
+
+
+COUNT_UNITS = {"door", "wall", "repair", "unit", "bathroom", "window"}
+
+
+def plural(unit: str, qty) -> str:
+    """'3 door' reads as '3 doors' for countable units; measures (sf, lf, ea, gal) stay as they are."""
+    try:
+        many = Decimal(str(qty)) != 1
+    except Exception:  # noqa: BLE001
+        return unit
+    return unit + "s" if many and unit in COUNT_UNITS else unit
 
 
 def toggle_step(db, member: CrewMember, job: Job, work_item_uuid: str, index: int) -> bool:

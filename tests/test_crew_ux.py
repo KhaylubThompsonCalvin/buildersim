@@ -135,3 +135,10 @@ def test_capture_labels_are_plain_but_ids_stay():
     assert "Which one (1, 2...)" in src and "Measuring" in src and "rough" in src
     for keep in ('id="pm-number"', 'name="number"', 'id="pm-part"', 'id="number-field"', 'id="pm-number-field"'):
         assert keep in src
+
+
+def test_rate_card_work_reads_as_a_work_list(app, admin_client):
+    """Painting and cleaning are services: the crew sees a work list with plural units (found in the 2026-10-15 recheck)."""
+    from webapp.services import crew as crew_service
+    assert crew_service.plural("door", "3") == "doors" and crew_service.plural("door", "1") == "door"
+    assert crew_service.plural("repair", "2") == "repairs" and crew_service.plural("ea", "3") == "ea"

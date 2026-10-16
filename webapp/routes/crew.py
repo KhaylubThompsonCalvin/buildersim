@@ -54,7 +54,7 @@ def job(token: str, job_id: str):
         abort(404)
     return render_template(
         "crew/job.html", token=token, member=member, job=row,
-        work=crew_service.work_view(g.db, g.store, row),
+        work=crew_service.work_view(g.db, g.store, row), plural=crew_service.plural,
         timer=crew_service.running(g.db, member, row),
         issues=crew_service.open_issues(g.db, row),
         sent=request.args.get("sent", ""), error=request.args.get("error", ""))

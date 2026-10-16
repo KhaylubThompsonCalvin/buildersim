@@ -41,10 +41,10 @@
     {% set picks = w.picks | rejectattr('qty', 'in', ['0', '0.0', '0.00']) | list %}
     {% if picks %}
       <details class="crew-picks" open>
-        <summary><strong>Pick list</strong> <span class="muted">({{ picks | length }} {{ 'item' if picks | length == 1 else 'items' }} to load)</span></summary>
+        <summary><strong>{{ 'Work list' if w.rate else 'Pick list' }}</strong> <span class="muted">({{ picks | length }} {{ 'item' if picks | length == 1 else 'items' }}{{ '' if w.rate else ' to load' }})</span></summary>
         <ul class="phone-list">
         {% for p in picks %}
-          <li><span>{{ p.description }}</span> <strong>{{ p.qty }} {{ p.unit }}</strong></li>
+          <li><span>{{ p.description }}</span> <strong>{{ p.qty }} {{ plural(p.unit, p.qty) if plural is defined else p.unit }}</strong></li>
         {% endfor %}
         </ul>
       </details>
