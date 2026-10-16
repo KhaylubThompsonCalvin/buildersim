@@ -22,6 +22,14 @@ STATES = {
     "review", "unsupported", "manual", "import",
 }
 
+#: The simulated room scan's stages. They exist only in demo mode (the local
+#: practice copy); a real workspace never shows a scan it cannot do.
+SCAN_STATES = {"permission", "ready", "scanning", "detected", "unsupported"}
+
+
+def _states() -> set[str]:
+    return STATES if current_app.config.get("DEMO_MODE") else STATES - SCAN_STATES
+
 ERRORS = {
     "wall-a": (
         "Confirm both Wall A measurements first - unverified values "
@@ -65,7 +73,7 @@ def _stage_or_page(view, state: str, **ctx):
 def measure(slug: str):
     view = _job_or_404(slug)
     state = request.args.get("state")
-    if state not in STATES:
+    if state not in _states():
         state = "review" if view.measurements else "capability"
     error = ERRORS.get(request.args.get("error", ""))
     return render_template("measure.html", j=view, state=state, error=error,
@@ -149,7 +157,7 @@ def photo(slug: str, photo_id: str):
 @admin_required
 def state(slug: str, state: str):
     view = _job_or_404(slug)
-    if state not in STATES:
+    if state not in _states():
         abort(404)
     return _stage_or_page(view, state)
 
@@ -158,6 +166,8 @@ def state(slug: str, state: str):
 @admin_required
 def scan_complete(slug: str):
     view = _job_or_404(slug)
+    if not current_app.config.get("DEMO_MODE"):
+        abort(404)  # the simulated scan is a demo-mode preview only
     g.store.simulate_scan(view)
     return _stage_or_page(view, "detected")
 

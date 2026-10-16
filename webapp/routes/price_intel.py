@@ -6,7 +6,7 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 
 from flask import (
-    Blueprint, abort, g, redirect, render_template, request, url_for,
+    Blueprint, abort, current_app, g, redirect, render_template, request, url_for,
 )
 from sqlalchemy import func
 
@@ -50,7 +50,7 @@ def index():
                 for row in unlinked_rows]
     return render_template(
         "price_intel/index.html", entries=entries, counts=counts,
-        unlinked=unlinked, providers=provider_panel(), q=query,
+        unlinked=unlinked, providers=provider_panel(production=current_app.config["PRODUCTION"]), q=query,
         zip_code=zip_code)
 
 
@@ -101,9 +101,17 @@ def _validate_context(message=None, results=None, warnings=None,
         warnings=warnings or [], errors=errors or [])
 
 
+def _validation_or_404() -> None:
+    """External price provider validation is a development tool: no live
+    adapter exists yet, so a real workspace does not show it."""
+    if current_app.config.get("PRODUCTION"):
+        abort(404)
+
+
 @bp.get("/providers/validate")
 @admin_required
 def validate_page():
+    _validation_or_404()
     return render_template("price_intel/validate.html",
                            **_validate_context())
 
@@ -117,6 +125,7 @@ def validate_run():
         LowesProvider, OneBuildProvider, ProviderNotConfigured,
     )
     from webapp.services.provider_ingest import record_provider_event
+    _validation_or_404()
     provider_id = request.form.get("provider", "")
     if provider_id not in VALIDATABLE_PROVIDERS:
         abort(400, description="Unknown provider.")

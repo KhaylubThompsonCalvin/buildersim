@@ -51,7 +51,9 @@ def test_production_blocks_simulated_providers_everywhere(prod_app):
     client = prod_app.test_client()
     login(client)
     html = client.get("/admin/measurement-providers").get_data(as_text=True)
-    assert "unavailable" in html
+    # development stand-ins are not listed at all in a real workspace (2026-10-15)
+    assert "Simulated room scan" not in html and "SIMULATED" not in html
+    assert "Entered by hand" in html
 
 
 def test_healthz_reports_honestly(prod_app):

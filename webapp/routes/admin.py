@@ -276,9 +276,11 @@ def measurement_providers():
     from webapp.models import CaptureSession
     from webapp.services.measurement import all_providers
     rows = []
-    for info, _provider in all_providers(
-            production=current_app.config["PRODUCTION"]):
-        last = (g.db.query(CaptureSession)
+    production = current_app.config["PRODUCTION"]
+    for info, _provider in all_providers(production=production):
+        if production and info.simulated:
+            continue  # development stand-ins are not part of the product
+        last =(g.db.query(CaptureSession)
                 .filter_by(provider_id=info.id)
                 .order_by(CaptureSession.id.desc()).first())
         last_error = (g.db.query(CaptureSession)

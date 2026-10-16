@@ -95,8 +95,9 @@
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <div class="eyebrow">Your labor rates (base hourly wage, before burden)</div>
       <p class="muted" style="margin:0 0 10px">What you pay each trade per hour. These come first when pricing labor;
-        burden below is added on top. A blank trade falls back to the stored sample wage
-        (carpenters only) or stays a named gap. Each rate keeps the date you entered it.</p>
+        burden below is added on top. {% if config.DEMO_MODE %}A blank trade falls back to the stored sample wage
+        (carpenters only) or stays a named gap.{% else %}A blank trade falls back to the wage stored with the
+        app (carpenters only, not looked up live) or stays a named gap, so enter your own.{% endif %} Each rate keeps the date you entered it.</p>
       {% for soc, name in trades %}
       {% set rate = labor_rates.get(soc) %}
       <label class="field"><span class="name">{{ name }} <span class="muted" style="font-weight:400">SOC {{ soc }}{% if rate %} · entered {{ rate.as_of }}{% endif %}</span></span>

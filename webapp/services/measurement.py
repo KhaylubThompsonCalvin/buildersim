@@ -49,6 +49,10 @@ class ProviderInfo:
     supported_methods: tuple[str, ...]
     device_requirements: str
     description: str
+    #: Arrives only from a native capture app holding a device credential
+    #: (never from the browser or the phone link). Production lists these on
+    #: the admin pages only, not on the contractor's measure page.
+    device_app: bool = False
 
     def __post_init__(self):
         assert self.type in PROVIDER_TYPES, self.type
@@ -242,7 +246,8 @@ class IosRoomPlanProvider:
         supported_units=("ft", "m"),
         supported_methods=("lidar_roomplan",),
         device_requirements="iPhone Pro / iPad Pro with LiDAR, iOS 17+",
-        description="Native RoomPlan capture client; ingestion-only.")
+        description="Room sizes sent by the iPhone or iPad capture app through a device credential.",
+        device_app=True)
 
     def capture(self, payload: dict) -> CaptureResult:
         raise MeasurementError(
@@ -266,8 +271,8 @@ class AndroidArCoreProvider:
         supported_methods=("arcore_depth",),
         device_requirements="ARCore-supported Android 7.0+ phone with "
                             "Depth API support",
-        description="Native ARCore point-to-point capture client; "
-                    "ingestion-only.")
+        description="Point-to-point sizes sent by the Android capture app through a device credential.",
+        device_app=True)
 
     def capture(self, payload: dict) -> CaptureResult:
         raise MeasurementError(

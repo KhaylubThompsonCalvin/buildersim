@@ -11,6 +11,9 @@
 {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
 
 {% set providers = get_measurement_providers() %}
+{% if not config.DEMO_MODE %}{# production lists only the ways that work from here and the phone link #}
+  {% set providers = providers | rejectattr('simulated') | rejectattr('device_app') | list %}
+{% endif %}
 <details class="card flat" style="margin: 4px 0 10px">
   <summary class="eyebrow" style="cursor:pointer; margin:0">Ways a measurement can arrive</summary>
   <div class="row" style="margin-top: 8px">
@@ -19,10 +22,16 @@
           title="{{ info.description }}">{{ info.label }}</span>
   {% endfor %}
   </div>
+  {% if config.DEMO_MODE %}
   <p class="muted" style="font-size:.78rem; margin: 8px 0 0">By hand, import, and the
     phone link work today. The phone and tablet scanning apps are built but not yet tested on real
     devices, so the scan on this page is a simulated preview. Scanned values arrive
     unverified until you confirm them.</p>
+  {% else %}
+  <p class="muted" style="font-size:.78rem; margin: 8px 0 0">Sizes you type by hand count
+    as confirmed. An import, the phone link, and photo measuring arrive unconfirmed until
+    you confirm them here.</p>
+  {% endif %}
 </details>
 
 {% include "measure/phone_panel.html" %}

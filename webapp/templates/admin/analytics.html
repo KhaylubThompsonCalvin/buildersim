@@ -4,8 +4,8 @@
 {% block content %}
 <h1>Analytics</h1>
 <p class="muted">Computed honestly from persisted data. Every metric shows
-  its definition; insufficient data reads UNAVAILABLE, never zero. The same
-  read-only boundary feeds the CSV exports below (Tableau/BI ready).</p>
+  its definition; insufficient data reads UNAVAILABLE, never zero. The CSV
+  exports below read the same saved data.</p>
 
 <div class="grid-2">
   {% for metric in metrics %}
@@ -24,10 +24,8 @@
 
 <section class="card flat">
   <div class="eyebrow">CSV export (read-only, allowlisted columns)</div>
-  <p class="muted" style="margin:0 0 10px">For notebooks, SQL analysis, or a
-    future BI layer. No secrets, hashes, tokens, or email bodies are ever
-    exportable. Field classifications:
-    <span class="mono">docs/database/data-dictionary.md</span>.</p>
+  <p class="muted" style="margin:0 0 10px">For a spreadsheet or your own
+    analysis. No passwords, tokens, or email bodies are ever exportable.</p>
   <div class="btn-row">
     {% for dataset in ['jobs', 'revisions', 'measurements', 'actuals', 'price_book', 'capture_sessions'] %}
       <a class="btn" href="{{ url_for('admin.analytics_export', dataset=dataset) }}">{{ dataset }}.csv</a>

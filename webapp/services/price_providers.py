@@ -101,5 +101,8 @@ def all_providers() -> list:
             OneBuildProvider(), BenchmarkProvider()]
 
 
-def provider_panel() -> list[ProviderInfo]:
-    return [p.info for p in all_providers()]
+def provider_panel(*, production: bool = False) -> list[ProviderInfo]:
+    """Production lists only the providers that work today; the external
+    adapters (no live adapter exists yet) stay out of a real workspace."""
+    return [p.info for p in all_providers()
+            if not (production and isinstance(p, _ExternalStub))]

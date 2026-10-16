@@ -5,9 +5,9 @@
 <h1>Measurement providers</h1>
 <p class="muted">Every way a measurement can enter the system. Provider
   output is evidence: nothing feeds an estimate until a person confirms or
-  corrects it (manual entry excepted, where the person is the source).
+  corrects it (manual entry excepted, where the person is the source).{% if config.DEMO_MODE %}
   Real camera, LiDAR, and laser integrations will register here without the
-  application changing shape.</p>
+  application changing shape.{% endif %}</p>
 
 {% for row in rows %}
 <section class="card">
