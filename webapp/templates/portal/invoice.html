@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% set active_tab = 'portal' %}
+{% block title %}Invoice {{ inv.number }} · {{ j.name }}{% endblock %}
+{% block content %}
+{% from "components/money.html" import money, day %}
+{% set u = proof %}
+<div class="pt-top">
+  <a class="pt-back" href="{{ url_for('portal.job', slug=row.public_id) }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Back to the job</a>
+  <strong>Invoice {{ inv.number }}</strong>
+</div>
+
+<div class="pt-page pt-stack">
+  <div class="pt-biz">
+    <strong>{{ biz.name }}</strong>
+    <div class="pt-inv-to">To {{ client_name or "Needs Confirmation" }} · {{ j.name }} <span class="unit-tag">Unit {{ inv.unit }}</span> · Issued {{ day(inv.issued_on) }} · Due {{ day(inv.due_on) }}</div>
+  </div>
+
+  <div class="pt-inv-status {{ 'is-paid' if inv.status == 'paid' }}{{ 'is-void' if inv.status == 'void' }}">{% if inv.status == 'paid' %}Paid {{ day(inv.paid_on) }}{% if inv.paid_note %} ({{ inv.paid_note }}){% endif %}. Thank you.{% elif inv.status == 'void' %}Void{% else %}Unpaid, due {{ day(inv.due_on) }}{% endif %}</div>
+
+  <div class="pt-sheet">
+    <table class="pt-lines">
+      <thead class="pt-sr"><tr><th>Work</th><th>Details</th><th>Amount</th></tr></thead>
+      <tbody>
+      {% for ln in lines %}
+        <tr>
+          <td class="pt-line-name">{{ ln.item }}{% if ln.description and ln.description != ln.item %}<span class="muted">{{ ln.description }}</span>{% endif %}</td>
+          <td class="pt-line-details">{{ ln.qty }} {{ ln.unit }} at {{ money(ln.unit_price) }}</td>
+          <td class="pt-line-amount">{{ money(ln.amount) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="pt-sum">
+      <div class="pt-sum-line pt-total"><span>{{ 'Amount due' if inv.status == 'sent' else 'Total' }}</span><span class="money">{{ money(inv.total) }}</span></div>
+    </div>
+  </div>
+
+  {% if approval and approval.revision_number == inv.revision_number %}
+  <p class="muted" style="margin:0">Signed proposal: {{ day(approval.approved_at) }} by {{ approval.signer_name }}</p>
+  {% endif %}
+
+  <section aria-label="Before and after photos" class="pt-stack">
+    <h2 class="pt-h2" style="margin-top:0">Before and after</h2>
+    {% if u and u.proved %}
+    <p class="muted" style="margin:0">Unit {{ inv.unit }} has before and after photos ({{ u.before | length }} before, {{ u.after | length }} after{% if u.condition %}, {{ u.condition | length }} condition{% endif %}).</p>
+    {% else %}
+    <p class="muted" style="margin:0">No before and after photos for unit {{ inv.unit }} yet.</p>
+    {% endif %}
+    {% if u and (u.before or u.after) %}
+    <div class="photo-grid">
+      {% for key in ('before', 'after') %}{% for ph in u[key] %}
+      <a href="{{ url_for('portal.proof_photo', slug=row.public_id, photo_id=ph.public_id) }}" target="_blank" rel="noopener">
+        <img src="{{ url_for('portal.proof_photo', slug=row.public_id, photo_id=ph.public_id) }}" alt="Unit {{ inv.unit }}, {{ stages[key] | lower }}{% if ph.caption %}: {{ ph.caption }}{% endif %}" loading="lazy"></a>
+      {% endfor %}{% endfor %}
+    </div>
+    {% endif %}
+  </section>
+
+  {% if inv.status != 'paid' and inv.status != 'void' %}
+  {% set ways = [] %}
+  {% if biz.pay_check %}{% set _ = ways.append('Check payable to ' ~ biz.pay_check) %}{% endif %}
+  {% if biz.pay_zelle %}{% set _ = ways.append('Zelle: ' ~ biz.pay_zelle) %}{% endif %}
+  {% if biz.pay_app %}{% set _ = ways.append('Payment app: ' ~ biz.pay_app) %}{% endif %}
+  {% if biz.pay_link %}{% set _ = ways.append('Pay online: ' ~ biz.pay_link) %}{% endif %}
+  {% if biz.payment_instructions %}{% set _ = ways.append(biz.payment_instructions) %}{% endif %}
+  <div class="pt-card pt-pay">
+    <strong>How to pay</strong>
+    {% if ways %}<ul>{% for w in ways %}<li>{{ w }}</li>{% endfor %}</ul>
+    <span class="muted">Please put "Invoice {{ inv.number }}" in the memo.</span>
+    {% else %}<span class="muted">Contact {{ biz.name }} for payment details.</span>{% endif %}
+  </div>
+  {% endif %}
+
+  <button class="btn pt-wide" type="button" onclick="window.print()">Print or save as PDF</button>
+  <a class="pt-link-center" href="{{ url_for('portal.job', slug=row.public_id) }}#messages">Question about this invoice?</a>
+</div>
+{% endblock %}

@@ -49,7 +49,44 @@ def home():
     messages = (g.db.query(Message)
                 .filter_by(user_id=g.current_user.id)
                 .order_by(Message.id.desc()).limit(10).all())
-    return render_template("portal/home.html", jobs=jobs, messages=messages)
+    needs, open_invoices, states = _what_needs_you(jobs)
+    return render_template("portal/home.html", jobs=jobs, messages=messages,
+                           needs=needs, open_invoices=open_invoices, states=states,
+                           slugs={j.id: j.public_id for j in jobs})
+
+
+def _what_needs_you(jobs):
+    """Read-only summary for the portal home (PortalHome board, 2026-10-20): what waits on the
+    customer first (a proposal to sign, a change order to answer), their unpaid invoices, and one
+    plain state line per job. Uses the same proposal and approval reads as the job page; changes
+    nothing."""
+    from webapp.services import approvals, changes, invoices
+    needs, open_invoices, states = [], [], {}
+    for row in jobs:
+        view = g.store.view(row)
+        try:
+            proposal = client_proposal(view, g.store, _biz()["name"], _biz()["proposal_terms"])
+        except ProposalBlocked:
+            proposal = None
+        approval = approvals.latest(g.db, row.id)
+        signed = approval is not None and approval.revision_number == view.revision_number
+        waiting = [co for co in changes.for_job(g.db, row.id) if co.status == "sent"]
+        for co in waiting:
+            needs.append({"kind": "change", "row": row, "co": co})
+        if proposal is not None and not signed and not waiting:
+            needs.append({"kind": "proposal", "row": row, "p": proposal,
+                          "earlier": approval is not None})
+        unpaid = [i for i in invoices.for_job(g.db, row.id) if i.status == "sent"]
+        open_invoices.extend((row, i) for i in unpaid)
+        if waiting or (proposal is not None and not signed):
+            states[row.id] = "Waiting on you"
+        elif proposal is None:
+            states[row.id] = "Proposal being prepared"
+        elif unpaid:
+            states[row.id] = f"{len(unpaid)} invoice{'s' if len(unpaid) != 1 else ''} to pay"
+        else:
+            states[row.id] = "Signed, nothing open"
+    return needs, open_invoices, states
 
 
 @bp.get("/jobs/<slug>")
@@ -103,9 +140,12 @@ def invoice(slug: str, number: int):
     inv = g.db.query(Invoice).filter_by(job_id=row.id, number=number).one_or_none()
     if inv is None or inv.status == "void":
         abort(404)
-    return render_template("invoice.html", j=g.store.view(row), inv=inv, lines=invoices.lines(inv), biz=_biz(),
-                           client_name=g.store.view(row).client, approval=approvals.latest(g.db, row.id),
-                           proof=invoices.proof_status(g.db, row, inv.unit), office=False, error=None)
+    # The customer's own invoice page (PortalInvoice board, 2026-10-20); the office keeps invoice.html.
+    from webapp.services import proof as proof_service
+    return render_template("portal/invoice.html", row=row, j=g.store.view(row), inv=inv, lines=invoices.lines(inv),
+                           biz=_biz(), client_name=g.store.view(row).client,
+                           approval=approvals.latest(g.db, row.id),
+                           proof=invoices.proof_status(g.db, row, inv.unit), stages=proof_service.STAGES)
 
 
 def _change_orders(row):

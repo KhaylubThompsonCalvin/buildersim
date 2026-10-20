@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{# Accept the invite (AcceptInvite board, 2026-10-20). Same form as before: password and confirm,
+   posted to the one-time invite link; the email is shown, never sent back. #}
+<div class="pt-invite">
+  <div class="pt-invite-band">
+    <strong>{{ company_name or 'Manors Bid' }}</strong>
+    <span>{% if role == 'end_user' %}Your vendor portal{% else %}Your account{% endif %}</span>
+  </div>
+  <div class="pt-invite-body">
+    <div>
+      <h1>{{ title }}</h1>
+      <p class="muted" style="margin-top:8px">{% if role == 'end_user' %}{{ company_name or 'Your contractor' }} uses this portal to send proposals, unit photos, and invoices. {% endif %}Choose a password so you can come back to it. At least 10 characters.</p>
+    </div>
+    <form method="post" action="{{ action }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
+      <label class="pt-field">Email
+        <input type="email" value="{{ email }}" readonly aria-readonly="true">
+      </label>
+      <label class="pt-field">Choose a password
+        <input type="password" name="password" required minlength="10"
+               autocomplete="new-password" autofocus>
+      </label>
+      <label class="pt-field">Type it again
+        <input type="password" name="confirm" required minlength="10"
+               autocomplete="new-password">
+      </label>
+      <button class="btn btn-primary pt-wide" type="submit">{% if role == 'end_user' %}Save password and open my portal{% else %}Save password{% endif %}</button>
+    </form>
+    {% if role == 'end_user' %}
+    <div>
+      <strong>What you can do here</strong>
+      <p class="muted">Sign proposals · approve change orders · see before and after photos · get invoices · message the office</p>
+    </div>
+    {% endif %}
+    <p class="muted" style="font-size:14px">Not you, or not expecting this? Ignore this page; nothing happens until a password is saved.</p>
+  </div>
+</div>
+{% endblock %}

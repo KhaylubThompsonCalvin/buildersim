@@ -139,9 +139,9 @@ def accept(token: str):
     user = security.peek_token(g.db, token, "invite")
     if user is None:
         return render_template("auth/link_invalid.html"), 400
-    return render_template("auth/set_password.html",
+    return render_template("auth/accept_invite.html",
                            action=url_for("auth.accept_post", token=token),
-                           email=user.email, title="Set your password")
+                           email=user.email, role=user.role, title="Set your password")
 
 
 @bp.post("/accept/<token>")
@@ -153,9 +153,9 @@ def accept_post(token: str):
         if user is None:
             return render_template("auth/link_invalid.html"), 400
         return render_template(
-            "auth/set_password.html", error="Passwords do not match.",
+            "auth/accept_invite.html", error="Passwords do not match.",
             action=url_for("auth.accept_post", token=token),
-            email=user.email, title="Set your password")
+            email=user.email, role=user.role, title="Set your password")
     try:
         user = user_service.accept_invitation(g.db, token, password)
     except user_service.UserError as exc:
@@ -163,9 +163,9 @@ def accept_post(token: str):
         if peek is None:
             return render_template("auth/link_invalid.html"), 400
         return render_template(
-            "auth/set_password.html", error=str(exc),
+            "auth/accept_invite.html", error=str(exc),
             action=url_for("auth.accept_post", token=token),
-            email=peek.email, title="Set your password")
+            email=peek.email, role=peek.role, title="Set your password")
     if user is None:
         return render_template("auth/link_invalid.html"), 400
     security.login_user(user)
