@@ -67,6 +67,7 @@ def units(view, store) -> list[UnitSummary]:
             u.size = str(size)
         name = m.group(2).strip() or (short_pack_name(assembly.name) if assembly else item.name)
         details = rate_details(assembly, item) if assembly is not None else ""
+        name = name[:1].upper() + name[1:]
         u.lines.append(UnitLine(name=name, details=details, amount=rate_amount(item)))
     return sorted(found.values(), key=lambda u: _natural(u.number))
 
