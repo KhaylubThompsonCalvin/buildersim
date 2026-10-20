@@ -34,6 +34,7 @@
   {% endif %}
   <p class="muted" style="margin:6px 0">The text and picked photos are sent to Anthropic's API to draft. Leave out tenant names, phone numbers, and door codes, and do not pick photos showing people or personal papers.</p>
   <button class="btn btn-primary" type="submit" {% if not enabled %}disabled{% endif %}>Draft the work</button>
+  <p style="margin:8px 0 0"><a href="{{ url_for('jobs.walk_unit', slug=j.slug) }}">Or walk the unit and talk</a></p>
 </form>
 {% endif %}
 
@@ -42,13 +43,25 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <input type="hidden" name="payload" value="{{ draft.payload() }}">
   <div class="eyebrow">Draft: tick what to add</div>
-  {% for item in draft.items %}
+  {% for item in draft.items %}{% set n = loop.index0 %}
+  <div class="draft-line">
   <label style="display:block; margin:8px 0">
-    <input type="checkbox" name="take" value="{{ loop.index0 }}" checked>
+    <input type="checkbox" name="take" value="{{ n }}" {% if taken is not defined or n in taken %}checked{% endif %}>
     <strong>{{ item.name }}</strong>:
     {% for k, v in item.inputs.items() %}{% if v != 0 %}{{ k | replace('_', ' ') }} {{ v }}{% if not loop.last %}, {% endif %}{% endif %}{% endfor %}
     {% if item.evidence %}<br><span class="muted">From the request: "{{ item.evidence }}"</span>{% endif %}
   </label>
+  {% if item.sizes %}
+  <div class="draft-size{% if item.size_check %} callout-gap{% endif %}">
+    {% if item.size_check %}<p style="margin:0 0 6px"><strong>Check:</strong> {{ item.size_check }}</p>{% endif %}
+    <label for="size_{{ n }}">Unit {{ item.unit }} size</label>
+    <select id="size_{{ n }}" name="size_{{ n }}">
+      {% for s in item.sizes %}<option value="{{ s }}" {% if s == item.inputs.unit_type %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+    {% if item.size_check %}<label style="display:block; margin-top:6px"><input type="checkbox" name="size_ok_{{ n }}" value="1"> The size is right</label>{% endif %}
+  </div>
+  {% endif %}
+  </div>
   {% else %}
   <p class="muted">Nothing in the request matched your rate card.</p>
   {% endfor %}

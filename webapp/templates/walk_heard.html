@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% set active_tab = 'jobs' %}
+{% block title %}What I heard · {{ j.name }}{% endblock %}
+{% block content %}
+
+<h1>What I heard</h1>
+<p class="muted">{{ j.name }}{% if unit %}, unit {{ unit }}{% endif %}. Fix any wrong word, then draft. The recording
+  has already been deleted.</p>
+
+<form method="post" action="{{ url_for('jobs.draft_from_request', slug=j.slug) }}" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label for="request_text">As written down</label>
+  <textarea id="request_text" name="request_text" rows="7" maxlength="{{ max_chars }}" style="width:100%">{{ text }}</textarea>
+  {% if heard.unsure %}
+  <div class="callout-gap walk-checks" role="note">
+    <strong>Check these words</strong>
+    <p>The speech model was not sure it heard these right. A wrong count here becomes a wrong line, so fix them
+      in the text above if needed:</p>
+    <ul>{% for w in heard.unsure %}<li>"{{ w }}"</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  {% if drafting %}
+  <p class="muted" style="margin:6px 0">The text is sent to Anthropic's API to draft, the same as a pasted request.</p>
+  <button class="btn btn-primary" type="submit">Draft the work</button>
+  {% else %}
+  <div class="alert" role="status">AI drafting is turned off (no API key is set). Copy the text and add the work with
+    <a href="{{ url_for('items.choose', slug=j.slug) }}">+ Add work</a>.</div>
+  {% endif %}
+</form>
+
+<p style="margin-top:16px"><a href="{{ url_for('jobs.walk_unit', slug=j.slug, unit=unit) }}">Record again</a> ·
+  <a href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the job</a></p>
+{% endblock %}

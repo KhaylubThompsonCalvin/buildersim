@@ -28,11 +28,11 @@ REQUEST = ("Hi, unit 204 (2 bed 1 bath) moves out Nov 1. Walls and trim, 3 doors
 
 GOOD = {"items": [
     {"unit": "204", "pack": "turnover.apartment_paint", "choices": {"unit_type": "2x1", "package": "walls-trim"},
-     "counts": {"units": 1}, "evidence": "Walls and trim"},
+     "counts": {"units": 1}, "evidence": "Walls and trim", "beds": 2, "baths": 1},
     {"unit": "204", "pack": "turnover.addons", "choices": {}, "counts": {"doors_repainted": 3, "drywall_repairs": 2},
      "evidence": "3 doors need repaint and 2 holes patched"},
     {"unit": "205", "pack": "turnover.cleaning", "choices": {"unit_type": "studio"}, "counts": {"units": 1},
-     "evidence": "studio just needs a clean"},
+     "evidence": "studio just needs a clean", "beds": 0},
 ], "questions": ["Is unit 205's clean a standard clean or a heavy clean?"]}
 
 
