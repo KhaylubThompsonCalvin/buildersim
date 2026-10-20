@@ -99,6 +99,31 @@ def dashboard():
     )
 
 
+# --- the Create menu (the + tab) ------------------------------------------------
+
+# Create-menu actions that belong to one job: the menu first asks which job,
+# then links to that job's existing page. Navigation only; no new behavior.
+_CREATE_PICKS = {
+    "text": ("Quote from a text", "jobs.draft_from_request"),
+    "photos": ("Quote from photos", "jobs.draft_from_request"),
+    "invoice": ("Invoice a finished unit", "jobs.invoice_new"),
+}
+
+
+@bp.get("/new")
+@admin_required
+def create_menu():
+    from flask import current_app
+    pick = request.args.get("for", "")
+    if pick not in _CREATE_PICKS:
+        pick = ""
+    jobs = (sorted(g.store.all_jobs(), key=lambda j: j.priced_on, reverse=True)
+            if pick else [])
+    return render_template(
+        "create.html", pick=pick, picks=_CREATE_PICKS, jobs=jobs,
+        has_walk="jobs.walk_new" in current_app.view_functions)
+
+
 # --- price book (operational) ------------------------------------------------
 
 def _book_context(q: str = "", flt: str = "", error: str | None = None,

@@ -119,3 +119,12 @@
     </div>
   </div>
 {%- endmacro %}
+
+{#- Unit tag (design base): "312 · 2x1" in an ink box. number is the unit
+    number or name; size (bed x bath, or any short label) is optional and
+    left out when empty. Real data only: pass nothing you do not have. -#}
+{% macro unit_tag(number, size=None, cls='') -%}
+  {%- if number is not none and number|string|trim -%}
+  <span class="unit-tag{{ ' ' ~ cls if cls }}">{{ number }}{% if size %} · {{ size }}{% endif %}</span>
+  {%- endif -%}
+{%- endmacro %}

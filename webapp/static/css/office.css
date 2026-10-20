@@ -1,0 +1,7 @@
+/* Manors Bid office.css: Office (admin) screens: Today, Jobs, a job, Create, Customers, More, Schedule, Rate card, Settings, Reports. The crew and phone pages are standalone and link app.css only.
+   Loaded after app.css (the field-ledger design base: tokens and shared
+   components). Put ONLY this screen group's styles here and build on the
+   app.css tokens (var(--band), var(--action), var(--attention), ...)
+   and components (.btn, .card, .unit-tag, .list-row, .menu-row,
+   .page-band, .callout-attention). Intentionally empty until the
+   screen helpers fill it (design base, slice 3, 2026-10-20). */
