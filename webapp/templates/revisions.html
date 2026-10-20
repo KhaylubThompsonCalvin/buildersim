@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% from "components/macros.html" import money, explain %}
 {% set active_tab = 'jobs' %}
 {% block title %}Price history · {{ j.name }}{% endblock %}
 {% block content %}
 
-<h1>Price history</h1>
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Price history') }}
 <p class="muted">{{ j.name }}. Opening a revision never reprices it - a sealed
   estimate shows the numbers it was promised with. Repricing is always an
   explicit action that creates a new revision.</p>

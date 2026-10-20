@@ -205,7 +205,7 @@ def main() -> int:
         other.click("button:has-text('Log in')")
         other.wait_for_load_state()
         other.goto(base + "/admin/")
-        check("admin session A live before reset", "Users" in other.content())
+        check("admin session A live before reset", "/auth/login" not in other.url and "System" in other.content())
 
         known = request_reset(ADMIN_EMAIL)
         unknown = request_reset("ghost@nowhere.example")
@@ -224,7 +224,7 @@ def main() -> int:
         do_login(ADMIN_EMAIL, ADMIN_PASSWORD2)
         goto("/admin/")
         check("admin role preserved: dashboard works after reset",
-              "Users" in page.content())
+              "/auth/login" not in page.url and "System" in page.content())
         goto("/admin/outbox")
         check("password-changed notice was sent",
               "Your password was changed" in page.content())

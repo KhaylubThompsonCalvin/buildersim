@@ -4,13 +4,15 @@
 {% block title %}Price book{% endblock %}
 {% block content %}
 
-<div class="row">
-  <h1 style="margin:0">Price book</h1>
-  <span class="spacer"></span>
+<div class="page-band">
+  <div class="page-band-kicker">What you charge, and what it costs you</div>
+  <h1>Price book</h1>
+</div>
+<div class="btn-row book-links">
   <a class="btn" href="{{ url_for('pages.market_index_page') }}">Market index</a>
   <a class="btn" href="{{ url_for('price_intel.index') }}">Price Intelligence</a>
 </div>
-<p class="muted">Every price carries a supplier, a quote date, and a
+<p class="office-lede">Every price carries a supplier, a quote date, and a
   confidence level. Prices marked seed are not quotes: they and deactivated rows are excluded from
   every total: a missing number is never invented. Changing the book never
   touches sealed revisions; it affects new pricing and explicit Reprice.</p>
@@ -21,10 +23,50 @@
     Manors Bid does not trust it like a confirmed source and leaves it
     out of every total until you confirm a real cost and date.") }}
 
-<form method="post" action="{{ url_for('pages.price_book_new') }}" class="card">
+<form method="get" action="{{ url_for('pages.price_book') }}" class="book-find" role="search">
+  <label class="book-find-q"><span class="name">Search your prices</span>
+  <input type="search" name="q" value="{{ q }}" placeholder="Search sku, item, supplier"
+         aria-label="Search price book"></label>
+  <label><span class="name">Show</span>
+  <select name="filter" aria-label="Filter">
+    <option value="">All rows</option>
+    <option value="eligible" {{ 'selected' if flt == 'eligible' }}>Included in pricing</option>
+    <option value="gaps" {{ 'selected' if flt == 'gaps' }}>Gaps (excluded)</option>
+    <option value="stale" {{ 'selected' if flt == 'stale' }}>Stale</option>
+  </select></label>
+  <button class="btn" type="submit">Filter</button>
+</form>
+
+<div class="card">
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>SKU</th><th>Item</th><th class="num">Cost</th><th>Supplier</th><th>Quoted</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for e, status in rows %}
+      <tr>
+        <td class="src"><a href="{{ url_for('pages.price_book_entry', sku=e.sku) }}">{{ e.sku }}</a></td>
+        <td>{{ e.item }}{% if not e.active %} <span class="badge badge-unresolved"><span class="tick"></span>inactive</span>{% endif %}</td>
+        <td class="num">{% if e.cost %}<span class="money">${{ e.cost }}</span>/{{ e.unit }}{% else %}<span class="gap-slot">no cost</span>{% endif %}</td>
+        <td>{{ e.supplier or '' }}</td>
+        <td class="src">{{ e.quoted_on.isoformat() if e.quoted_on else '' }}</td>
+        <td>
+          {{ confidence_badge(e.confidence) }} {{ sample_tag('book:' ~ (e.supplier or ''), demo_notice) }}
+          {% if status.stale %}<span class="badge badge-stale"><span class="tick"></span>stale</span>{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No rows match.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="book-actions">
+<form method="post" action="{{ url_for('pages.price_book_new') }}" class="card book-add" id="add-price">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <h2>Add a price</h2>
   {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
-  <div class="eyebrow">Add a price</div>
   <div class="row">
     <label class="field" style="flex:1; margin:0; min-width:110px">
       <span class="name">SKU</span>
@@ -64,23 +106,10 @@
     <button class="btn btn-primary" type="submit" style="align-self:flex-end">Add price</button>
   </div>
 </form>
-
-{% if import_report %}
-<section class="card" style="border-color: var(--chalk)">
-  <div class="eyebrow" style="color: var(--chalk)">Import result</div>
-  <p style="margin:4px 0">{{ import_report.created }} created ·
-    {{ import_report.updated }} updated ·
-    {{ import_report.errors | length }} rejected</p>
-  {% for line, reason in import_report.errors %}
-    <div class="src">line {{ line }}: {{ reason }}</div>
-  {% endfor %}
-  <p class="muted" style="margin:8px 0 0">A database backup was written to
-    instance/Backups/ before this import.</p>
-</section>
-{% endif %}
-
+<details class="book-panel"{% if import_report %} open{% endif %}>
+  <summary class="btn book-summary">Import a supplier CSV</summary>
 <form method="post" action="{{ url_for('pages.price_book_import') }}"
-      enctype="multipart/form-data" class="card flat">
+      enctype="multipart/form-data" class="card flat book-import">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <div class="row">
     <div>
@@ -96,41 +125,20 @@
   </div>
 </form>
 
-<form method="get" action="{{ url_for('pages.price_book') }}" class="row" style="margin: 14px 0">
-  <input type="text" name="q" value="{{ q }}" placeholder="Search sku, item, supplier"
-         aria-label="Search price book" style="flex:2; min-width:160px">
-  <select name="filter" aria-label="Filter" style="flex:1; width:auto; min-width:130px">
-    <option value="">All rows</option>
-    <option value="eligible" {{ 'selected' if flt == 'eligible' }}>Included in pricing</option>
-    <option value="gaps" {{ 'selected' if flt == 'gaps' }}>Gaps (excluded)</option>
-    <option value="stale" {{ 'selected' if flt == 'stale' }}>Stale</option>
-  </select>
-  <button class="btn" type="submit">Filter</button>
-</form>
-
-<div class="card">
-  <div class="table-scroll">
-  <table class="ledger">
-    <thead><tr><th>SKU</th><th>Item</th><th class="num">Cost</th><th>Supplier</th><th>Quoted</th><th>Status</th></tr></thead>
-    <tbody>
-      {% for e, status in rows %}
-      <tr>
-        <td class="src"><a href="{{ url_for('pages.price_book_entry', sku=e.sku) }}">{{ e.sku }}</a></td>
-        <td>{{ e.item }}{% if not e.active %} <span class="badge badge-unresolved"><span class="tick"></span>inactive</span>{% endif %}</td>
-        <td class="num">{% if e.cost %}<span class="money">${{ e.cost }}</span>/{{ e.unit }}{% else %}<span class="gap-slot">no cost</span>{% endif %}</td>
-        <td>{{ e.supplier or '' }}</td>
-        <td class="src">{{ e.quoted_on.isoformat() if e.quoted_on else '' }}</td>
-        <td>
-          {{ confidence_badge(e.confidence) }} {{ sample_tag('book:' ~ (e.supplier or ''), demo_notice) }}
-          {% if status.stale %}<span class="badge badge-stale"><span class="tick"></span>stale</span>{% endif %}
-        </td>
-      </tr>
-      {% else %}
-      <tr><td colspan="6" class="muted">No rows match.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  </div>
+</details>
 </div>
+{% if import_report %}
+<section class="card" style="border-color: var(--chalk)">
+  <div class="eyebrow" style="color: var(--chalk)">Import result</div>
+  <p style="margin:4px 0">{{ import_report.created }} created ·
+    {{ import_report.updated }} updated ·
+    {{ import_report.errors | length }} rejected</p>
+  {% for line, reason in import_report.errors %}
+    <div class="src">line {{ line }}: {{ reason }}</div>
+  {% endfor %}
+  <p class="muted" style="margin:8px 0 0">A database backup was written to
+    instance/Backups/ before this import.</p>
+</section>
+{% endif %}
 
 {% endblock %}

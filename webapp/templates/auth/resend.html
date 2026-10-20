@@ -1,22 +1,20 @@
-{% extends "base.html" %}
+{% extends "auth/_layout.html" %}
+{% set back_to = 'auth.login' %}{% set back_label = 'Back to log in' %}
 {% block title %}Resend verification{% endblock %}
-{% block content %}
-<div style="max-width: 420px; margin: 8vh auto 0">
-  <h1>Resend verification email</h1>
-  <p class="muted">Created an account but never got the email, or the link
-    expired? Enter the email you signed up with and we will send a fresh
-    link. Only the newest link works.</p>
-  <form method="post" action="{{ url_for('auth.resend_post') }}" class="card">
+{% block door %}
+  <div>
+    <h1>Resend verification email</h1>
+    <p class="auth-lede">Created an account but never got the email, or the link
+      expired? Enter the email you signed up with and we will send a fresh
+      link. Only the newest link works.</p>
+  </div>
+  <form method="post" action="{{ url_for('auth.resend_post') }}" class="auth-form">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-    {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+    {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
     <label class="field">
       <span class="name">Email</span>
       <input type="email" name="email" required autocomplete="username" autofocus>
     </label>
-    <div class="btn-row">
-      <button class="btn btn-primary" type="submit">Resend verification email</button>
-      <a class="btn btn-quiet" href="{{ url_for('auth.login') }}">Back to log in</a>
-    </div>
+    <button class="btn btn-primary btn-block" type="submit">Resend verification email</button>
   </form>
-</div>
 {% endblock %}

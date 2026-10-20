@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'admin' %}
 {% block title %}Device credentials{% endblock %}
 {% block content %}
-<h1>Device credentials</h1>
+{{ back_band(url_for('admin.home'), 'More', 'Device credentials') }}
 {% if config.DEMO_MODE %}<p class="muted">Bearer tokens for capture clients (future RoomPlan,
   ARCore, and laser apps). A credential can ONLY submit unverified
   measurement evidence; it is never a login, and everything it submits

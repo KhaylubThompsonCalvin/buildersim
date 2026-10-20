@@ -91,12 +91,42 @@ def dashboard():
     stale_prices = sum(
         1 for e in g.db.query(PriceBookEntry).all()
         if pb.entry_status(e, today=today, windows=windows)["stale"])
+    # The Today board's sections (field-ledger redesign): read-only, stored rows only.
+    from webapp.services import office_view
+    sections = office_view.today_sections(g.db, g.store, url_for, today)
     return render_template(
         "dashboard.html", jobs=jobs, needs_attention=needs_attention,
         open_gaps=open_gaps, recent=recent,
         scheduled_today=scheduled_today, awaiting_reply=awaiting_reply,
-        stale_prices=stale_prices,
+        stale_prices=stale_prices, sections=sections,
+        today_label=office_view.day_label(today),
     )
+
+
+# --- the Create menu (the + tab) ------------------------------------------------
+
+# Create-menu actions that belong to one job: the menu first asks which job,
+# then links to that job's existing page. Navigation only; no new behavior.
+_CREATE_PICKS = {
+    "text": ("Quote from a text", "jobs.draft_from_request"),
+    "photos": ("Quote from photos", "jobs.draft_from_request"),
+    "walk": ("Walk a unit and talk", "jobs.walk_unit"),
+    "invoice": ("Invoice a finished unit", "jobs.invoice_new"),
+}
+
+
+@bp.get("/new")
+@admin_required
+def create_menu():
+    from flask import current_app
+    pick = request.args.get("for", "")
+    if pick not in _CREATE_PICKS:
+        pick = ""
+    jobs = (sorted(g.store.all_jobs(), key=lambda j: j.priced_on, reverse=True)
+            if pick else [])
+    return render_template(
+        "create.html", pick=pick, picks=_CREATE_PICKS, jobs=jobs,
+        has_walk="jobs.walk_unit" in current_app.view_functions)
 
 
 # --- price book (operational) ------------------------------------------------

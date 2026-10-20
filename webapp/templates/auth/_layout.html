@@ -1,0 +1,16 @@
+{#- Shared door for the signed-out account pages (Login, Signup, Verify, Forgot boards, 2026-10-20).
+    Child pages may set: back_to (endpoint) and back_label for the back link at the top. -#}
+{% extends "base.html" %}
+{% set hide_tagline = true %}
+{% block content %}
+<div class="auth-door{% block door_class %}{% endblock %}">
+  <div class="auth-main">
+    {% if back_to %}
+    <a class="auth-back" href="{{ url_for(back_to) }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>{{ back_label }}</a>
+    {% endif %}
+    {% block door %}{% endblock %}
+    {% if company_name %}<p class="auth-credit">Runs on Manors Bid</p>{% endif %}
+  </div>
+  {% block aside %}{% endblock %}
+</div>
+{% endblock %}

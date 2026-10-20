@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'jobs' %}
 {% block title %}Change order · {{ j.name }}{% endblock %}
 {% block content %}
 
-<h1>Change order</h1>
-<p class="muted">{{ j.name }}. A change order names what changed since the customer signed, why, and the
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Change order') }}
+<p class="office-lede">A change order names what changed since the customer signed, why, and the
   difference in price. The customer signs or declines it in their portal.</p>
 
 {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
@@ -13,20 +14,22 @@
 <div class="empty"><p><strong>Nothing to change yet.</strong> A change order needs a signed proposal and a
   newer version of the estimate.</p></div>
 {% else %}
-<section class="card">
+<section class="card co-card">
   <p>Signed version {{ d.from_revision }} (total {{ d.signed_total }}) to current version {{ d.to_revision }}
      (total {{ d.new_total }}): difference <strong>{{ d.delta }}</strong></p>
+  <div class="co-total"><span>New total for the job</span><span>{{ d.signed_total }} to {{ d.new_total }}</span></div>
   {% if d.added %}<h3>Added</h3><ul>{% for i in d.added %}<li>{{ i.name }}</li>{% endfor %}</ul>{% endif %}
   {% if d.removed %}<h3>Removed</h3><ul>{% for i in d.removed %}<li>{{ i.name }}</li>{% endfor %}</ul>{% endif %}
   {% if d.changed %}<h3>Changed</h3><ul>{% for i in d.changed %}<li>{{ i.name }}</li>{% endfor %}</ul>{% endif %}
   <form method="post">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-    <label>Why did the scope change?
+    <label class="field"><span class="name">Why did the scope change?</span>
       <textarea name="reason" rows="3" required>{{ reason }}</textarea></label>
-    <button class="btn" type="submit">Send to the customer</button>
+    <button class="btn btn-primary btn-block" type="submit">Send to the customer</button>
+    <p class="muted co-note">The customer signs or declines it in their portal.</p>
   </form>
 </section>
 {% endif %}
 
-<a class="btn btn-quiet" href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the estimate</a>
+<p class="office-back"><a href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the estimate</a></p>
 {% endblock %}

@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'pricebook' %}
 {% block title %}Provider validation{% endblock %}
 {% block content %}
+{{ back_band(url_for('price_intel.index'), 'Price Intelligence', 'Provider validation') }}
 <div class="row">
-  <h1 style="margin:0">Provider validation</h1>
+  
   <span class="spacer"></span>
   <a class="btn btn-quiet" href="{{ url_for('price_intel.index') }}">Price Intelligence</a>
 </div>

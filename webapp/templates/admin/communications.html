@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'admin' %}
 {% block title %}Communications{% endblock %}
 {% block content %}
-<h1>Communications</h1>
+{{ back_band(url_for('admin.home'), 'More', 'Communications') }}
 <p class="muted">Every message in every customer thread, both directions,
   with the email provider's honest delivery outcome where an email was
   sent. Compose replies from a user's page.</p>

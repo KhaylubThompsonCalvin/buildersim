@@ -35,9 +35,14 @@ def job_list():
     if q:
         jobs = [j for j in jobs
                 if q in j.name.lower() or q in (j.client or "").lower()]
+    counts = {s: sum(1 for j in jobs if j.status == s) for s in ("draft", "bid", "won", "lost", "complete")}
+    total = len(jobs)
     if status:
         jobs = [j for j in jobs if j.status == status]
-    return render_template("jobs.html", jobs=jobs, q=q, status=status)
+    from webapp.services import office_view
+    tags = {j.slug: office_view.unit_tags(j, g.store) for j in jobs}
+    return render_template("jobs.html", jobs=jobs, q=q, status=status, counts=counts, total=total,
+                           unit_tags=tags)
 
 
 @bp.get("/new")
@@ -74,8 +79,10 @@ def estimate(slug: str):
     except changes.ChangeError:
         pending = None
     sent = {co.to_revision for co in changes.for_job(g.db, view.row.id)}
+    from webapp.services import office_view
     return render_template(
         "estimate.html", j=view, scope_quantity=scope_quantity,
+        units=office_view.units(view, g.store),
         progress=job_progress(g.db, g.store, view, _biz()),
         change_orders=changes.for_job(g.db, view.row.id),
         invoices=__import__("webapp.services.invoices", fromlist=["for_job"]).for_job(g.db, view.row.id),
@@ -216,11 +223,56 @@ def draft_confirm(slug: str):
     if d.dropped:                       # the form came back changed: refuse rather than guess
         abort(400)
     take = sorted({int(n) for n in request.form.getlist("take") if n.isdigit() and int(n) < len(d.items)})
+    blocked = []
+    for n in take:                      # sizes first: an unanswered size check stops the whole confirm
+        try:
+            why = rd.apply_size(d.items[n], request.form.get(f"size_{n}"), request.form.get(f"size_ok_{n}") == "1")
+        except rd.DraftError:
+            abort(400)
+        if why:
+            blocked.append(why)
+    if blocked:
+        from webapp.models import JobPhoto
+        photos = (g.db.query(JobPhoto).filter_by(job_id=view.row.id).order_by(JobPhoto.id.desc()).limit(60).all())
+        return render_template("request_draft.html", j=view, enabled=_drafter() is not None, draft=d, usage=None,
+                               error=" ".join(blocked), text="", photos=photos, max_photos=rd.MAX_PHOTOS,
+                               picked=set(), taken=set(take)), 400
     for n in take:
         item = d.items[n]
         g.store.add_work_item(view, item.assembly_id, item.name, item.inputs)
         view = g.store.get(slug)
     return redirect(url_for("jobs.estimate", slug=slug))
+
+
+@bp.route("/<slug>/walk", methods=["GET", "POST"])
+@admin_required
+def walk_unit(slug: str):
+    """Walk a unit and talk: the recording becomes text, the contractor fixes it, then the drafter runs."""
+    from flask import current_app
+    from webapp.services import request_draft as rd
+    from webapp.services import transcribe
+    view = _job_or_404(slug)
+    transcriber = transcribe.transcriber_for(current_app)
+    ctx = dict(j=view, enabled=transcriber is not None, drafting=_drafter() is not None,
+               unit=" ".join(request.form.get("unit", request.args.get("unit", "")).split())[:24],
+               error=None, heard=None)
+    if request.method == "GET":
+        return render_template("walk.html", **ctx)
+    if transcriber is None:
+        ctx["error"] = "Voice is turned off on this server. Type the work instead."
+        return render_template("walk.html", **ctx), 400
+    upload = request.files.get("audio")
+    if upload is None or not upload.filename:
+        ctx["error"] = "No recording came through. Record again, or type the work."
+        return render_template("walk.html", **ctx), 400
+    try:
+        heard = transcribe.transcribe_upload(transcriber, upload)
+    except transcribe.TranscribeError as exc:
+        ctx["error"] = str(exc)
+        return render_template("walk.html", **ctx), 400
+    text = transcribe.with_unit(heard.text, ctx["unit"])[:rd.MAX_REQUEST_CHARS]
+    ctx.update(heard=heard, text=text, max_chars=rd.MAX_REQUEST_CHARS)
+    return render_template("walk_heard.html", **ctx)
 
 
 @bp.get("/<slug>/proof")

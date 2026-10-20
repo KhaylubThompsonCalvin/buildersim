@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'admin' %}
 {% block title %}Database{% endblock %}
 {% block content %}
-<h1>Database</h1>
+{{ back_band(url_for('admin.home'), 'More', 'Database') }}
 <p class="muted">Read-only inspection. Changes happen through the
   application's own services, never raw SQL from the browser.</p>
 

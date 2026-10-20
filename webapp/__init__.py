@@ -115,6 +115,10 @@ def create_app(config: dict | None = None) -> Flask:
         ANTHROPIC_API_KEY=("" if (config or {}).get("TESTING")
                            else os.environ.get("BUILDERSIM_ANTHROPIC_API_KEY", "")),
         ANTHROPIC_MODEL=os.environ.get("BUILDERSIM_ANTHROPIC_MODEL", "claude-haiku-5-5"),
+        #: Voice walk-through (2026-10-20): speech to text with faster-whisper (the `voice` extra); on by
+        #: default when the package is installed, off with BUILDERSIM_VOICE=0; never used under TESTING.
+        VOICE_ENABLED=os.environ.get("BUILDERSIM_VOICE", "1") != "0",
+        WHISPER_MODEL=os.environ.get("BUILDERSIM_WHISPER_MODEL", "small"),
         #: Off-server backup download for the owner's automation; off unless set (never read under TESTING).
         OPS_BACKUP_TOKEN=("" if (config or {}).get("TESTING") else os.environ.get("BUILDERSIM_BACKUP_TOKEN", "")),
         SEED_DEMO=not production,
@@ -220,6 +224,9 @@ def create_app(config: dict | None = None) -> Flask:
                 # request keeps the app-wide MAX_CONTENT_LENGTH. Set before the CSRF check
                 # below reads the form body.
                 request.max_content_length = phone_service.MAX_MEASURE_PHOTO_BYTES + 200_000
+            elif request.endpoint == "jobs.walk_unit":
+                from webapp.services import transcribe
+                request.max_content_length = transcribe.MAX_AUDIO_BYTES + 200_000
             # The device API authenticates by bearer header and carries no
             # cookies, so CSRF does not apply there (see the device auth
             # design spec); every cookie-authenticated mutation stays

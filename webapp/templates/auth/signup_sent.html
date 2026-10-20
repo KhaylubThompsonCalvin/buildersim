@@ -1,35 +1,35 @@
-{% extends "base.html" %}
+{% extends "auth/_layout.html" %}
+{% set back_to = 'auth.login' %}{% set back_label = 'Back to log in' %}
 {% block title %}Check your email{% endblock %}
-{% block content %}
-<div style="max-width: 420px; margin: 8vh auto 0">
+{% block door %}
   {% if send_failed %}
-  <h1>Email could not be sent</h1>
-  <div class="card">
-    <div class="form-error">We couldn't send the verification email right
-      now. Your account has not been activated. Try resending shortly.</div>
-    <form method="post" action="{{ url_for('auth.resend_post') }}"
-          style="margin-top:10px">
-      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <input type="hidden" name="email" value="{{ email }}">
-      <button class="btn btn-primary" type="submit">Resend verification email</button>
-    </form>
+  <div>
+    <h1>Email could not be sent</h1>
   </div>
+  <div class="form-error" role="alert">We couldn't send the verification email right
+    now. Your account has not been activated. Try resending shortly.</div>
+  <form method="post" action="{{ url_for('auth.resend_post') }}" class="auth-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="email" value="{{ email }}">
+    <button class="btn btn-primary btn-block" type="submit">Resend verification email</button>
+  </form>
   {% else %}
-  <h1>Check your email</h1>
-  <div class="card">
-    <p>If <strong>{{ email }}</strong> can be registered, a verification
-      link is on its way. Open it to activate your account, then log in.</p>
-    <p class="muted">The link is single-use and expires in 2 days. Nothing
-      arrived? Check spam, or resend below.</p>
+  <div>
+    <h1>Check your email</h1>
+    <p class="auth-lede">If <strong>{{ email }}</strong> can be registered, a verification
+      link is on its way. Open it to activate your account, then log in. The link works
+      once and expires in 2 days.</p>
+  </div>
+  <p><strong>Not there?</strong> Look in spam or promotions, or send it again. Only the newest link works.</p>
+  <div class="auth-secondary">
     <form method="post" action="{{ url_for('auth.resend_post') }}">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <input type="hidden" name="email" value="{{ email }}">
-      <div class="btn-row">
-        <button class="btn" type="submit">Resend verification email</button>
-        <a class="btn btn-quiet" href="{{ url_for('auth.login') }}">Back to log in</a>
-      </div>
+      <button class="btn" type="submit">Resend verification email</button>
     </form>
   </div>
+  <div class="auth-links">
+    <a href="{{ url_for('auth.signup') }}">Wrong email? Sign up again</a>
+  </div>
   {% endif %}
-</div>
 {% endblock %}

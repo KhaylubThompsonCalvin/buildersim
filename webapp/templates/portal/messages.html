@@ -2,35 +2,36 @@
 {% set active_tab = 'messages' %}
 {% block title %}Messages{% endblock %}
 {% block content %}
-<h1>Messages</h1>
-{% for m in messages %}
-<div class="card" style="margin-bottom:10px">
-  <div class="row">
-    <strong>{{ 'You' if m.from_customer else 'Contractor' }}</strong>
-    {% if m.job_id %}<span class="badge badge-neutral">job</span>{% endif %}
-    <span class="spacer"></span>
-    <span class="src">{{ m.created_at.strftime('%b %d, %Y %I:%M %p') }}</span>
-  </div>
-  {% if m.subject %}<div style="margin-top:6px"><strong>{{ m.subject }}</strong></div>{% endif %}
-  <p style="margin:6px 0 0; white-space:pre-wrap">{{ m.body }}</p>
+<div class="pt-top">
+  <a class="pt-back" href="{{ url_for('portal.home') }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>My jobs</a>
+  <strong>{{ company_name or 'Your contractor' }}</strong>
 </div>
-{% else %}
-<div class="empty">
-  <p><strong>No messages yet.</strong></p>
-  <p>Send a message to your contractor when you have a question about
-    your project.</p>
-</div>
-{% endfor %}
 
-<form method="post" action="{{ url_for('portal.messages_send') }}"
-      class="card" style="margin-top:14px">
-  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
-  <label class="field">
-    <span class="name">Write a message</span>
-    <textarea name="body" rows="3" maxlength="4000" required
-              placeholder="Write a message to your contractor..."></textarea>
-  </label>
-  <button class="btn btn-primary" type="submit">Send</button>
-</form>
+<div class="pt-page pt-stack">
+  <h1 style="margin:0">Messages</h1>
+  {% if messages %}
+  <div class="pt-thread">
+    {% for m in messages %}
+    <div class="pt-msg {{ 'me' if m.from_customer else 'them' }}">{% if m.subject %}<span class="pt-msg-subject">{{ m.subject }}</span>{% endif %}{{ m.body }}<div class="pt-msg-meta">{{ 'You' if m.from_customer else 'Contractor' }}{% if m.job_id %} · about a job{% endif %} · {{ m.created_at.strftime('%b %d, %Y %I:%M %p') }}</div></div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty" style="margin:0">
+    <p><strong>No messages yet.</strong></p>
+    <p>Send a message to your contractor when you have a question about
+      your project.</p>
+  </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('portal.messages_send') }}" class="pt-compose">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+    <label>Message
+      <textarea name="body" rows="2" maxlength="4000" required
+                placeholder="Write a message to your contractor..."></textarea>
+    </label>
+    <button class="btn btn-primary" type="submit">Send</button>
+  </form>
+  <p class="muted" style="margin:0">For a question about one job, use the messages on that job's page so it stays with the job.</p>
+</div>
 {% endblock %}

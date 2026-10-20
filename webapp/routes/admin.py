@@ -78,7 +78,18 @@ def home():
 @admin_required
 def users():
     rows = g.db.query(User).order_by(User.id).all()
-    return render_template("admin/users.html", users=rows)
+    # Customers board (field-ledger redesign): each manager with the jobs assigned to them, and the
+    # customer names on jobs nobody has portal access to yet. Read-only grouping of stored rows.
+    jobs = g.db.query(Job).order_by(Job.name).all()
+    by_owner: dict[int, list] = {}
+    unassigned: dict[str, list] = {}
+    for job in jobs:
+        if job.owner_user_id is not None:
+            by_owner.setdefault(job.owner_user_id, []).append(job)
+        elif (job.client_name or "").strip():
+            unassigned.setdefault(job.client_name.strip(), []).append(job)
+    return render_template("admin/users.html", users=rows, jobs_by_owner=by_owner,
+                           unassigned=sorted(unassigned.items(), key=lambda kv: kv[0].lower()))
 
 
 @bp.post("/users/invite")
