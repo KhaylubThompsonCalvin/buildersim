@@ -1,11 +1,10 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'jobs' %}
 {% block title %}Measure · {{ j.name }}{% endblock %}
 {% block content %}
 
-<div class="row" style="margin-bottom: 4px">
-  <h1 style="margin:0">Measure the space</h1>
-</div>
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Measure the space') }}
 <p class="muted">{{ j.name }}. Enter what you measured; confirmed numbers build the estimate.</p>
 
 {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}

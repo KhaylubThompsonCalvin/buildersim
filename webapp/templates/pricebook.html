@@ -63,10 +63,9 @@
 </div>
 
 <div class="book-actions">
-<details class="book-panel"{% if error or form %} open{% endif %}>
-  <summary class="btn book-summary">Add a price</summary>
-<form method="post" action="{{ url_for('pages.price_book_new') }}" class="card book-add">
+<form method="post" action="{{ url_for('pages.price_book_new') }}" class="card book-add" id="add-price">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <h2>Add a price</h2>
   {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
   <div class="row">
     <label class="field" style="flex:1; margin:0; min-width:110px">
@@ -107,8 +106,6 @@
     <button class="btn btn-primary" type="submit" style="align-self:flex-end">Add price</button>
   </div>
 </form>
-
-</details>
 <details class="book-panel"{% if import_report %} open{% endif %}>
   <summary class="btn book-summary">Import a supplier CSV</summary>
 <form method="post" action="{{ url_for('pages.price_book_import') }}"

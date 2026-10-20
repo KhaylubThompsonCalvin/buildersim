@@ -1,10 +1,12 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% from "components/macros.html" import confidence_badge, explain %}
 {% set active_tab = 'pricebook' %}
 {% block title %}Price Intelligence: {{ entry.sku }}{% endblock %}
 {% block content %}
+{{ back_band(url_for('price_intel.index'), 'Price Intelligence', entry.sku) }}
 <div class="row">
-  <h1 style="margin:0">{{ entry.sku }}</h1>
+  
   <span class="spacer"></span>
   <a class="btn btn-quiet" href="{{ url_for('price_intel.index') }}">All materials</a>
 </div>

@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'admin' %}
 {% block title %}Dev outbox{% endblock %}
 {% block content %}
+{{ back_band(url_for('admin.home'), 'More', 'Development email outbox') }}
 <div class="row">
-  <h1 style="margin:0">Development email outbox</h1>
+  
   <span class="badge badge-sim">DEVELOPMENT ONLY</span>
 </div>
 <p class="muted">No external email leaves this machine in development. Every

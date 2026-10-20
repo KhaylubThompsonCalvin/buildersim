@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'jobs' %}
 {% block title %}New job{% endblock %}
 {% block content %}
 
-<h1>New job</h1>
+{{ back_band(url_for('jobs.job_list'), 'Jobs', 'New job') }}
 <p class="muted">Name the job and where it is. Next you will measure the space.</p>
 
 <form method="post" action="{{ url_for('jobs.create_job') }}" class="card">

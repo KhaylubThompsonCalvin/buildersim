@@ -85,6 +85,20 @@
 </section>
 {% endif %}
 
+{% if recent %}
+<section class="list-section" aria-labelledby="h-recent">
+  <h2 id="h-recent">Recent jobs</h2>
+  {% for j in recent %}
+  <a class="list-row" href="{{ url_for('jobs.estimate', slug=j.slug) }}">
+    <span class="list-row-main">
+      <span class="list-row-title">{{ j.name }}</span>
+      <span class="list-row-meta">{{ {'draft': 'Draft', 'bid': 'Bid sent', 'won': 'Won', 'lost': 'Lost', 'complete': 'Complete'}.get(j.status, j.status) }} · priced {{ j.priced_on.isoformat() }}</span>
+    </span>
+  </a>
+  {% endfor %}
+</section>
+{% endif %}
+
 <p class="today-foot muted">{{ jobs | length }} active job{{ 's' if jobs | length != 1 }} ·
   {{ open_gaps }} number{{ 's' if open_gaps != 1 }} still need{{ '' if open_gaps != 1 else 's' }} a source ·
   <a href="{{ url_for('jobs.job_list') }}">All jobs</a></p>

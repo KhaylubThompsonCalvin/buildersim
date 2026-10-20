@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'reports' %}
 {% block title %}Analytics{% endblock %}
 {% block content %}
-<h1>Analytics</h1>
+{{ back_band(url_for('admin.home'), 'More', 'Analytics') }}
 <p class="muted">Computed honestly from persisted data. Every metric shows
   its definition; insufficient data reads UNAVAILABLE, never zero. The CSV
   exports below read the same saved data.</p>
