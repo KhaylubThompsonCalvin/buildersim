@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "components/office.html" import back_band %}
+{% set active_tab = 'pricebook' %}
+{% block title %}Provider validation{% endblock %}
+{% block content %}
+{{ back_band(url_for('price_intel.index'), 'Price Intelligence', 'Provider validation') }}
+<div class="row">
+  
+  <span class="spacer"></span>
+  <a class="btn btn-quiet" href="{{ url_for('price_intel.index') }}">Price Intelligence</a>
+</div>
+<p class="muted">Test an external price provider with a SMALL controlled
+  sample before trusting it. Results become UNLINKED candidate
+  observations with raw evidence: never estimating prices, never
+  automatic identity, never a Price Book change.</p>
+
+{% if message %}<div class="card flat"><p style="margin:0">{{ message }}</p></div>{% endif %}
+
+<div class="card" style="margin-top:12px">
+  <div class="eyebrow">Provider health</div>
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>Provider</th><th>Status</th><th>Observations</th>
+      <th>Oldest / newest</th><th>Last success</th><th>Last failure</th></tr></thead>
+    <tbody>
+      {% for h in health %}
+      <tr>
+        <td><strong>{{ h.info.label }}</strong></td>
+        <td>{{ h.info.status }}</td>
+        <td>{{ h.observation_count }}</td>
+        <td class="src">{{ h.oldest.strftime('%Y-%m-%d') if h.oldest else 'none' }}
+          / {{ h.newest.strftime('%Y-%m-%d') if h.newest else 'none' }}</td>
+        <td class="src">{% if h.last_success %}{{ h.last_success.created_at.strftime('%Y-%m-%d %H:%M') }}
+          · {{ h.last_success.category }}{% else %}none{% endif %}</td>
+        <td class="src">{% if h.last_failure %}{{ h.last_failure.created_at.strftime('%Y-%m-%d %H:%M') }}
+          · {{ h.last_failure.category }}{% else %}none{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<form method="post" action="{{ url_for('price_intel.validate_run') }}"
+      class="card" style="margin-top:12px">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="eyebrow">Live validation (requires credentials)</div>
+  <div class="row" style="gap:10px; flex-wrap:wrap">
+    <label class="field"><span class="name">Provider</span>
+      <select name="provider">
+        <option value="onebuild">1build</option>
+        <option value="lowes">Lowe's</option>
+      </select></label>
+    <label class="field" style="flex:1; min-width:180px">
+      <span class="name">Material query</span>
+      <input type="text" name="query" maxlength="120"
+             placeholder="e.g. a controlled sample material"></label>
+    <label class="field" style="max-width:110px"><span class="name">ZIP</span>
+      <input type="text" name="zip" maxlength="10"></label>
+    <button class="btn btn-primary" type="submit"
+            style="align-self:flex-end">Validate</button>
+  </div>
+  <p class="src" style="margin:6px 0 0">Without credentials this reports
+    NOT CONFIGURED and makes no request. Connect credentials per
+    docs/owner/1build-onboarding.md first.</p>
+</form>
+
+{% if playback_available %}
+<form method="post" action="{{ url_for('price_intel.validate_playback') }}"
+      class="card" style="margin-top:12px; border-style:dashed">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="eyebrow">Synthetic fixture playback
+    <span class="badge badge-sim">DEVELOPMENT ONLY</span></div>
+  <p class="src" style="margin:4px 0 8px">Runs the REAL parse and
+    normalization pipeline on bundled synthetic 1build-shaped test data.
+    Nothing here is a real price; results are labeled onebuild-synthetic
+    everywhere.</p>
+  <button class="btn" type="submit">Run synthetic playback</button>
+</form>
+{% endif %}
+
+{% if errors %}
+<div class="card" style="margin-top:12px">
+  <div class="eyebrow">Items rejected with named reasons</div>
+  <ul class="src" style="margin:6px 0 0">
+    {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% if warnings %}
+<div class="card" style="margin-top:12px">
+  <div class="eyebrow">Normalization warnings</div>
+  <ul class="src" style="margin:6px 0 0">
+    {% for w in warnings %}<li>{{ w }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if results %}
+<h2 style="margin-top:16px">Normalized candidates (unlinked, not
+  comparable until YOU confirm identity)</h2>
+{% for o in results %}
+<div class="card" style="margin-bottom:10px">
+  <div class="row" style="flex-wrap:wrap; gap:8px">
+    <strong>{{ o.item }}</strong>
+    <span class="badge badge-sim">SYNTHETIC</span>
+    <span class="spacer"></span>
+    <span class="src">{{ o.provider }} · ref {{ o.provider_ref or 'none' }}</span>
+  </div>
+  <div class="row" style="gap:12px; flex-wrap:wrap; margin-top:4px">
+    <span class="money">{{ o.unit_price }}</span><span>per {{ o.uom }}</span>
+    <span class="src">{{ 'brand ' + o.brand if o.brand else 'brand unknown' }}
+      · {{ 'model ' + o.model_number if o.model_number else 'model unknown' }}
+      · {{ 'UPC ' + o.upc if o.upc else 'UPC unknown' }}
+      · {{ 'pack ' + o.pack_quantity if o.pack_quantity else 'pack unknown' }}</span>
+  </div>
+  <div class="src" style="margin-top:4px">
+    {{ 'ZIP ' + o.location_zip if o.location_zip else 'location unknown' }}
+    · {{ o.availability or 'availability unknown' }}
+    · delivery unresolved · fees unresolved</div>
+  <details style="margin-top:6px">
+    <summary class="src" style="cursor:pointer">Raw source evidence
+      (sanitized)</summary>
+    <pre class="src" style="white-space:pre-wrap; margin:6px 0 0">{{ o.raw_evidence_json }}</pre>
+    <p class="src" style="margin:4px 0 0">SHA-256 {{ o.evidence_sha256 }}</p>
+  </details>
+  <p class="src" style="margin:6px 0 0">Link and compare it from the
+    <a href="{{ url_for('price_intel.index') }}">Price Intelligence page</a>
+    (unlinked observations section).</p>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

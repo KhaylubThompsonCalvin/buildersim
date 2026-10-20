@@ -211,10 +211,14 @@ class DbStore:
     """Session-scoped durable store. One instance per request/context."""
 
     def __init__(self, db: Session, packs: dict[str, Assembly],
-                 crosswalk: dict[str, str]) -> None:
+                 crosswalk: dict[str, str], *, sample_wages: bool = False) -> None:
+        """``sample_wages`` lets an unset carpenter rate fall back to the
+        stored sample wage file (webapp/demo_data). Demo mode only; off by
+        default so production never prices from it (owner, 2026-10-15)."""
         self.db = db
         self.packs = packs
         self._crosswalk = crosswalk
+        self.sample_wages = sample_wages
 
     # -- pricing infrastructure ----------------------------------------------
 
@@ -231,11 +235,20 @@ class DbStore:
         return rows
 
     def chain(self, book_rows: dict[str, BookRow] | None = None) -> ProviderChain:
-        return ProviderChain([
+        from webapp.services.labor_rates import (
+            ContractorRateProvider,
+            MissingRateProvider,
+            get_rates,
+        )
+        providers = [
             LocalBookProvider(book_rows if book_rows is not None
                               else self._book_rows()),
-            BlsLaborProvider(fetch=_recorded_fetch, crosswalk=self._crosswalk),
-        ])
+            ContractorRateProvider(get_rates(self.db)),     # the contractor's own rates first
+        ]
+        if self.sample_wages:                               # demo mode only: the stored sample wage
+            providers.append(BlsLaborProvider(fetch=_recorded_fetch, crosswalk=self._crosswalk))
+        providers.append(MissingRateProvider())             # otherwise a named gap, never a number
+        return ProviderChain(providers)
 
     def spec_for(self, row: Job) -> dict:
         settings = row.settings
@@ -413,13 +426,27 @@ class DbStore:
             book_label="Price book", priced_on=utcnow().date())
         return self.view(row)
 
+    def set_status(self, view: JobView, status: str) -> None:
+        """Lifecycle status only (draft, bid, won, lost, complete); it never
+        touches pricing, revisions, or measurements."""
+        from webapp.models import JOB_STATUSES
+        if status not in JOB_STATUSES:
+            raise ValueError(f"unknown job status {status!r}")
+        view.row.status = status
+        self.db.flush()
+
     def add_work_item(self, view: JobView, assembly_id: str, name: str,
-                      inputs: dict) -> None:
+                      inputs: dict, sources: dict | None = None) -> None:
+        """Add one assembly with its inputs and reprice through the normal
+        path. ``sources`` records where each input came from (a measurement
+        key, typed on the form, a choice, or the pack default); it is stored
+        beside the inputs and never read by the pricing engine."""
         row = view.row
         row.work_items.append(WorkItemRow(
             job_id=row.id, item_uuid=str(uuid.uuid4()),
             position=len(row.work_items) + 1, assembly_id=assembly_id,
             name=name, inputs_json=json.dumps(inputs),
+            input_sources_json=json.dumps(sources) if sources else None,
         ))
         self.db.flush()
         self.price_and_append(
@@ -454,9 +481,13 @@ class DbStore:
 
     def add_manual_measurement(self, view: JobView, *, label: str,
                                value: Decimal, unit: str,
-                               operator: User | None = None) -> None:
+                               operator: User | None = None,
+                               key: str | None = None) -> None:
+        """Hand entry. ``key`` names a measurement the estimate understands
+        (for example ``wall_a.length``); without one it is a free note
+        (``manual.N``). Ingest never overwrites a human-verified key."""
         from webapp.services.measurement import ingest
-        key = f"manual.{len(view.row.measurements) + 1}"
+        key = key or f"manual.{len(view.row.measurements) + 1}"
         ingest(self.db, self, view, provider_id="manual",
                payload={"key": key, "label": label, "value": str(value),
                         "unit": unit},
@@ -525,10 +556,17 @@ def scope_quantity(store: DbStore, item) -> str:
     if assembly is None:
         return ""
     parts = []
+    rate = getattr(assembly, "pricing", "cost") == "rate"
     for spec in assembly.inputs:
         raw = item.inputs.get(spec.key)
         if raw is None:
             continue
+        if rate:                            # rate-card menus: short choice labels, no zero counts
+            if spec.type == "choice":
+                parts.append(f"{spec.label.split(' (')[0]}: {raw}")
+                continue
+            if str(raw) in ("0", "0.0") or raw == 0:
+                continue
         unit = f" {spec.unit}" if spec.unit else ""
         parts.append(f"{spec.label} {raw}{unit}")
     return " · ".join(parts)

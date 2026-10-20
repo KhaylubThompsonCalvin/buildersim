@@ -2,35 +2,72 @@
 {% set active_tab = 'portal' %}
 {% block title %}My jobs{% endblock %}
 {% block content %}
-<h1>My jobs</h1>
-{% for job in jobs %}
-<a class="joblink" href="{{ url_for('portal.job', slug=job.public_id) }}">
-  <div class="card">
-    <div class="row">
-      <h2 style="margin:0">{{ job.name }}</h2>
-      <span class="spacer"></span>
-      <span class="badge badge-status-{{ job.status }}">{{ job.status }}</span>
-    </div>
-    <p class="muted" style="margin:6px 0 0">ZIP {{ job.site_zip }}</p>
+{% from "components/money.html" import money, day, status_word %}
+<div class="pt-page pt-stack">
+  <div>
+    {% if company_name %}<div class="pt-kicker">{{ company_name }} · your vendor portal</div>{% endif %}
+    <h1 style="margin:0">My jobs</h1>
   </div>
-</a>
-{% else %}
-<div class="empty">
-  <p><strong>No jobs yet.</strong></p>
-  <p>Your contractor will assign your job here; you will also get an email.</p>
-</div>
-{% endfor %}
 
-{% if messages %}
-<h2 style="margin-top:20px">Recent messages</h2>
-<div class="card">
-  {% for m in messages %}
-  <div style="padding:8px 0; border-bottom:1px solid var(--line)">
-    <strong>{{ m.subject }}</strong>
-    <div class="src">{{ m.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
-  </div>
+  {% if needs %}
+  <h2 class="pt-h2" style="margin-top:0">Needs you ({{ needs | length }})</h2>
+  {% for n in needs %}
+    {% if n.kind == 'change' %}
+    <a class="pt-act" href="{{ url_for('portal.job', slug=n.row.public_id) }}#change-{{ n.co.number }}">
+      <strong>Answer change order {{ n.co.number }} for {{ n.row.name }}</strong>
+      <span class="muted">Price difference {{ money(n.co.delta) }}</span>
+      <span class="pt-go">Review the change</span>
+    </a>
+    {% else %}
+    <a class="pt-act" href="{{ url_for('portal.job', slug=n.row.public_id) }}#proposal">
+      <strong>Sign the proposal for {{ n.row.name }}</strong>
+      <span class="muted">{{ n.p.total }}{% if n.earlier %} · changed since you signed{% endif %}</span>
+      <span class="pt-go">Review and sign</span>
+    </a>
+    {% endif %}
   {% endfor %}
-  <a href="{{ url_for('portal.messages') }}">All messages</a>
+  {% endif %}
+
+  <h2 class="pt-h2">Your jobs</h2>
+  {% if jobs %}
+  <div class="menu-card" style="margin:0">
+    {% for job in jobs %}
+    <a class="menu-row" href="{{ url_for('portal.job', slug=job.public_id) }}">
+      <span><strong>{{ job.name }}</strong><span class="muted">ZIP {{ job.site_zip }} · {{ states.get(job.id, '') }}</span></span>
+      <span class="badge badge-status-{{ job.status }}">{{ status_word(job.status) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty" style="margin:0">
+    <p><strong>No jobs yet.</strong></p>
+    <p>Your contractor will assign your job here; you will also get an email.</p>
+  </div>
+  {% endif %}
+
+  {% if open_invoices %}
+  <h2 class="pt-h2">Invoices to pay</h2>
+  <div class="menu-card" style="margin:0">
+    {% for row, inv in open_invoices %}
+    <a class="menu-row" href="{{ url_for('portal.invoice', slug=row.public_id, number=inv.number) }}">
+      <span><strong>Invoice {{ inv.number }} · {{ row.name }}</strong><span class="muted">Unit {{ inv.unit }} · due {{ day(inv.due_on) }}</span></span>
+      <span class="money">{{ money(inv.total) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if messages %}
+  <h2 class="pt-h2">Recent messages</h2>
+  <div class="menu-card" style="margin:0">
+    {% for m in messages %}
+    {% set slug = slugs.get(m.job_id) if m.job_id else None %}
+    <a class="menu-row" href="{{ url_for('portal.job', slug=slug) ~ '#messages' if slug else url_for('portal.messages') }}">
+      <span><strong>{{ m.subject or ('You' if m.from_customer else 'Contractor') }}</strong><span class="muted">{{ m.created_at.strftime('%b %d, %Y %I:%M %p') }}</span></span>
+    </a>
+    {% endfor %}
+  </div>
+  <a class="pt-link-center" href="{{ url_for('portal.messages') }}">All messages</a>
+  {% endif %}
 </div>
-{% endif %}
 {% endblock %}

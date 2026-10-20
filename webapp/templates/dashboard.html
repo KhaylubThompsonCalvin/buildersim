@@ -1,41 +1,106 @@
 {% extends "base.html" %}
-{% from "components/macros.html" import job_card, money, gap_badge %}
+{% from "components/office.html" import list_row %}
 {% set active_tab = 'dashboard' %}
 {% block title %}Today{% endblock %}
 {% block content %}
 
-<h1>Today</h1>
-<p class="muted">{{ jobs | length }} active job{{ 's' if jobs | length != 1 }} ·
-  {{ open_gaps }} number{{ 's' if open_gaps != 1 }} still need{{ '' if open_gaps != 1 else 's' }} a source</p>
+<div class="page-band">
+  <div class="page-band-kicker">{{ today_label }}</div>
+  <h1>Today</h1>
+</div>
 
-{% if needs_attention %}
-<section class="card flat" style="border-color: var(--gap)">
-  <div class="eyebrow" style="color: var(--gap)">Needs attention</div>
-  <div class="stack">
-    {% for j in needs_attention %}
-      <div class="row">
-        <a href="{{ url_for('jobs.estimate', slug=j.slug) }}"><strong>{{ j.name }}</strong></a>
-        <span class="spacer"></span>
-        {% if j.rollup.cost_only %}
-          <span class="gap-slot">COST ONLY</span>
-        {% else %}
-          {{ gap_badge(j.report.gaps | selectattr('kind', 'in', ['unresolved', 'seed', 'setting']) | list | length) }}
-        {% endif %}
-      </div>
-    {% endfor %}
+<div class="today-quote">
+  <a class="btn btn-block today-quote-btn" href="{{ url_for('pages.create_menu', **{'for': 'text'}) }}">Quote from a text</a>
+</div>
+
+{% set s = sections %}
+{% set busy = s.from_crew or s.to_quote or s.crew_today or s.to_bill or s.waiting or scheduled_today or awaiting_reply or stale_prices %}
+
+{% if not busy %}
+<section class="today-empty">
+  <strong>No jobs today.</strong>
+  <p class="muted">Quote a text when one comes in, or start a job by hand.</p>
+  <div class="today-empty-links">
+    <a href="{{ url_for('pages.create_menu', **{'for': 'text'}) }}">Quote from a text</a>
+    <a href="{{ url_for('jobs.new_job') }}">New job by hand</a>
+    <a href="{{ url_for('jobs.job_list') }}">All jobs</a>
   </div>
 </section>
 {% endif %}
 
-<section>
-  <div class="row" style="margin-bottom: 10px">
-    <h2 style="margin:0">Recent jobs</h2>
-    <span class="spacer"></span>
-    <a class="btn btn-primary" href="{{ url_for('jobs.new_job') }}">+ New job</a>
-  </div>
-  <div class="joblist">
-    {% for j in recent %}{{ job_card(j) }}{% endfor %}
-  </div>
+{% if s.from_crew %}
+<section class="list-section" aria-labelledby="h-crew-in">
+  <h2 id="h-crew-in">From the crew ({{ s.from_crew | length }})</h2>
+  {% for r in s.from_crew %}{{ list_row(r) }}{% endfor %}
 </section>
+{% endif %}
+
+{% if s.to_quote %}
+<section class="list-section" aria-labelledby="h-quote">
+  <h2 id="h-quote">To quote ({{ s.to_quote | length }})</h2>
+  {% for r in s.to_quote %}{{ list_row(r) }}{% endfor %}
+</section>
+{% endif %}
+
+{% if s.crew_today or scheduled_today %}
+<section class="list-section" aria-labelledby="h-crew-today">
+  <h2 id="h-crew-today">Crew today ({{ s.crew_today | length }})</h2>
+  {% for r in s.crew_today %}{{ list_row(r) }}{% endfor %}
+  {% if scheduled_today %}
+  <p class="list-section-foot">{{ scheduled_today }} work block{{ 's' if scheduled_today != 1 }} scheduled today ·
+    <a href="{{ url_for('schedule.week_view') }}">Open schedule</a></p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if s.to_bill %}
+<section class="list-section" aria-labelledby="h-bill">
+  <h2 id="h-bill">To bill ({{ s.to_bill | length }})</h2>
+  {% for r in s.to_bill %}{{ list_row(r) }}{% endfor %}
+</section>
+{% endif %}
+
+{% if s.waiting %}
+<section class="list-section" aria-labelledby="h-wait">
+  <h2 id="h-wait">Waiting on payment ({{ s.waiting | length }})</h2>
+  {% for r in s.waiting %}{{ list_row(r) }}{% endfor %}
+</section>
+{% endif %}
+
+{% if awaiting_reply or stale_prices %}
+<section class="list-section" aria-labelledby="h-next">
+  <h2 id="h-next">Next actions</h2>
+  {% if awaiting_reply %}
+  <a class="list-row" href="{{ url_for('admin.communications') }}">
+    <span class="list-row-main"><span class="list-row-title">{{ awaiting_reply }} customer message{{ 's' if awaiting_reply != 1 }} awaiting your reply</span></span>
+    <span class="list-row-action">Open communications</span>
+  </a>
+  {% endif %}
+  {% if stale_prices %}
+  <a class="list-row" href="{{ url_for('price_intel.index') }}">
+    <span class="list-row-main"><span class="list-row-title">{{ stale_prices }} price{{ 's' if stale_prices != 1 }} past {{ 'its' if stale_prices == 1 else 'their' }} staleness window</span></span>
+    <span class="list-row-action">Review prices</span>
+  </a>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if recent %}
+<section class="list-section" aria-labelledby="h-recent">
+  <h2 id="h-recent">Recent jobs</h2>
+  {% for j in recent %}
+  <a class="list-row" href="{{ url_for('jobs.estimate', slug=j.slug) }}">
+    <span class="list-row-main">
+      <span class="list-row-title">{{ j.name }}</span>
+      <span class="list-row-meta">{{ {'draft': 'Draft', 'bid': 'Bid sent', 'won': 'Won', 'lost': 'Lost', 'complete': 'Complete'}.get(j.status, j.status) }} · priced {{ j.priced_on.isoformat() }}</span>
+    </span>
+  </a>
+  {% endfor %}
+</section>
+{% endif %}
+
+<p class="today-foot muted">{{ jobs | length }} active job{{ 's' if jobs | length != 1 }} ·
+  {{ open_gaps }} number{{ 's' if open_gaps != 1 }} still need{{ '' if open_gaps != 1 else 's' }} a source ·
+  <a href="{{ url_for('jobs.job_list') }}">All jobs</a></p>
 
 {% endblock %}

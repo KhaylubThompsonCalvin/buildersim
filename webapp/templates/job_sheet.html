@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job sheet · {{ j.name }}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&amp;display=swap">
+<style>
+  /* field-ledger palette (2026-10-20); prints in plain ink */
+  :root { --ink: #1F2328; --line: #C9C4B8; --soft: #4A5058; --action: #2A5DB0; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.45 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); margin: 0 auto; max-width: 820px; padding: 24px 16px; font-variant-numeric: tabular-nums; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  :focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+  h2 { font-size: 18px; margin: 0 0 6px; }
+  h3 { font-size: 14px; margin: 12px 0 4px; color: var(--soft); }
+  .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 16px; margin: 8px 0 16px; }
+  .meta div { border-bottom: 1px solid var(--line); padding: 4px 0; }
+  .meta span { display: block; font-size: 12px; color: var(--soft); }
+  section.item { border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 12px 14px; margin: 0 0 14px; break-inside: avoid; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { text-align: left; padding: 4px 6px; border-bottom: 1px solid #ddd; vertical-align: top; }
+  th { font-size: 12px; color: var(--soft); font-weight: 600; }
+  .step { display: flex; gap: 10px; padding: 4px 0; }
+  .box { flex: 0 0 18px; width: 18px; height: 18px; display: inline-block; border: 2px solid var(--ink); border-radius: 3px; margin-top: 1px; }
+  .box.done { background: repeating-linear-gradient(45deg, var(--ink) 0 2px, transparent 2px 5px); }
+  .note { color: var(--soft); font-size: 13px; }
+  .lines div { border-bottom: 1px solid var(--line); height: 30px; }
+  .sign { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-top: 18px; }
+  .sign div { border-bottom: 1px solid var(--ink); height: 36px; position: relative; }
+  .sign span { position: absolute; bottom: -18px; font-size: 12px; color: var(--soft); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .toolbar button, .toolbar a { font: inherit; font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; padding: 8px 16px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); text-decoration: none; cursor: pointer; }
+  .toolbar button { background: var(--action); border-color: var(--action); color: #fff; }
+  @media print {
+    .no-print { display: none !important; }
+    body { padding: 0; max-width: none; font-size: 12pt; }
+    section.item { border-color: #000; }
+    a { color: inherit; text-decoration: none; }
+    a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 10pt; word-break: break-all; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <button type="button" onclick="window.print()">Print job sheet</button>
+  <a href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the estimate</a>
+</div>
+
+<h1>Job sheet</h1>
+<div>{{ j.name }}</div>
+<div class="meta">
+  <div><span>Client</span>{{ j.client or "-" }}</div>
+  <div><span>Site ZIP</span>{{ j.row.site_zip }}</div>
+  <div><span>Contractor</span>{{ biz.get("name") or "-" }}</div>
+</div>
+
+{% for r in rows %}
+<section class="item">
+  <h2>{{ loop.index }}. {{ r.name }}</h2>
+  {% if r.assembly %}<div class="note">{{ r.assembly.name }}</div>{% endif %}
+
+  {% if r.measurements %}
+  <h3>Measurements</h3>
+  <table>
+    {% for label, value, unit in r.measurements %}
+    <tr><td>{{ label }}</td><td>{{ value }} {{ unit }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+  <h3>Steps</h3>
+  {% for s in r.steps %}
+  <div class="step"><span class="box{% if s.done %} done{% endif %}" aria-hidden="true"></span><span>{{ s.text }}</span></div>
+  {% else %}
+  <p class="note">No field steps for this item.</p>
+  {% endfor %}
+
+  {% if r.assembly and r.assembly.sources %}
+  <h3>{{ 'Service details' if r.rate else 'Install guide' }}</h3>
+  <table>
+    {% for src in r.assembly.sources %}
+    <tr><td>{{ src.publisher }}: {% if src.url %}<a href="{{ src.url }}">{{ src.title }}</a>{% else %}{{ src.title }}{% endif %}{% if src.covers %} <span class="note">({{ src.covers }})</span>{% endif %}</td>
+        <td class="note">retrieved {{ src.retrieved }}</td></tr>
+    {% endfor %}
+  </table>
+  {% if not r.rate %}<p class="note no-print">Follow the manufacturer's guide where it differs from these steps.</p>{% endif %}
+  {% endif %}
+
+  <h3>{{ 'Work list' if r.rate else 'Pick list' }}</h3>
+  {% if r.picks %}
+  <table>
+    <tr><th>{{ 'Service' if r.rate else 'Material' }}</th><th>Quantity</th><th>{{ 'Done' if r.rate else 'Got it' }}</th></tr>
+    {% for p in r.picks %}
+    <tr><td>{{ p.description }}</td><td>{{ p.qty }} {{ p.unit }}</td><td><span class="box" aria-hidden="true" style="display:inline-block"></span></td></tr>
+    {% endfor %}
+  </table>
+  {% elif not sealed %}
+  <p class="note">The pick list appears once the estimate is priced.</p>
+  {% else %}
+  <p class="note">No materials for this item.</p>
+  {% endif %}
+</section>
+{% else %}
+<p class="note">No work items yet: the sheet fills in once the estimate has scope.</p>
+{% endfor %}
+
+<h3>Notes</h3>
+<div class="lines"><div></div><div></div><div></div><div></div></div>
+
+<div class="sign">
+  <div><span>Signed off by</span></div>
+  <div><span>Date</span></div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "components/office.html" import back_band %}
+{% set active_tab = 'pricebook' %}
+{% block title %}Market index{% endblock %}
+{% block content %}
+
+{{ back_band(url_for('pages.price_book'), 'Price book', 'Market index') }}
+<div class="row" style="margin-bottom: 4px">
+  
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('pages.price_book') }}">Price book</a>
+</div>
+<p class="muted">A published price index shows how far the market moved since each
+  material price was quoted. It is context for deciding when to re-quote: it never
+  changes a price, a total, or a sealed version, and customers never see it.</p>
+
+{% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+
+<section class="card">
+  <div class="eyebrow">{{ s.label }}</div>
+  <p style="margin:4px 0"><strong>{{ s.series_id }}</strong> · {{ s.publisher }} · {{ s.units }}</p>
+  {% if s.count %}
+    <p style="margin:4px 0">{{ s.count }} observations, {{ s.first.strftime('%b %Y') }} to
+      <strong>{{ s.latest.strftime('%b %Y') }} = {{ s.latest_value }}</strong>.</p>
+    <p class="src">Imported {{ s.imported_at.strftime('%Y-%m-%d %H:%M') }} UTC from
+      {{ s.file_name or 'a file' }}{% if s.source_url %} · {{ s.source_url }}{% endif %}</p>
+    {% if s.preliminary %}<p style="margin:4px 0">Preliminary: <strong>{{ s.preliminary_range }}</strong>. BLS revises PPI values for up to 4 months after first publication;
+      import a newer file to pick up the revisions.</p>{% endif %}
+    <p class="src">{{ s.attribution }}</p>
+  {% else %}
+    <p class="gap-slot" style="margin:4px 0">{{ s.gap }}</p>
+  {% endif %}
+  <p class="muted" style="margin:8px 0 0">Download the CSV from <a href="{{ s.home }}" rel="noopener" target="_blank">{{ s.home }}</a>
+    (the "Download" button, CSV) and import it here. Check the publisher's terms before
+    sharing the numbers outside the office; the BLS source data are public domain.</p>
+</section>
+
+{% if import_report %}
+<section class="card" style="border-color: var(--chalk)">
+  <div class="eyebrow" style="color: var(--chalk)">Import result</div>
+  <p style="margin:4px 0">{{ import_report.created }} created ·
+    {{ import_report.updated }} updated ·
+    {{ import_report.unchanged }} unchanged ·
+    {{ import_report.skipped }} rows without a value skipped</p>
+  <p class="muted" style="margin:8px 0 0">A database backup was written to
+    instance/Backups/ before this import.</p>
+</section>
+{% endif %}
+
+<form method="post" action="{{ url_for('pages.market_index_import') }}"
+      enctype="multipart/form-data" class="card flat">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="row">
+    <div>
+      <div class="eyebrow">FRED CSV import</div>
+      <p class="muted" style="margin:2px 0 0">Columns: observation_date,{{ s.series_id }}.
+        Re-importing the same file changes nothing; a backup is taken first.</p>
+    </div>
+    <span class="spacer"></span>
+    <input type="file" name="file" accept=".csv" aria-label="CSV file"
+           style="min-height:var(--tap)">
+    <button class="btn" type="submit">Import CSV</button>
+  </div>
+</form>
+
+{% endblock %}

@@ -56,10 +56,11 @@ def test_anonymous_is_redirected_to_login(client, path):
     assert "/auth/login" in response.headers["Location"]
 
 
-def test_root_redirects_anonymous_to_login(client):
+def test_root_shows_the_landing_page_to_anonymous_visitors(client):
     response = client.get("/")
-    assert response.status_code == 302
-    assert "/auth/login" in response.headers["Location"]
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "One unit, from text to paid" in html and 'href="/auth/login"' in html
 
 
 @pytest.mark.parametrize("path", PAGES)
@@ -234,7 +235,7 @@ def test_proposal_serializer_key_allowlist_is_exact(app):
     assert keys == {
         "business_name", "client", "site", "proposal_date", "proposal_number",
         "scope", "exclusions", "price", "tax", "total", "terms",
-        "name", "description", "quantity",
+        "name", "description", "quantity", "amount",
     }
 
 

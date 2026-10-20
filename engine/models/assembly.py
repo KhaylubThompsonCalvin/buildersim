@@ -20,6 +20,18 @@ class InputSpec(BaseModel):
     choices: list[Decimal | str] | None = None
 
 
+class SourceSpec(BaseModel):
+    """Where a pack's numbers come from (a manufacturer's install guide, a standard)."""
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    title: str
+    publisher: str
+    url: str
+    retrieved: str
+    covers: str = ""
+
+
 class MaterialSpec(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -27,6 +39,8 @@ class MaterialSpec(BaseModel):
     qty: str
     waste_pct: Decimal = Decimal("0")
     rounding: Rounding = "up"
+    #: Id of the pack source that states this quantity (required once a pack declares sources).
+    source: str | None = None
 
 
 class LaborSpec(BaseModel):
@@ -36,6 +50,9 @@ class LaborSpec(BaseModel):
     soc: str
     productivity_hr_per: Decimal = Field(gt=0)
     quantity: str
+    #: How sure the productivity is; starting values are "low" until the crew's actuals tune them.
+    confidence: Literal["low", "medium", "high"] | None = None
+    basis: str = ""
 
 
 class Assembly(BaseModel):
@@ -51,6 +68,10 @@ class Assembly(BaseModel):
     labor: list[LaborSpec]
     steps: list[str]
     pack_hash: str
+    sources: list[SourceSpec] = []
+    #: "cost" lines are marked up by the job's overhead, contingency, and margin; "rate" lines are selling
+    #: prices from the contractor's own rate card and are added after margin, unchanged.
+    pricing: Literal["cost", "rate"] = "cost"
 
     @property
     def input_keys(self) -> set[str]:

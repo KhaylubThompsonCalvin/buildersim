@@ -24,6 +24,7 @@ class MaterialQty(BaseModel):
     qty_with_waste: Decimal
     waste_pct: Decimal
     rounding: Rounding
+    rate: bool = False
 
 
 class LaborQty(BaseModel):
@@ -43,7 +44,12 @@ class TakeoffResult(BaseModel):
     labor: list[LaborQty]
 
 
-def _coerce(spec: InputSpec, raw) -> Decimal:
+def _coerce(spec: InputSpec, raw) -> Decimal | str:
+    if spec.type == "choice" and any(isinstance(c, str) for c in (spec.choices or [])):
+        text = str(raw).strip()                    # a text choice fills material codes only
+        if text not in [str(c) for c in spec.choices]:
+            raise TakeoffError(f"input {spec.key!r} must be one of {list(spec.choices)}, got {raw!r}")
+        return text
     try:
         value = Decimal(str(raw))
     except Exception as exc:
@@ -57,8 +63,8 @@ def _coerce(spec: InputSpec, raw) -> Decimal:
     return value
 
 
-def _resolve_inputs(assembly: Assembly, inputs: dict) -> dict[str, Decimal]:
-    resolved: dict[str, Decimal] = {}
+def _resolve_inputs(assembly: Assembly, inputs: dict) -> dict[str, Decimal | str]:
+    resolved: dict[str, Decimal | str] = {}
     for spec in assembly.inputs:
         if spec.key in inputs and inputs[spec.key] is not None:
             resolved[spec.key] = _coerce(spec, inputs[spec.key])
@@ -83,7 +89,9 @@ def takeoff(
     waste_pct_override: Decimal | None = None,
 ) -> TakeoffResult:
     values = _resolve_inputs(assembly, inputs)
-    keys = assembly.input_keys
+    texts = {k: v for k, v in values.items() if isinstance(v, str)}
+    values = {k: v for k, v in values.items() if not isinstance(v, str)}
+    keys = assembly.input_keys - set(texts)
 
     materials: list[MaterialQty] = []
     for spec in assembly.materials:
@@ -95,11 +103,12 @@ def takeoff(
         gross = qty_net * (Decimal(1) + waste / Decimal(100))
         materials.append(
             MaterialQty(
-                sku=spec.sku,
+                sku=spec.sku.format(**{k: v.upper() for k, v in texts.items()}) if texts else spec.sku,
                 qty_net=qty_net,
                 qty_with_waste=_apply_rounding(gross, spec.rounding),
                 waste_pct=waste,
                 rounding=spec.rounding,
+                rate=assembly.pricing == "rate",
             )
         )
 

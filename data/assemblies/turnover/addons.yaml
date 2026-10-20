@@ -1,0 +1,111 @@
+# Turnover add-ons (rate card). Rate-card pack: lines are selling prices from the contractor's own rate card, added after margin.
+# Codes are priced by importing data/rate_cards/supreme_commercial_painters_2026-10-15.csv (or the contractor's own card).
+id: turnover.addons
+trade: turnover
+name: Turnover add-ons (rate card)
+version: 1
+unit: unit
+pricing: rate
+sources:
+- id: paint
+  title: Interior house painting service page
+  publisher: Supreme Commercial Painters
+  url: https://www.supremecommercialpainters.com/service-page/interior-house-painting
+  retrieved: '2026-10-15'
+  covers: door repaint, color change, accent wall
+- id: drywall
+  title: Drywall repair service page
+  publisher: Supreme Commercial Painters
+  url: https://www.supremecommercialpainters.com/service-page/drywall-repair
+  retrieved: '2026-10-15'
+  covers: per repair over 1/2 in
+- id: turn
+  title: Apartment turnovers service page
+  publisher: Supreme Commercial Painters
+  url: https://www.supremecommercialpainters.com/service-page/apartment-turnovers
+  retrieved: '2026-10-15'
+  covers: door wipe, window treatment, heavy clean
+inputs:
+- key: doors_repainted
+  label: Doors repainted
+  unit: ea
+  type: number
+  default: 0
+  min: 0
+- key: door_color_changes
+  label: Doors with a color change
+  unit: ea
+  type: number
+  default: 0
+  min: 0
+- key: accent_walls
+  label: Accent walls
+  unit: ea
+  type: number
+  default: 0
+  min: 0
+- key: drywall_repairs
+  label: Drywall repairs
+  unit: ea
+  type: number
+  default: 0
+  min: 0
+- key: door_wipes
+  label: Doors wiped down
+  unit: ea
+  type: number
+  default: 0
+  min: 0
+- key: window_treatments
+  label: Window treatments cleaned
+  unit: ea
+  type: number
+  default: 0
+  min: 0
+- key: heavy_cleans
+  label: Units needing a heavy clean
+  unit: ea
+  type: number
+  default: 0
+  min: 0
+materials:
+- sku: RATE-DOOR-REPAINT
+  qty: doors_repainted
+  waste_pct: 0
+  rounding: none
+  source: paint
+- sku: RATE-DOOR-COLOR
+  qty: door_color_changes
+  waste_pct: 0
+  rounding: none
+  source: paint
+- sku: RATE-ACCENT-WALL
+  qty: accent_walls
+  waste_pct: 0
+  rounding: none
+  source: paint
+- sku: RATE-DRYWALL-REPAIR
+  qty: drywall_repairs
+  waste_pct: 0
+  rounding: none
+  source: drywall
+- sku: RATE-DOOR-WIPE
+  qty: door_wipes
+  waste_pct: 0
+  rounding: none
+  source: turn
+- sku: RATE-WINDOW-TREATMENT
+  qty: window_treatments
+  waste_pct: 0
+  rounding: none
+  source: turn
+- sku: RATE-HEAVY-CLEAN
+  qty: heavy_cleans
+  waste_pct: 0
+  rounding: none
+  source: turn
+labor: []
+steps:
+- 'Count each extra on the walk-through. Check the count with the property manager before you start.'
+- 'Heavy mess (pet hair, grease, mildew)? Take photos first and send them to the office before cleaning.'
+- 'Found work that is not on the order? Take a photo and send it as a problem; the office makes a change order.'

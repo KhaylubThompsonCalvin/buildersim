@@ -78,3 +78,26 @@ Excluded: error (may quote submitted payload fragments), client_ref
 users (all columns), auth_tokens (all), messages (bodies),
 email_events (bodies, provider errors), app_settings, job_settings,
 work_items inputs, bid_revisions.snapshot_json.
+
+## material_price_observations (added 2026-09-03)
+
+Candidate/observed prices for price intelligence. Sensitivity:
+internal-only (contractor economics; never exposed to the portal).
+Nullable delivery_cost/fees/availability/location_zip are NAMED GAPS:
+NULL means unknown, never zero or free. unit_price is Decimal-as-TEXT.
+accepted_at/accepted_by_id record the explicit human acceptance that
+copied the value into price_book through the history-snapshotting
+service; unaccepted rows have no effect on estimating.
+2026-09-03 addition: identity metadata (brand, model_number, upc,
+pack_quantity, attributes_json), all optional, so two prices are only
+matched to the same product on named evidence; matching suggests, a
+human link confirms, and unlinked rows never enter comparison.
+
+## provider_events (added 2026-09-03)
+
+Append-only provider diagnostics (validation successes and categorized
+failures). Sensitivity: internal-only. detail is sanitized and bounded;
+API keys, headers, and account data can never appear here. Observation
+raw_evidence_json/evidence_sha256 (same date) hold the allowlisted,
+size-bounded provider snapshot and its fingerprint for auditing
+normalization mismatches.

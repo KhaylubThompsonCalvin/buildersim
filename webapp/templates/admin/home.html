@@ -2,50 +2,60 @@
 {% set active_tab = 'admin' %}
 {% block title %}Admin{% endblock %}
 {% block content %}
-<h1>Admin</h1>
-<p class="muted">{{ counts.users }} users · {{ counts.jobs }} jobs ·
-  {{ counts.messages }} messages · {{ counts.emails }} emails</p>
-<div class="grid-2">
-  <a class="joblink" href="{{ url_for('admin.users') }}"><div class="card">
-    <h2>Users &amp; invitations</h2>
-    <p class="muted">Invite end users, resend or revoke invitations,
-      disable and reactivate accounts, assign jobs, send messages.</p>
-  </div></a>
-  <a class="joblink" href="{{ url_for('jobs.job_list') }}"><div class="card">
-    <h2>Jobs</h2>
-    <p class="muted">The estimating workspace: measurements, estimates,
-      lineage, revisions, proposals.</p>
-  </div></a>
-  <a class="joblink" href="{{ url_for('admin.communications') }}"><div class="card">
-    <h2>Communications</h2>
-    <p class="muted">Every admin-originated message and its honest email
-      delivery status.</p>
-  </div></a>
-  <a class="joblink" href="{{ url_for('admin.database') }}"><div class="card">
-    <h2>Database</h2>
-    <p class="muted">Health, migration revision, tables, row counts,
-      read-only browsing, backups.</p>
-  </div></a>
-  <a class="joblink" href="{{ url_for('admin.analytics') }}"><div class="card">
-    <h2>Analytics</h2>
-    <p class="muted">Honest metrics from persisted data, with definitions;
-      CSV export for future BI tools. Unknown renders unavailable, not zero.</p>
-  </div></a>
-  <a class="joblink" href="{{ url_for('admin.measurement_providers') }}"><div class="card">
-    <h2>Measurement providers</h2>
-    <p class="muted">Every way a measurement enters the system: manual,
-      import, simulated scan, and future hardware bridges.</p>
-  </div></a>
-  <a class="joblink" href="{{ url_for('pages.price_book') }}"><div class="card">
-    <h2>Price book</h2>
-    <p class="muted">Material prices with supplier, date, and confidence.</p>
-  </div></a>
-  {% if not config.PRODUCTION %}
-  <a class="joblink" href="{{ url_for('admin.outbox') }}"><div class="card">
-    <h2>Dev email outbox <span class="badge badge-sim">DEVELOPMENT ONLY</span></h2>
-    <p class="muted">Inspect generated invitations, verification links, and
-      messages without a real email provider.</p>
-  </div></a>
-  {% endif %}
+{% set chev %}<svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>{% endset %}
+
+<div class="page-band">
+  <div class="page-band-kicker">{{ counts.users }} users · {{ counts.jobs }} jobs · {{ counts.messages }} messages · {{ counts.emails }} emails</div>
+  <h1>More</h1>
 </div>
+
+<section class="admin-section">
+  <h2>Your business</h2>
+  <nav class="menu-card" aria-label="Your work">
+    <a class="menu-row" href="{{ url_for('jobs.job_list') }}"><span><strong>Jobs</strong>
+      <span class="muted">Measurements, estimates, proposals, schedule, and actual costs for every job.</span></span>{{ chev }}</a>
+    <a class="menu-row" href="{{ url_for('schedule.week_view') }}"><span><strong>Schedule &amp; crews</strong>
+      <span class="muted">Who works where, by day. Planned time kept separate from actual time.</span></span>{{ chev }}</a>
+    <a class="menu-row" href="{{ url_for('schedule.crews') }}"><span><strong>Crew</strong>
+      <span class="muted">People and their day links.</span></span>{{ chev }}</a>
+    <a class="menu-row" href="{{ url_for('admin.communications') }}"><span><strong>Communications</strong>
+      <span class="muted">Every message you sent and its honest email delivery status.</span></span>{{ chev }}</a>
+  </nav>
+  <nav class="menu-card" aria-label="Prices">
+    <a class="menu-row" href="{{ url_for('pages.price_book') }}"><span><strong>Price book</strong>
+      <span class="muted">What you charge, and material prices with supplier, date, and confidence.</span></span>{{ chev }}</a>
+    <a class="menu-row" href="{{ url_for('price_intel.index') }}"><span><strong>Price intelligence</strong>
+      <span class="muted">Observed candidate prices beside your book: honest comparison, named gaps, explicit acceptance.</span></span>{{ chev }}</a>
+  </nav>
+  <nav class="menu-card" aria-label="Business settings">
+    <a class="menu-row" href="{{ url_for('admin.users') }}"><span><strong>Customers &amp; team (users &amp; invitations)</strong>
+      <span class="muted">Give customers portal access, assign their jobs, send messages; resend, revoke, disable, or reactivate accounts.</span></span>{{ chev }}</a>
+    <a class="menu-row" href="{{ url_for('admin.analytics') }}"><span><strong>Reports (analytics)</strong>
+      <span class="muted">Honest metrics from saved data, with definitions; CSV export. Unknown shows as unavailable, never zero.</span></span>{{ chev }}</a>
+    <a class="menu-row" href="{{ url_for('pages.settings') }}"><span><strong>Settings</strong>
+      <span class="muted">Business name, proposal terms, how customers pay you, overhead, margin, labor burden, and price staleness windows.</span></span>{{ chev }}</a>
+  </nav>
+</section>
+
+<section class="admin-section">
+  <h2>System</h2>
+  <nav class="menu-card" aria-label="System">
+    <a class="menu-row" href="{{ url_for('admin.database') }}"><span><strong>Database</strong>
+      <span class="muted">Health, migration revision, tables, row counts, read-only browsing, backups.</span></span>{{ chev }}</a>
+    <a class="menu-row" href="{{ url_for('admin.devices') }}"><span><strong>Device credentials</strong>
+      {% if config.DEMO_MODE %}<span class="muted">Register the phone and tablet capture apps (built, not yet
+        field-tested). Ingestion-only tokens, shown once, revocable.</span>
+      {% else %}<span class="muted">Let a phone or tablet capture app send measurements to your jobs.
+        Each credential is shown once and can be revoked.</span>{% endif %}</span>{{ chev }}</a>
+    <a class="menu-row" href="{{ url_for('admin.measurement_providers') }}"><span><strong>Measurement providers</strong>
+      {% if config.DEMO_MODE %}<span class="muted">Every way a measurement enters the system: by hand,
+        import, simulated scan, and the device apps.</span>
+      {% else %}<span class="muted">Every way a measurement enters the system: by hand,
+        import, the phone link, photo measuring, and capture apps.</span>{% endif %}</span>{{ chev }}</a>
+    {% if not config.PRODUCTION %}
+    <a class="menu-row" href="{{ url_for('admin.outbox') }}"><span><strong>Dev email outbox <span class="badge badge-sim">DEVELOPMENT ONLY</span></strong>
+      <span class="muted">Inspect generated invitations, verification links, and messages without a real email provider.</span></span>{{ chev }}</a>
+    {% endif %}
+  </nav>
+</section>
 {% endblock %}

@@ -1,33 +1,56 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'jobs' %}
 {% block title %}Measure · {{ j.name }}{% endblock %}
 {% block content %}
 
-<div class="row" style="margin-bottom: 4px">
-  <h1 style="margin:0">Measure the space</h1>
-  <span class="spacer"></span>
-  <span class="badge badge-sim">SIMULATED CAPTURE</span>
-</div>
-<p class="muted">{{ j.name }}. Camera and LiDAR capture is a later subsystem - this walkthrough uses simulated sample values so you can see exactly how
-  measurement provenance will work. Manual entry is real.</p>
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Measure the space') }}
+<p class="muted">{{ j.name }}. Enter what you measured; confirmed numbers build the estimate.</p>
 
-{% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+{% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
 
 {% set providers = get_measurement_providers() %}
-<div class="row" style="margin: 4px 0 10px">
-  <span class="eyebrow" style="margin:0">Providers</span>
+{% if not config.DEMO_MODE %}{# production lists only the ways that work from here and the phone link #}
+  {% set providers = providers | rejectattr('simulated') | rejectattr('device_app') | list %}
+{% endif %}
+<details class="card flat" style="margin: 4px 0 10px">
+  <summary class="eyebrow" style="cursor:pointer; margin:0">Ways a measurement can arrive</summary>
+  <div class="row" style="margin-top: 8px">
   {% for info in providers %}
     <span class="badge badge-{{ 'sim' if info.simulated else 'neutral' }}"
           title="{{ info.description }}">{{ info.label }}</span>
   {% endfor %}
-  <span class="muted" style="font-size:.78rem">Real camera / LiDAR / laser
-    providers plug in here later; everything lands unverified until you
-    confirm it.</span>
-</div>
+  </div>
+  {% if config.DEMO_MODE %}
+  <p class="muted" style="font-size:.78rem; margin: 8px 0 0">By hand, import, and the
+    phone link work today. The phone and tablet scanning apps are built but not yet tested on real
+    devices, so the scan on this page is a simulated preview. Scanned values arrive
+    unverified until you confirm them.</p>
+  {% else %}
+  <p class="muted" style="font-size:.78rem; margin: 8px 0 0">Sizes you type by hand count
+    as confirmed. An import, the phone link, and photo measuring arrive unconfirmed until
+    you confirm them here.</p>
+  {% endif %}
+</details>
 
+{% include "measure/phone_panel.html" %}
 <div id="stage">
   {% include "measure/" + state + ".html" %}
 </div>
+
+
+<section class="card" style="margin-top:12px" aria-label="Photo measuring accuracy">
+  <div class="eyebrow">Photo measuring accuracy (your tape checks)</div>
+  {% if photo_accuracy %}
+    {% for method, s in photo_accuracy.items() %}
+    <p style="margin:6px 0"><strong>{{ s.label | capitalize }}:</strong> {{ s.checks }} tape check{{ '' if s.checks == 1 else 's' }},
+      typical error {{ s.median_abs_pct }}%, {{ s.within_2pct }} of {{ s.checks }} within 2%.</p>
+    {% endfor %}
+  {% else %}
+    <p class="muted" style="margin:6px 0">No tape checks yet. When you correct a photo size with a tape measure, tick
+      "I measured this with a tape measure" and the record of how accurate photo measuring is builds itself.</p>
+  {% endif %}
+</section>
 
 <p style="margin-top: 14px">
   <a href="{{ url_for('jobs.estimate', slug=j.slug) }}">← Back to estimate</a>

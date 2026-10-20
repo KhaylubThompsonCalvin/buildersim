@@ -1,0 +1,49 @@
+{# The client-safe proposal sheet (Proposal board, 2026-10-20): one sheet for the office preview
+   (proposal.html) and the customer's portal job page, so both show exactly the same thing.
+   Shows only what the app has: the proposal number and issue date (no "price holds until":
+   the app keeps no such date), plain line names, an amount only where a line has its own price
+   (never $0), and the price, tax and total. #}
+
+{# iso_day("2026-10-20") -> "Oct 20, 2026"; anything else is shown as it is. #}
+{% macro iso_day(s) -%}
+{%- set parts = (s or '').split('-') -%}
+{%- if parts | length == 3 and parts[1] | int(0) in range(1, 13) -%}
+{{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parts[1] | int - 1] }} {{ parts[2] | int }}, {{ parts[0] }}
+{%- else -%}{{ s }}{%- endif -%}
+{%- endmacro %}
+
+{% macro proposal_sheet(p, heading='h1') %}
+<div class="pt-biz">
+  <strong>{{ p.business_name }}</strong>
+  <span class="muted">Prepared for {{ p.client }} · {{ p.site }}</span>
+</div>
+<div>
+  <{{ heading }} class="pt-proposal-title">Proposal</{{ heading }}>
+  <div class="pt-proposal-meta">Number {{ p.proposal_number }} · Issued {{ iso_day(p.proposal_date) }}</div>
+</div>
+<div class="pt-sheet">
+  <h3 class="pt-sheet-head">Scope of work</h3>
+  <table class="pt-lines">
+    <thead class="pt-sr"><tr><th>Item</th><th>Details</th><th>Amount</th></tr></thead>
+    <tbody>
+      {% for line in p.scope %}
+      <tr>
+        <td class="pt-line-name">{{ line.name }}{% if line.description and line.description != line.name %}<span class="muted">{{ line.description }}</span>{% endif %}</td>
+        <td class="pt-line-details">{{ line.quantity }}</td>
+        <td class="pt-line-amount">{{ line.amount }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if p.exclusions %}
+  <h3 class="pt-excl-head">Priced separately</h3>
+  <ul class="pt-excl">{% for e in p.exclusions %}<li>{{ e }}</li>{% endfor %}</ul>
+  {% endif %}
+  <div class="pt-sum">
+    <div class="pt-sum-line"><span>Price</span><span class="money">{{ p.price }}</span></div>
+    <div class="pt-sum-line"><span>Tax</span><span class="money">{{ p.tax }}</span></div>
+    <div class="pt-sum-line pt-total"><span>Total</span><span class="money">{{ p.total }}</span></div>
+  </div>
+</div>
+{% if p.terms %}<p class="pt-terms">{{ p.terms }}</p>{% endif %}
+{% endmacro %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% set active_tab = 'account' %}
+{% block title %}Account{% endblock %}
+{% block content %}
+<div class="pt-page pt-stack">
+  <h1 style="margin:0">Account</h1>
+
+  <h2 class="pt-h2">Profile</h2>
+  <div class="pt-card">
+    <div class="pt-kv"><span class="muted">Email</span>
+      <strong>{{ current_user.email }}</strong></div>
+    <div class="pt-kv">
+      <span class="muted">Status</span>
+      <span>Active{% if current_user.verified_at %}, email verified
+        {{ current_user.verified_at.strftime('%Y-%m-%d') }}{% endif %}</span>
+    </div>
+    <div class="pt-kv">
+      <span class="muted">Member since</span>
+      <span>{{ current_user.created_at.strftime('%Y-%m-%d') }}</span>
+    </div>
+  </div>
+
+  <h2 class="pt-h2">Security</h2>
+  <div class="pt-card">
+    <p>Your password is never stored or shown
+      anywhere, so it cannot be looked up, only replaced. To change it,
+      use the password reset flow: a single-use link goes to your email,
+      and every other signed-in session is logged out when you set the
+      new password.</p>
+    <a class="btn pt-wide" href="{{ url_for('auth.forgot') }}">Change password by email</a>
+  </div>
+
+  <h2 class="pt-h2">Data &amp; Privacy</h2>
+  <div class="menu-card" style="margin:0">
+    <a class="menu-row" href="{{ url_for('portal.account_privacy') }}">
+      <span><strong>Open Data &amp; Privacy</strong><span class="muted">See what happens to your information, and
+        delete your account if you need to.</span></span>
+      <span class="list-row-action">Open</span>
+    </a>
+  </div>
+</div>
+{% endblock %}

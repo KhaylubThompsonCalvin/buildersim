@@ -16,8 +16,13 @@ from engine.models.rollup import Rollup
 
 
 def _sum_extended(lines) -> Decimal:
-    """Sum only includable lines. Excluded lines contribute nothing at all."""
-    return sum((ln.extended for ln in lines if ln.extended is not None), Decimal(0))
+    """Sum only includable COST lines. Excluded lines contribute nothing at all; rate-card lines are
+    selling prices and are added after margin instead (see rollup)."""
+    return sum((ln.extended for ln in lines if ln.extended is not None and not getattr(ln, "rate", False)), Decimal(0))
+
+
+def _sum_rate(lines) -> Decimal:
+    return sum((ln.extended for ln in lines if ln.extended is not None and getattr(ln, "rate", False)), Decimal(0))
 
 
 def _overhead_rate(job: Job) -> tuple[Decimal | None, str | None]:
@@ -40,9 +45,11 @@ def rollup(job: Job) -> Rollup:
     labor_cost = Decimal(0)
     total_hours = Decimal(0)
 
+    flat = Decimal(0)
     for item in job.work_items:
         if not item.valid:
             continue
+        flat += _sum_rate(item.material_lines)
         material_cost += _sum_extended(item.material_lines)
         labor_cost += _sum_extended(item.labor_lines)
         total_hours += sum(
@@ -54,7 +61,16 @@ def rollup(job: Job) -> Rollup:
     labor_cost = to_cents(labor_cost)
     direct_cost = to_cents(material_cost + labor_cost)
 
+    flat = to_cents(flat)
     rate, reason = _overhead_rate(job)
+    if rate is None and direct_cost == 0 and total_hours == 0 and flat > 0:
+        # Only rate-card lines: they are already selling prices, so no overhead or margin is needed.
+        return Rollup(
+            material_cost=material_cost, labor_cost=labor_cost, direct_cost=direct_cost, total_labor_hours=total_hours,
+            overhead_rate=None, overhead=Decimal(0), contingency=Decimal(0), break_even=Decimal(0),
+            margin_pct=None, price=flat, equivalent_markup_pct=None, tax=Decimal(0), total=flat,
+            cost_only=False, cost_only_reason=None, flat_rate=flat,
+        )
     if rate is None:
         return Rollup(
             material_cost=material_cost, labor_cost=labor_cost,
@@ -77,8 +93,9 @@ def rollup(job: Job) -> Rollup:
     overhead = to_cents(overhead)
     contingency = to_cents((direct_cost + overhead) * s.contingency_pct)
     break_even = to_cents(direct_cost + overhead + contingency)
-    price = to_cents(break_even / (Decimal(1) - s.target_margin_pct))
-    markup = (price - break_even) / break_even if break_even else Decimal(0)
+    cost_price = to_cents(break_even / (Decimal(1) - s.target_margin_pct))
+    markup = (cost_price - break_even) / break_even if break_even else Decimal(0)
+    price = to_cents(cost_price + flat)          # rate-card lines join after margin, unchanged
 
     taxable = material_cost + (labor_cost if s.labor_taxable else Decimal(0))
     tax = to_cents(taxable * s.material_tax_rate)
@@ -89,5 +106,5 @@ def rollup(job: Job) -> Rollup:
         contingency=contingency, break_even=break_even,
         margin_pct=s.target_margin_pct, price=price,
         equivalent_markup_pct=markup, tax=tax, total=to_cents(price + tax),
-        cost_only=False, cost_only_reason=None,
+        cost_only=False, cost_only_reason=None, flat_rate=flat,
     )

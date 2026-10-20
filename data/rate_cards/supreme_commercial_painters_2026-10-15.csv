@@ -1,0 +1,39 @@
+sku,item,unit,cost,supplier,quoted_on,confidence
+RATE-APTPAINT-WALLS-STUDIO,"Apartment painting, walls only, Studio",unit,350.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTPAINT-WALLS-1X1,"Apartment painting, walls only, 1 bed 1 bath",unit,500.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTPAINT-WALLS-2X1,"Apartment painting, walls only, 2 bed 1 bath",unit,600.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTPAINT-WALLS-2X2,"Apartment painting, walls only, 2 bed 2 bath",unit,650.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTPAINT-WALLS-3X2,"Apartment painting, walls only, 3 bed 2 bath",unit,700.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTPAINT-WALLS-TRIM-STUDIO,"Apartment painting, walls and trim, Studio",unit,475.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTPAINT-WALLS-TRIM-1X1,"Apartment painting, walls and trim, 1 bed 1 bath",unit,625.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTPAINT-WALLS-TRIM-2X1,"Apartment painting, walls and trim, 2 bed 1 bath",unit,725.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTPAINT-WALLS-TRIM-2X2,"Apartment painting, walls and trim, 2 bed 2 bath",unit,775.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTPAINT-WALLS-TRIM-3X2,"Apartment painting, walls and trim, 3 bed 2 bath",unit,825.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTPAINT-WALLS-TRIM-CEILING-STUDIO,"Apartment painting, walls, trim, and ceiling, Studio",unit,575.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTPAINT-WALLS-TRIM-CEILING-1X1,"Apartment painting, walls, trim, and ceiling, 1 bed 1 bath",unit,725.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTPAINT-WALLS-TRIM-CEILING-2X1,"Apartment painting, walls, trim, and ceiling, 2 bed 1 bath",unit,825.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTPAINT-WALLS-TRIM-CEILING-2X2,"Apartment painting, walls, trim, and ceiling, 2 bed 2 bath",unit,875.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTPAINT-WALLS-TRIM-CEILING-3X2,"Apartment painting, walls, trim, and ceiling, 3 bed 2 bath",unit,925.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTCLEAN-SPIFF-ONLY,"Turnover cleaning, spiff only",unit,75.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTCLEAN-STUDIO,"Turnover cleaning, Studio",unit,150.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTCLEAN-1X1,"Turnover cleaning, 1 bed 1 bath",unit,175.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTCLEAN-2X1,"Turnover cleaning, 2 bed 1 bath",unit,200.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTCLEAN-2X2,"Turnover cleaning, 2 bed 2 bath",unit,225.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-APTCLEAN-3X2,"Turnover cleaning, 3 bed 2 bath",unit,250.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-KCAB-STUDIO,"Kitchen cabinets painted, Studio",unit,150.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-KCAB-1X1,"Kitchen cabinets painted, 1 bed 1 bath",unit,150.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-KCAB-2X1,"Kitchen cabinets painted, 2 bed 1 bath",unit,150.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-KCAB-2X2,"Kitchen cabinets painted, 2 bed 2 bath",unit,200.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-KCAB-3X2,"Kitchen cabinets painted, 3 bed 2 bath",unit,200.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-BCAB-STUDIO,"Bathroom cabinets painted, Studio (per bathroom)",bathroom,100.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-BCAB-1X1,"Bathroom cabinets painted, 1 bed 1 bath (per bathroom)",bathroom,100.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-BCAB-2X1,"Bathroom cabinets painted, 2 bed 1 bath (per bathroom)",bathroom,100.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-BCAB-2X2,"Bathroom cabinets painted, 2 bed 2 bath (per bathroom)",bathroom,175.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-BCAB-3X2,"Bathroom cabinets painted, 3 bed 2 bath (per bathroom)",bathroom,175.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-DOOR-REPAINT,Door repaint,door,15.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-DOOR-COLOR,Door color change (added to the repaint),door,10.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-ACCENT-WALL,Accent wall (primer and color included),wall,125.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-DRYWALL-REPAIR,"Drywall repair over 1/2 in (patch, mud, sand, texture)",repair,25.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-DOOR-WIPE,Door wipe-down,door,5.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-WINDOW-TREATMENT,Window treatment (blind) cleaning,ea,10.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed
+RATE-HEAVY-CLEAN,Heavy clean surcharge (from; pictures provided),unit,85.00,Supreme Commercial Painters rate card (supremecommercialpainters.com service pages),2026-10-15,confirmed

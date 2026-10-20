@@ -1,11 +1,13 @@
 {% extends "base.html" %}
-{% set active_tab = 'admin' %}
+{% from "components/office.html" import back_band %}
+{% set active_tab = 'customers' %}
 {% block title %}{{ user.email }}{% endblock %}
 {% block content %}
+{{ back_band(url_for('admin.users'), 'Customers & team', user.email) }}
 <div class="row">
-  <h1 style="margin:0">{{ user.email }}</h1>
+  
   <span class="spacer"></span>
-  <span class="badge badge-neutral">{{ user.role }}</span>
+  <span class="badge badge-neutral">{{ {'end_user': 'Property manager', 'admin': 'Office (admin)'}.get(user.role, user.role) }}</span>
   <span class="badge badge-{{ 'confirmed' if user.status == 'active' else 'unresolved' if user.status == 'disabled' else 'medium' }}"><span class="tick"></span>{{ user.status }}</span>
 </div>
 <p class="muted">Created {{ user.created_at.strftime('%Y-%m-%d') }}
@@ -97,14 +99,17 @@
   </div>
 
   <section class="card">
-    <div class="eyebrow">Recent messages to this user</div>
+    <div class="eyebrow">Messages with this user</div>
     {% for m in messages %}
       <div style="padding: 8px 0; border-bottom: 1px solid var(--line)">
         <div class="row">
-          <strong>{{ m.subject }}</strong>
+          <strong>{{ 'Customer' if m.from_customer else 'Contractor' }}</strong>
           <span class="spacer"></span>
-          <span class="badge badge-neutral">{{ m.kind }}</span>
+          {% if m.from_customer %}<span class="badge badge-medium">from customer</span>
+          {% else %}<span class="badge badge-neutral">{{ m.kind }}</span>{% endif %}
         </div>
+        {% if m.subject %}<strong>{{ m.subject }}</strong>{% endif %}
+        <p style="margin:4px 0 0; white-space:pre-wrap">{{ m.body }}</p>
         <div class="src">{{ m.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
       </div>
     {% else %}

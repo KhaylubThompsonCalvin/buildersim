@@ -2,61 +2,166 @@
 {% set active_tab = 'portal' %}
 {% block title %}{{ row.name }}{% endblock %}
 {% block content %}
-<div class="row">
-  <h1 style="margin:0">{{ row.name }}</h1>
-  <span class="spacer"></span>
-  <span class="badge badge-status-{{ row.status }}">{{ row.status }}</span>
+{% from "components/money.html" import money, day, status_word %}
+{% from "components/portal_proposal.html" import proposal_sheet %}
+{% set signed_now = approval and approval.revision_number == current_version %}
+{% set waiting_changes = (change_orders or []) | selectattr('0.status', 'equalto', 'sent') | list %}
+<div class="pt-top">
+  <a class="pt-back" href="{{ url_for('portal.home') }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>My jobs</a>
+  <strong>{{ row.name }}</strong>
 </div>
-<p class="muted">ZIP {{ row.site_zip }}</p>
 
-{% if p %}
-<div class="proposal-sheet" style="margin-top:14px">
-  <header>
-    <h2 style="margin:0">{{ p.business_name }}</h2>
-    <p class="muted" style="margin:2px 0 0">Proposal {{ p.proposal_number }} · {{ p.proposal_date }}</p>
-  </header>
-  <p><strong>Prepared for:</strong> {{ p.client }} · {{ p.site }}</p>
-  <h3>Scope of work</h3>
-  <div class="table-scroll">
-  <table class="ledger">
-    <thead><tr><th>Item</th><th>Work</th><th>Dimensions</th></tr></thead>
-    <tbody>
-      {% for line in p.scope %}
-      <tr><td><strong>{{ line.name }}</strong></td><td>{{ line.description }}</td><td>{{ line.quantity }}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="pt-page pt-stack">
+  <div class="muted" style="font-size:15px">ZIP {{ row.site_zip }} · <span class="badge badge-status-{{ row.status }}">{{ status_word(row.status) }}</span></div>
+
+  {# --- progress (PortalJob board): only steps the app records --- #}
+  <section class="pt-card" aria-label="Progress">
+    <div class="pt-card-head"><strong>Progress</strong>
+      {% if waiting_changes %}<span class="text-attention">Waiting on you</span>{% elif p and not signed_now %}<span class="text-attention">Waiting on you</span>{% endif %}</div>
+    <ul class="pt-steps">
+      <li><span class="pt-dot{{ '' if p else ' off' }}"></span>{% if p %}Proposal ready{% else %}Proposal: being prepared{% endif %}</li>
+      <li><span class="pt-dot{{ '' if signed_now else ' off' }}"></span>{% if signed_now %}Proposal signed {{ day(approval.approved_at) }}{% elif approval %}Signed an earlier version {{ day(approval.approved_at) }}; this version: not yet{% else %}Signed: not yet{% endif %}</li>
+      {% set inv_list = invoices or [] %}
+      <li><span class="pt-dot{{ '' if inv_list else ' off' }}"></span>{% if inv_list %}Invoiced: {{ inv_list | length }} invoice{{ 's' if inv_list | length != 1 }}{% else %}Invoiced: not yet{% endif %}</li>
+      {% set paid = inv_list | selectattr('status', 'equalto', 'paid') | list %}
+      <li><span class="pt-dot{{ '' if inv_list and paid | length == inv_list | length else ' off' }}"></span>{% if paid %}Paid: {{ paid | length }} of {{ inv_list | length }}{% else %}Paid: not yet{% endif %}</li>
+    </ul>
+    {% for co, co_lines in waiting_changes %}
+    <a class="pt-link-center" style="justify-content:flex-start" href="#change-{{ co.number }}">Change order {{ co.number }} is waiting for you</a>
+    {% endfor %}
+  </section>
+
+  {# --- the proposal (Proposal and ProposalSigned boards) --- #}
+  {% if p %}
+  <section id="proposal" class="pt-stack" aria-label="Proposal">
+    {% if signed_now %}
+    <div class="pt-signed"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--done)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+      <span>You approved this proposal<span class="muted">Signed as {{ approval.signer_name }} on
+        {{ approval.approved_at.strftime('%b %d, %Y at %I:%M %p') }} UTC, total {{ money(approval.total) }}.</span></span></div>
+    {% elif approval %}
+    <div class="pt-waiting">You approved an earlier version of this proposal on
+      {{ approval.approved_at.strftime('%b %d, %Y') }}. Your contractor has since changed it; review this version before approving.</div>
+    {% else %}
+    <div class="pt-waiting">Waiting for your signature</div>
+    {% endif %}
+
+    <div class="pt-proposal"><div class="proposal-sheet">
+      {% if demo_notice and uses_samples(store.view(row)) %}<div class="sample-note" role="note">SAMPLE: built from demo data. Not a real quote.</div>{% endif %}
+      {{ proposal_sheet(p, heading='h2') }}
+    </div></div>
+
+    {% if not signed_now and waiting_changes %}
+    <p class="pt-terms">To approve this version, sign change order {{ waiting_changes[0][0].number }} below. <a href="#change-{{ waiting_changes[0][0].number }}">Go to the change order</a></p>
+    {% elif not signed_now %}
+    <form method="post" action="{{ url_for('portal.approve', slug=row.public_id) }}" class="pt-sign">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <h3>Approve this proposal</h3>
+      {% if approval_error %}<div class="form-error" role="alert">{{ approval_error }}</div>{% endif %}
+      <label class="pt-field">Your name
+        <input type="text" name="signer_name" autocomplete="name" maxlength="128" placeholder="Type your full name">
+      </label>
+      <label class="pt-tick">
+        <input type="checkbox" name="agree" value="yes">
+        <span>I approve this work and price</span>
+      </label>
+      <button class="btn btn-primary" type="submit">Approve and sign</button>
+      <a class="pt-link-center" href="#messages">Ask a question first</a>
+    </form>
+    {% else %}
+    <p class="pt-terms"><strong style="color:var(--ink)">What happens next:</strong> {{ p.business_name }} schedules the crew. Photos of each unit show here when they are taken.</p>
+    {% endif %}
+  </section>
+  {% else %}
+  <div class="pt-card">
+    <p class="muted" style="margin:0">Your proposal is still being prepared.
+      You will get a message when it is ready.</p>
   </div>
-  {% if p.exclusions %}
-  <h3 style="margin-top:14px">Priced separately</h3>
-  <ul>{% for e in p.exclusions %}<li>{{ e }}</li>{% endfor %}</ul>
   {% endif %}
-  <div class="rollup" style="max-width:320px; margin:18px 0 0 auto">
-    <div class="line total"><span class="label">Price</span><span class="money big">{{ p.price }}</span></div>
-    <div class="line"><span class="label">Tax</span><span class="money">{{ p.tax }}</span></div>
-    <div class="line"><span class="label">Total</span><span class="money">{{ p.total }}</span></div>
-  </div>
-  <p class="muted" style="margin-top:18px">{{ p.terms }}</p>
-</div>
-{% else %}
-<div class="card">
-  <p class="muted" style="margin:0">Your proposal is still being prepared.
-    You will get a message when it is ready.</p>
-</div>
-{% endif %}
 
-{% if messages %}
-<h2 style="margin-top:20px">Messages about this job</h2>
-<div class="card">
-  {% for m in messages %}
-  <div style="padding:8px 0; border-bottom:1px solid var(--line)">
-    <strong>{{ m.subject }}</strong>
-    <p style="margin:4px 0 0; white-space:pre-wrap">{{ m.body }}</p>
-    <div class="src">{{ m.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
-  </div>
+  {# --- change orders (PortalChange board) --- #}
+  {% for co, co_lines in change_orders or [] %}
+  <section class="pt-card" id="change-{{ co.number }}" aria-label="Change order {{ co.number }}">
+    <div class="pt-card-head"><h3 style="margin:0">Change order {{ co.number }}</h3>
+      {% if co.status == 'approved' %}<span class="text-done">Approved</span>{% elif co.status == 'declined' %}<span class="muted">Declined</span>{% elif co.status != 'sent' %}<span class="muted">{{ co.status }}</span>{% else %}<span class="text-attention">Waiting for you</span>{% endif %}</div>
+    <p class="pt-change-why">{{ co.reason }}</p>
+    <div class="pt-rows">
+      {% for it in co_lines.added %}<div class="pt-row"><span>Added: {{ it.name }}</span></div>{% endfor %}
+      {% for it in co_lines.removed %}<div class="pt-row"><span>Removed: {{ it.name }}</span></div>{% endfor %}
+      {% for it in co_lines.changed %}<div class="pt-row"><span>Changed: {{ it.name }}</span></div>{% endfor %}
+      {% if co_lines.signed_total %}<div class="pt-row"><span class="muted">Signed proposal</span><span class="muted">{{ money(co_lines.signed_total) }}</span></div>{% endif %}
+      <div class="pt-row"><span>Price difference</span><span class="money">{{ money(co.delta) }}</span></div>
+      <div class="pt-row pt-row-total"><span>New total</span><span class="money">{{ money(co_lines.new_total) }}</span></div>
+    </div>
+    {% if co.status == 'sent' %}
+    <form method="post" action="{{ url_for('portal.change_order_approve', slug=row.public_id, number=co.number) }}" class="pt-sign">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      {% if change_error and change_error_number == co.number %}<div class="form-error" role="alert">{{ change_error }}</div>{% endif %}
+      <label class="pt-field">Your name
+        <input type="text" name="signer_name" autocomplete="name" maxlength="128" placeholder="Type your full name"></label>
+      <label class="pt-tick">
+        <input type="checkbox" name="agree" value="yes">
+        <span>I approve this change and the new total</span></label>
+      <button class="btn btn-primary" type="submit">Sign the change order</button>
+    </form>
+    <form method="post" action="{{ url_for('portal.change_order_decline', slug=row.public_id, number=co.number) }}" class="pt-sign">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn" type="submit">Decline</button>
+      <p class="pt-note">Declining keeps the proposal you signed.</p>
+    </form>
+    {% elif co.signer_name %}
+    <p class="muted">Signed as {{ co.signer_name }}.</p>
+    {% endif %}
+  </section>
   {% endfor %}
-</div>
-{% endif %}
 
-<a class="btn" href="{{ url_for('portal.home') }}" style="margin-top:12px">← My jobs</a>
+  {# --- invoices --- #}
+  {% if invoices %}
+  <h2 class="pt-h2">Invoices</h2>
+  <div class="menu-card" style="margin:0">
+    {% for inv in invoices %}
+    <a class="menu-row" href="{{ url_for('portal.invoice', slug=row.public_id, number=inv.number) }}">
+      <span><strong>Invoice {{ inv.number }} · unit {{ inv.unit }}</strong><span class="muted">{% if inv.status == 'paid' %}Paid {{ day(inv.paid_on) }}{% else %}Due {{ day(inv.due_on) }}{% endif %}</span></span>
+      <span class="money">{{ money(inv.total) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# --- photo proof --- #}
+  {% if proof and proof.with_photos %}
+  {% from "components/proof_units.html" import proof_units %}
+  {% set portal_url = url_for('portal.proof_photo', slug=row.public_id, photo_id='PHOTO_ID') %}
+  {% macro portal_photo(ph) %}{{ portal_url | replace('PHOTO_ID', ph.public_id) }}{% endmacro %}
+  <section aria-label="Photo proof">
+    <h2 class="pt-h2" style="margin-top:0">Photo proof</h2>
+    <p class="muted">Before and after photos of each unit, taken by the crew on site.</p>
+    {{ proof_units(proof, stages, portal_photo, customer=True) }}
+  </section>
+  {% endif %}
+
+  {# --- messages about this job (PortalMessages board) --- #}
+  <section id="messages" class="pt-stack" aria-label="Messages about this job">
+    <h2 class="pt-h2" style="margin-top:0">Messages about this job</h2>
+    {% if messages %}
+    <div class="pt-thread">
+      {% for m in messages %}
+      <div class="pt-msg {{ 'me' if m.from_customer else 'them' }}">{% if m.subject %}<span class="pt-msg-subject">{{ m.subject }}</span>{% endif %}{{ m.body }}<div class="pt-msg-meta">{{ 'You' if m.from_customer else 'Contractor' }} · {{ m.created_at.strftime('%b %d, %Y %I:%M %p') }}</div></div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted" style="margin:0">No messages about this job yet. Messages sent
+      below stay attached to this job.</p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('portal.job_message_send', slug=row.public_id) }}" class="pt-compose">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      {% if message_error %}<div class="form-error">{{ message_error }}</div>{% endif %}
+      <label>Message
+        <textarea name="body" rows="2" maxlength="4000" required
+                  placeholder="Write a message about this job..."></textarea>
+      </label>
+      <button class="btn btn-primary" type="submit">Send</button>
+    </form>
+  </section>
+</div>
 {% endblock %}

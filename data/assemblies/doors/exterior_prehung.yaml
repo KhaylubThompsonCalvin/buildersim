@@ -1,0 +1,60 @@
+# Door - exterior prehung (JELD-WEN JII106). Quantities come from the cited manufacturer documents (research run manors-20261015-180909,
+# retrieved 2026-10-15); labor is the crew's own hours per unit, entered per job; waste starts at 0 because no source states it.
+id: doors.exterior_prehung
+trade: doors
+name: Door - exterior prehung (JELD-WEN JII106)
+version: 1
+unit: opening
+sources:
+- id: jeldwen
+  title: Exterior door installation instructions JII106
+  publisher: JELD-WEN
+  url: https://edge.sitecorecloud.io/jeldwencanada1-jeldwen-p523-e8d9/media/Project/JeldWen/JeldWenCanada/PDF/JII106_05_22-Door-installation-instructions.pdf
+  retrieved: '2026-10-15'
+  covers: opening 1 in wider and 3/4 in taller; sill pan in three 3/8 in beads; corner flashing; 2 people
+- id: measured
+  title: Measured or counted on site
+  publisher: Job measurement
+  url: ''
+  retrieved: per job
+  covers: the quantity itself; the price comes from the contractor's price book
+inputs:
+- key: door_count
+  label: Number of doors
+  unit: ea
+  type: number
+  min: 0
+- key: crew_hours_per_door
+  label: Crew hours per door
+  type: number
+  min: 0
+materials:
+- sku: DOOR-PREHUNG-EXT
+  qty: door_count
+  waste_pct: 0
+  rounding: up
+  source: measured
+- sku: SILL-PAN
+  qty: door_count
+  waste_pct: 0
+  rounding: up
+  source: jeldwen
+labor:
+- trade: carpenter
+  soc: 47-2031
+  productivity_hr_per: 1
+  quantity: door_count * crew_hours_per_door
+  confidence: low
+  basis: the crew's own hours, entered per job (no published rate); the timer actuals show the real figure
+steps:
+- 'Check first: finished floor height; storage dry and upright; install only with dry sheathing; two people.'
+- 'Inspect the door: square within 1/4 in, right size, swing and glass.'
+- 'Check the opening: 1 in wider and 3/4 in taller than the door, square within 1/4 in, plumb within 1/8 in, sill level or sloped out.'
+- Set the sill pan into three 3/8 in beads of sealant and roll it down.
+- Prep the wrap; flash the inside corners with 6 in pieces (sill pan width plus 3 in); seal the pan's back corners.
+- 'Sealant: inside where trim meets frame, a 3/8 in bead across the pan back dam, a 3/8 in bead behind the brickmould.'
+- Tilt the unit in from outside, centered; tack one screw in the hinge jamb.
+- Shim at each hinge and the strike, square the unit, set screws; check even reveal and weatherstrip contact.
+- 'Finish: strike-jamb fasteners, drip cap with the wrap folded over and taped, exterior sealant, low-expansion foam inside.'
+- Fill holes, finish all six sides, install cladding within 7 days, install the lockset.
+- 'Sealant, flashing tape and foam are not counted here: add them as separate items or include them in the door price.'

@@ -25,7 +25,7 @@ from webapp.models import AppSetting
 
 SEED_DEFAULTS: dict[str, dict] = {
     "business": {
-        "name": "Manors.ai BuilderSim",
+        "name": "Manors Bid",
         "proposal_terms": "Proposal valid 30 days. Work scheduled on acceptance.",
     },
     "estimating_defaults": {
@@ -43,6 +43,7 @@ SEED_DEFAULTS: dict[str, dict] = {
         "general_liability": "0.024", "benefits": "0.05",
     },
     "staleness_windows": {"default": 90, "bls:oews": 730, "bls:ppi": 90},
+    "labor_rates": {},       # the contractor's own base wages by SOC; none until entered
 }
 
 
@@ -80,12 +81,17 @@ def _dec_or_none(raw, name: str, allow_blank: bool) -> str | None:
         raise SettingsError(f"{name} must be a decimal number.") from None
 
 
-def save_business(db, *, name: str, proposal_terms: str) -> dict:
+PAY_FIELDS = ("pay_check", "pay_zelle", "pay_app", "pay_link")  # ways to pay, each optional (2026-10-15)
+
+
+def save_business(db, *, name: str, proposal_terms: str, payment_instructions: str = "", **ways) -> dict:
     if not name.strip():
         raise SettingsError("Business name is required.")
     if not proposal_terms.strip():
         raise SettingsError("Proposal terms are required.")
-    value = {"name": name.strip(), "proposal_terms": proposal_terms.strip()}
+    value = {"name": name.strip(), "proposal_terms": proposal_terms.strip(),
+             "payment_instructions": payment_instructions.strip()[:500],
+             **{k: (ways.get(k) or "").strip()[:140] for k in PAY_FIELDS}}
     _put_group(db, "business", value)
     return value
 

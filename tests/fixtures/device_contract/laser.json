@@ -1,0 +1,9 @@
+{
+  "provider_id": "external-fixture",
+  "client_ref": "laser-fixture-0001",
+  "device_info": "CONTRACT FIXTURE: Bluetooth laser meter reading",
+  "measurements": [
+    {"key": "span.total", "label": "Total span", "value": "22.31",
+     "unit": "ft", "method": "laser", "confidence": "high"}
+  ]
+}

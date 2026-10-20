@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% set active_tab = 'create' %}
+{% block title %}Create{% endblock %}
+{% block content %}
+
+{% if pick %}
+{% set label, endpoint = picks[pick] %}
+<div class="page-band">
+  <div class="page-band-kicker">{{ label }}</div>
+  <h1>Which job?</h1>
+</div>
+{% if jobs %}
+<div class="menu-card">
+  {% for j in jobs %}
+  <a class="menu-row" href="{{ url_for(endpoint, slug=j.slug) }}">
+    <span><strong>{{ j.name }}</strong>{% if j.client %}<span class="muted">{{ j.client }}</span>{% endif %}</span>
+    <span class="list-row-action">Open</span>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="callout">
+  <span class="callout-title">No jobs yet</span>
+  Start a job first, then come back to {{ label | lower }}.
+</div>
+<a class="btn btn-primary btn-block" href="{{ url_for('jobs.new_job') }}">New job by hand</a>
+{% endif %}
+<p><a class="btn btn-quiet" href="{{ url_for('pages.create_menu') }}">Back to Create</a></p>
+
+{% else %}
+<div class="page-band"><h1>Create</h1></div>
+<div class="card" role="navigation" aria-label="Create">
+  <div class="action-list">
+    <a class="action-row" href="{{ url_for('pages.create_menu', for='text') }}">
+      <span class="action-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"></path></svg></span>
+      <span><strong>Quote from a text</strong><span class="muted">Paste the manager's message</span></span>
+    </a>
+    <a class="action-row" href="{{ url_for('pages.create_menu', for='photos') }}">
+      <span class="action-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"></rect><circle cx="12" cy="12.5" r="3.5"></circle><path d="M8 6l1.5-2h5L16 6"></path></svg></span>
+      <span><strong>Quote from photos</strong><span class="muted">Up to six move-out photos</span></span>
+    </a>
+    {% if has_walk %}
+    <a class="action-row" href="{{ url_for('pages.create_menu', for='walk') }}">
+      <span class="action-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></span>
+      <span><strong>Walk a unit and talk</strong><span class="muted">Say the work room by room</span></span>
+    </a>
+    {% endif %}
+    <a class="action-row" href="{{ url_for('jobs.new_job') }}">
+      <span class="action-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6"></path></svg></span>
+      <span><strong>New job by hand</strong><span class="muted">Pick the property, units, and work</span></span>
+    </a>
+    <a class="action-row" href="{{ url_for('admin.users') }}">
+      <span class="action-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16v10H9l-5 4z"></path><path d="M8 10h8"></path></svg></span>
+      <span><strong>Message a manager</strong><span class="muted">Goes to their portal and email</span></span>
+    </a>
+    <a class="action-row" href="{{ url_for('pages.create_menu', for='invoice') }}">
+      <span class="action-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"></path><path d="M9 8h6M9 12h6"></path></svg></span>
+      <span><strong>Invoice a finished unit</strong><span class="muted">Pick the job, then the unit</span></span>
+    </a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

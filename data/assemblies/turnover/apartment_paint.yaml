@@ -1,0 +1,53 @@
+# Apartment painting (rate card: unit type and package). Rate-card pack: lines are selling prices from the contractor's own rate card, added after margin.
+# Codes are priced by importing data/rate_cards/supreme_commercial_painters_2026-10-15.csv (or the contractor's own card).
+id: turnover.apartment_paint
+trade: turnover
+name: 'Apartment painting (rate card: unit type and package)'
+version: 1
+unit: unit
+pricing: rate
+sources:
+- id: card
+  title: Interior apartment painting service page
+  publisher: Supreme Commercial Painters
+  url: https://www.supremecommercialpainters.com/service-page/interior-apartment-painting
+  retrieved: '2026-10-15'
+  covers: price per unit by unit type and package; terms
+inputs:
+- key: unit_type
+  label: Unit type
+  type: choice
+  choices:
+  - studio
+  - 1x1
+  - 2x1
+  - 2x2
+  - 3x2
+  default: 2x1
+- key: package
+  label: Package (walls, walls and trim, walls trim and ceiling)
+  type: choice
+  choices:
+  - walls
+  - walls-trim
+  - walls-trim-ceiling
+  default: walls-trim
+- key: units
+  label: Number of units of this type
+  unit: ea
+  type: number
+  min: 0
+materials:
+- sku: RATE-APTPAINT-{package}-{unit_type}
+  qty: units
+  waste_pct: 0
+  rounding: none
+  source: card
+labor: []
+steps:
+- 'Paint only the walls (and trim or ceiling) on the work order. The property manager supplies the paint and primer.'
+- 'Cover carpet and vinyl before you start.'
+- 'Patch nail and screw holes. A hole bigger than 1/2 inch is a drywall repair: photograph it and tell the office.'
+- 'Cut in, then roll the walls. Do trim and ceilings only if the work order lists them.'
+- 'Walk the unit and check your work before you leave.'
+- 'Found work that is not on the order? Take a photo and send it as a problem; the office makes a change order.'

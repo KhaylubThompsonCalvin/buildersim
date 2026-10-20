@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Site capture · Manors Bid</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
+</head>
+<body class="phone-page">
+<main class="phone-wrap">
+  <header class="cw-band">
+    <div class="phone-brand">{% if company_name %}<span class="company-name">{{ company_name }}</span> {% endif %}<span class="product-name">Manors Bid</span> · site capture</div>
+    <h1>{{ job.name }}</h1>
+  </header>
+  <p class="muted" style="margin:14px 0 12px">Photos and sizes you send go to the office. Sizes wait there until the contractor confirms them.</p>
+
+  {% if sent %}<div class="phone-ok" role="status">Sent: {{ sent }}</div>{% endif %}
+  {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
+
+  <section class="card" style="margin-bottom: 12px" id="pm">
+    <div class="eyebrow">1 · Measure from a photo (recommended)</div>
+    <ol class="pm-steps" style="margin: 2px 0 10px; padding-left: 20px">
+      <li>Tape the printed measuring board flat on the same surface you are measuring.</li>
+      <li>Type the board's width and height below (once; this phone remembers them).</li>
+      <li>Take the photo with the whole board and both ends in view.</li>
+      <li>Tap the two ends of what you are measuring, then send.</li>
+    </ol>
+    <p class="muted" style="margin: 0 0 8px">No board? Choose something of known size on the same surface (a 4 x 8 sheet works best) and tap its 4 corners first.</p>
+    <div class="phone-grid">
+      <label style="grid-column: 1 / -1">Reference
+        <select id="pm-ref">
+          <option value="board">The printed measuring board</option>
+          {% for key, ref in references.items() %}<option value="{{ key }}">{{ ref[0] }}</option>{% endfor %}
+          <option value="custom">Something else (enter its size)</option>
+        </select>
+      </label>
+      <div id="pm-board-field" style="grid-column: 1 / -1">
+        <div class="phone-grid">
+          <label>Board width (mm)<input type="number" id="pm-board-w" placeholder="about 150" min="120" max="180" step="0.5" inputmode="decimal"></label>
+          <label>Board height (mm)<input type="number" id="pm-board-h" placeholder="about 210" min="170" max="250" step="0.5" inputmode="decimal"></label>
+        </div>
+        <small class="muted">Measure the outer edges of the squares with a ruler. Leave blank only for a quick try: sizes are then marked rough.</small>
+      </div>
+      <label id="pm-custom" style="display:none">Its size (in)
+        <span style="display:flex; gap:6px"><input type="number" id="pm-cw" placeholder="width" inputmode="decimal"><input type="number" id="pm-ch" placeholder="height" inputmode="decimal"></span>
+      </label>
+      <label>What
+        <select id="pm-kind">{% for k in kinds %}<option value="{{ k }}">{{ k | title }}</option>{% endfor %}</select>
+      </label>
+      <label id="pm-number-field">Which one (1, 2...) <input type="number" id="pm-number" min="1" max="30" value="1" inputmode="numeric"></label>
+      <label>Measuring <select id="pm-part"></select></label>
+    </div>
+    <label class="btn btn-primary phone-camera" style="margin-top:10px">Take the photo
+      <input id="pm-input" type="file" accept="image/*" capture="environment" hidden></label>
+    <div id="pm-stage" style="display:none; margin-top:10px">
+      <p id="pm-step" class="pm-step" aria-live="polite"></p>
+      <canvas id="pm-canvas" class="pm-canvas"></canvas>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn" type="button" id="pm-undo">Undo last tap</button>
+        <button class="btn btn-primary" type="button" id="pm-send" disabled>Send this size</button>
+      </div>
+    </div>
+    <p id="pm-status" class="muted" style="margin:8px 0 0" aria-live="polite"></p>
+  </section>
+
+  <section class="card" style="margin-bottom: 12px">
+    <div class="eyebrow">2 · Take photos</div>
+    <form id="photo-form" method="post" action="{{ url_for('phone.send_photo', token=token) }}" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label class="btn btn-primary phone-camera">
+        Open the camera
+        <input id="photo-input" type="file" name="photo" accept="image/*" capture="environment" hidden>
+      </label>
+      <input type="text" name="caption" id="photo-caption" maxlength="140" placeholder="What is this? (optional, e.g. north wall)" style="margin-top:8px">
+      <noscript><button class="btn" type="submit" style="margin-top:8px">Send photo</button></noscript>
+    </form>
+    <p id="photo-status" class="muted" style="margin: 8px 0 0" aria-live="polite">{{ photo_count }} photo{{ '' if photo_count == 1 else 's' }} on this job.</p>
+  </section>
+
+  <section class="card" style="margin-bottom: 12px">
+    <div class="eyebrow">3 · Send a size you measured</div>
+    <form method="post" action="{{ url_for('phone.send_measurement', token=token) }}" class="phone-measure">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="phone-grid">
+        <label>What
+          <select name="kind" id="kind">
+            {% for k in kinds %}<option value="{{ k }}">{{ k | title }}</option>{% endfor %}
+          </select>
+        </label>
+        <label id="number-field">Which one (1, 2...)
+          <input type="number" name="number" min="1" max="30" value="1" inputmode="numeric">
+        </label>
+        <label>Measuring
+          <select name="part" id="part"></select>
+        </label>
+        <label>Measured with
+          <select name="method">
+            <option value="manual">Tape measure</option>
+            <option value="laser">Laser measure</option>
+          </select>
+        </label>
+        <label>Feet
+          <input type="number" name="feet" min="0" step="1" inputmode="numeric" required>
+        </label>
+        <label>Inches
+          <input type="number" name="inches" min="0" max="11.99" step="0.25" inputmode="decimal" value="0">
+        </label>
+      </div>
+      <button class="btn btn-primary" type="submit" style="margin-top:10px; width:100%">Send this size</button>
+    </form>
+  </section>
+
+
+  <section class="card">
+    <div class="eyebrow">Sent from phones</div>
+    {% if measurements %}
+      <ul class="phone-list">
+      {% for m in measurements %}
+        <li><span>{{ m.label }}</span> <strong>{{ m.value }} {{ m.unit }}</strong>
+          <span class="badge {{ 'badge-confirmed' if m.usable else 'badge-gap' }}">{{ 'confirmed' if m.usable else 'waiting for the office' }}</span></li>
+      {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted" style="margin:0">Nothing yet.</p>
+    {% endif %}
+  </section>
+  <p class="muted" style="font-size:.78rem; margin-top: 12px">This link works for {{ job.name }} only and stops working when it expires or the contractor turns it off. Photos are shrunk on this phone before sending, which removes location data.</p>
+</main>
+<script>
+(function () {
+  var kinds = {{ kinds | tojson }};
+  var kind = document.getElementById("kind"), part = document.getElementById("part"),
+      number = document.getElementById("number-field");
+  function parts() {
+    var spec = kinds[kind.value]; part.innerHTML = "";
+    spec[0].forEach(function (p) { var o = document.createElement("option"); o.value = p; o.textContent = p; part.appendChild(o); });
+    number.style.display = spec[1] ? "" : "none";
+  }
+  kind.addEventListener("change", parts); parts();
+
+  // --- measure from a photo: taps on the photo, math on the server ---
+  var pmKind = document.getElementById("pm-kind"), pmPart = document.getElementById("pm-part"),
+      pmNum = document.getElementById("pm-number-field"), pmRef = document.getElementById("pm-ref"),
+      canvas = document.getElementById("pm-canvas"), ctx = canvas.getContext("2d"),
+      stage = document.getElementById("pm-stage"), step = document.getElementById("pm-step"),
+      send = document.getElementById("pm-send"), pmStatus = document.getElementById("pm-status"),
+      photo = null, blob = null, taps = [], mode = "taps", outline = null;
+  var NAMES = ["top-left corner of the reference", "top-right corner", "bottom-right corner",
+               "bottom-left corner", "first end of what you are measuring", "second end"];
+  var END_NAMES = ["first end of what you are measuring (on the board's surface)", "second end"];
+  function need() { return mode === "marker" ? 2 : 6; }
+  function pmParts() {
+    var spec = kinds[pmKind.value]; pmPart.innerHTML = "";
+    spec[0].forEach(function (p) { var o = document.createElement("option"); o.value = p; o.textContent = p; pmPart.appendChild(o); });
+    pmNum.style.display = spec[1] ? "" : "none";
+  }
+  pmKind.addEventListener("change", pmParts); pmParts();
+  pmRef.addEventListener("change", function () {
+    document.getElementById("pm-custom").style.display = pmRef.value === "custom" ? "" : "none";
+    document.getElementById("pm-board-field").style.display = pmRef.value === "board" ? "" : "none";
+  });
+  function boardSize(data) {
+    data.set("board_w_mm", document.getElementById("pm-board-w").value);
+    data.set("board_h_mm", document.getElementById("pm-board-h").value);
+  }
+  function findBoard() {
+    mode = "taps"; outline = null;
+    if (pmRef.value !== "board") { stage.style.display = ""; draw(); return; }
+    var data = new FormData();
+    data.set("_csrf", document.querySelector("#photo-form input[name=_csrf]").value);
+    boardSize(data);
+    data.set("photo", blob, "measure.jpg");
+    step.textContent = "Looking for the board..."; stage.style.display = "";
+    ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
+    fetch(location.pathname + "/marker-detect", {method: "POST", body: data, headers: {"Accept": "application/json"}})
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res.found) {
+          mode = "marker"; outline = res.outline;
+          pmStatus.textContent = "Board found (" + res.corners_found + " corners)." +
+            (res.scale === "measured" ? "" : " Board size not entered: the size will be rough.");
+        } else {
+          pmStatus.textContent = res.error ? res.error + " Or choose a reference above and tap its 4 corners." : res.message;
+          pmRef.value = "plywood"; pmRef.dispatchEvent(new Event("change"));
+        }
+        draw();
+      })
+      .catch(function () { pmStatus.textContent = "It did not send. Check the signal and try again."; draw(); });
+  }
+  function draw() {
+    ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
+    var r = Math.max(6, canvas.width / 120);
+    ctx.lineWidth = Math.max(2, canvas.width / 400);
+    if (mode === "marker") {
+      ctx.strokeStyle = "#2E7D46"; ctx.beginPath();
+      outline.forEach(function (p, i) { i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); });
+      ctx.closePath(); ctx.stroke();
+      if (taps.length === 2) {
+        ctx.strokeStyle = "#C62828"; ctx.beginPath(); ctx.moveTo(taps[0][0], taps[0][1]); ctx.lineTo(taps[1][0], taps[1][1]); ctx.stroke();
+      }
+      taps.forEach(function (p, i) {
+        ctx.fillStyle = "#C62828"; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = "#111"; ctx.font = "bold " + Math.round(r * 1.6) + "px sans-serif";
+        ctx.fillText(String(i + 1), p[0] + r * 1.2, p[1] - r * 1.2);
+      });
+      step.textContent = taps.length < 2 ? "Board found. Tap the " + END_NAMES[taps.length] + "." : "Ready. Check the dots, then send.";
+      send.disabled = taps.length !== 2;
+      return;
+    }
+    if (taps.length > 1) {
+      ctx.strokeStyle = "#F2B705"; ctx.beginPath();
+      taps.slice(0, Math.min(4, taps.length)).forEach(function (p, i) { i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); });
+      if (taps.length >= 4) ctx.closePath();
+      ctx.stroke();
+    }
+    if (taps.length === 6) {
+      ctx.strokeStyle = "#2E7D46"; ctx.beginPath(); ctx.moveTo(taps[4][0], taps[4][1]); ctx.lineTo(taps[5][0], taps[5][1]); ctx.stroke();
+    }
+    taps.forEach(function (p, i) {
+      ctx.fillStyle = i < 4 ? "#F2B705" : "#2E7D46";
+      ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = "#111"; ctx.font = "bold " + Math.round(r * 1.6) + "px sans-serif";
+      ctx.fillText(String(i + 1), p[0] + r * 1.2, p[1] - r * 1.2);
+    });
+    step.textContent = taps.length < 6 ? "Tap the " + NAMES[taps.length] + "." : "Ready. Check the dots, then send.";
+    send.disabled = taps.length !== 6;
+  }
+  canvas.addEventListener("click", function (e) {
+    if (!photo || taps.length >= need()) return;
+    var box = canvas.getBoundingClientRect();
+    taps.push([(e.clientX - box.left) * canvas.width / box.width, (e.clientY - box.top) * canvas.height / box.height]);
+    draw();
+  });
+  document.getElementById("pm-undo").addEventListener("click", function () { taps.pop(); if (photo) draw(); });
+  document.getElementById("pm-input").addEventListener("change", function (ev) {
+    var file = ev.target.files && ev.target.files[0]; if (!file) return;
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      // Board photos keep more pixels (more pixels per square, better detection); others stay 1600 px.
+      var board = pmRef.value === "board";
+      var max = board ? 3200 : 1600, scale = Math.min(1, max / Math.max(img.width, img.height));
+      canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      canvas.toBlob(function (b) {
+        blob = b; photo = new Image(); photo.onload = function () { taps = []; findBoard(); };
+        photo.src = URL.createObjectURL(b);
+      }, "image/jpeg", board ? 0.88 : 0.82);
+    };
+    img.src = url;
+  });
+  send.addEventListener("click", function () {
+    var data = new FormData();
+    data.set("_csrf", document.querySelector("#photo-form input[name=_csrf]").value);
+    data.set("kind", pmKind.value); data.set("part", pmPart.value);
+    data.set("number", document.getElementById("pm-number").value);
+    data.set("points", JSON.stringify(mode === "marker"
+      ? {mode: "marker", ends: taps.slice(0, 2), board_w_mm: document.getElementById("pm-board-w").value,
+         board_h_mm: document.getElementById("pm-board-h").value}
+      : {corners: taps.slice(0, 4), ends: taps.slice(4, 6),
+         image_w: canvas.width, image_h: canvas.height, reference: pmRef.value,
+         custom_w: document.getElementById("pm-cw").value, custom_h: document.getElementById("pm-ch").value}));
+    data.set("photo", blob, "measure.jpg");
+    pmStatus.textContent = "Measuring...";
+    fetch(location.pathname + "/photo-measure", {method: "POST", body: data, headers: {"Accept": "application/json"}})
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res.ok) { location.href = location.pathname + "?sent=" + encodeURIComponent(res.sent) + "#pm"; }
+        else { pmStatus.textContent = res.error; }
+      })
+      .catch(function () { pmStatus.textContent = "It did not send. Check the signal and try again."; });
+  });
+
+  var input = document.getElementById("photo-input"), status = document.getElementById("photo-status"),
+      form = document.getElementById("photo-form");
+  input.addEventListener("change", function () {
+    var file = input.files && input.files[0]; if (!file) return;
+    status.textContent = "Preparing the photo...";
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      var max = 1600, scale = Math.min(1, max / Math.max(img.width, img.height));
+      var c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(function (blob) {
+        var data = new FormData(form); data.set("photo", blob, "photo.jpg");
+        status.textContent = "Sending...";
+        fetch(form.action, {method: "POST", body: data, headers: {"Accept": "application/json"}})
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res.ok) { location.href = location.pathname + "?sent=Photo"; }
+            else { status.textContent = res.error; }
+          })
+          .catch(function () { status.textContent = "The photo did not send. Check the signal and try again."; });
+      }, "image/jpeg", 0.82);
+    };
+    img.onerror = function () { status.textContent = "That file is not a photo this page can read."; };
+    img.src = url;
+  });
+})();
+</script>
+<script>
+/* Remember the measured board size on this phone (2026-10-15): typed once, used for every photo. */
+(function () {
+  ["pm-board-w", "pm-board-h"].forEach(function (id) {
+    var el = document.getElementById(id); if (!el) return;
+    try { var v = localStorage.getItem("manors-" + id); if (v && !el.value) el.value = v; } catch (e) {}
+    el.addEventListener("change", function () { try { localStorage.setItem("manors-" + id, el.value); } catch (e) {} });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+# Turnover cleaning (rate card). Rate-card pack: lines are selling prices from the contractor's own rate card, added after margin.
+# Codes are priced by importing data/rate_cards/supreme_commercial_painters_2026-10-15.csv (or the contractor's own card).
+id: turnover.cleaning
+trade: turnover
+name: Turnover cleaning (rate card)
+version: 1
+unit: unit
+pricing: rate
+sources:
+- id: card
+  title: Apartment turnovers service page
+  publisher: Supreme Commercial Painters
+  url: https://www.supremecommercialpainters.com/service-page/apartment-turnovers
+  retrieved: '2026-10-15'
+  covers: cleaning price per unit type; heavy clean surcharge
+inputs:
+- key: unit_type
+  label: Unit type or level
+  type: choice
+  choices:
+  - spiff-only
+  - studio
+  - 1x1
+  - 2x1
+  - 2x2
+  - 3x2
+  default: 2x1
+- key: units
+  label: Number of units
+  unit: ea
+  type: number
+  min: 0
+- key: heavy_cleans
+  label: Units needing a heavy clean (photos required)
+  unit: ea
+  type: number
+  default: 0
+  min: 0
+materials:
+- sku: RATE-APTCLEAN-{unit_type}
+  qty: units
+  waste_pct: 0
+  rounding: none
+  source: card
+- sku: RATE-HEAVY-CLEAN
+  qty: heavy_cleans
+  waste_pct: 0
+  rounding: none
+  source: card
+labor: []
+steps:
+- 'Standard clean: vacuum, mop, wipe walls, window sills, and baseboards.'
+- 'Clean the kitchen cabinets and appliances, the bathroom cabinets, sink, toilet, tub or shower, and the heaters.'
+- 'Heavy mess (pet hair, grease, mildew)? Take photos first and send them to the office before cleaning.'
+- 'Wipe doors or clean blinds only if the work order lists them.'
+- 'Check the unit is ready for the next tenant on the day the office gave you.'

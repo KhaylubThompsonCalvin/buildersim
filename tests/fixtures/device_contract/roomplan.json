@@ -1,0 +1,13 @@
+{
+  "provider_id": "external-fixture",
+  "client_ref": "roomplan-fixture-0001",
+  "device_info": "CONTRACT FIXTURE: RoomPlan-shaped bridge output",
+  "measurements": [
+    {"key": "wall_a.length", "label": "Wall A - length", "value": "12.06",
+     "unit": "ft", "method": "lidar_roomplan", "confidence": "high"},
+    {"key": "wall_a.height", "label": "Wall A - height", "value": "9.0",
+     "unit": "ft", "method": "lidar_roomplan", "confidence": "high"},
+    {"key": "door_1.width", "label": "Door 1 - width", "value": "3.0",
+     "unit": "ft", "method": "lidar_roomplan", "confidence": "medium"}
+  ]
+}

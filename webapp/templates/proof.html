@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "components/office.html" import back_band %}
+{% from "components/proof_units.html" import proof_units %}
+{% set active_tab = 'jobs' %}
+{% block title %}Photo proof · {{ j.name }}{% endblock %}
+{% block content %}
+
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Photo proof per unit') }}
+<p class="muted">{{ j.name }}. The crew takes a before and an after photo of each unit, and a condition photo
+  before charging a heavy clean or a repair. The customer sees these photos in their portal.</p>
+
+{% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+
+{% if not p.units and not p.untagged %}
+<div class="card"><p class="muted" style="margin:0">No photos yet. Crew photos arrive here from their phone link.</p></div>
+{% else %}
+{% set office_url = url_for('measure.photo', slug=j.slug, photo_id='PHOTO_ID') %}
+{% macro office_photo(ph) %}{{ office_url | replace('PHOTO_ID', ph.public_id) }}{% endmacro %}
+{{ proof_units(p, stages, office_photo) }}
+{% endif %}
+
+{% if p.untagged %}
+<section class="card" style="margin-top:16px">
+  <div class="eyebrow">Photos without a unit ({{ p.untagged | length }}): the customer does not see these</div>
+  {% for ph in p.untagged %}
+  <form method="post" action="{{ url_for('jobs.proof_tag', slug=j.slug, photo_id=ph.public_id) }}" style="display:flex; gap:8px; align-items:center; margin-top:8px">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <a href="{{ office_photo(ph) }}" target="_blank" rel="noopener"><img src="{{ office_photo(ph) }}" alt="{{ ph.caption or 'Site photo' }}" style="width:96px; height:72px; object-fit:cover"></a>
+    <input type="text" name="unit" maxlength="24" placeholder="Unit" aria-label="Unit" style="max-width:110px">
+    <select name="stage" aria-label="Stage" style="max-width:260px">
+      {% for key, label in stages.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+    </select>
+    <button class="btn" type="submit">Add to proof</button>
+  </form>
+  {% endfor %}
+</section>
+{% endif %}
+
+<p style="margin-top:16px"><a href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the job</a></p>
+{% endblock %}

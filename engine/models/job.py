@@ -22,6 +22,8 @@ class MaterialLine(BaseModel):
     waste_pct: Decimal
     unit_cost: PriceRef
     extended: Decimal | None
+    #: A selling price from the contractor's rate card (added after margin), not a cost.
+    rate: bool = False
 
 
 class LaborLine(BaseModel):

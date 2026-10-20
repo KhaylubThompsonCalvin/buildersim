@@ -27,7 +27,8 @@ ALLOWED_UNITS = ("ft", "in", "sf", "lf", "m", "cm")
 MAX_ITEMS_PER_SUBMISSION = 50
 ALLOWED_ITEM_KEYS = {"key", "label", "value", "unit", "method", "confidence"}
 ALLOWED_METHODS = ("manual", "laser", "lidar_roomplan", "arcore_depth",
-                   "rgb_metric_depth", "imported_plan")
+                   "rgb_metric_depth", "imported_plan",
+                   "photo_marker_plane", "photo_reference_taps")
 ALLOWED_CONFIDENCES = ("high", "medium", "low")
 
 
@@ -48,6 +49,10 @@ class ProviderInfo:
     supported_methods: tuple[str, ...]
     device_requirements: str
     description: str
+    #: Arrives only from a native capture app holding a device credential
+    #: (never from the browser or the phone link). Production lists these on
+    #: the admin pages only, not on the contractor's measure page.
+    device_app: bool = False
 
     def __post_init__(self):
         assert self.type in PROVIDER_TYPES, self.type
@@ -226,6 +231,97 @@ class ExternalFixtureProvider:
                              device_info="external bridge fixture")
 
 
+class IosRoomPlanProvider:
+    """The REAL native iOS RoomPlan client (native/ios/BuilderSimCapture)
+    submits through the device ingestion API under this provider id.
+    NOT simulated: it stays available in production. Nothing on the
+    server can run it; measurements only ever arrive FROM the device,
+    land unverified behind the confirm/correct gate, and physical
+    accuracy remains an owner-device acceptance, never a code claim."""
+
+    info = ProviderInfo(
+        id="ios-roomplan", type="external_device",
+        label="iOS RoomPlan (LiDAR)", version="1",
+        simulated=False, available=True, requires_confirmation=True,
+        supported_units=("ft", "m"),
+        supported_methods=("lidar_roomplan",),
+        device_requirements="iPhone Pro / iPad Pro with LiDAR, iOS 17+",
+        description="Room sizes sent by the iPhone or iPad capture app through a device credential.",
+        device_app=True)
+
+    def capture(self, payload: dict) -> CaptureResult:
+        raise MeasurementError(
+            "ios-roomplan captures arrive from the device through the "
+            "ingestion API; the server cannot run this provider.")
+
+
+class AndroidArCoreProvider:
+    """The REAL native Android ARCore Depth client
+    (native/android/BuilderSimCapture) submits through the device
+    ingestion API under this provider id. NOT simulated: available in
+    production; ingestion-only (the server cannot run it); everything
+    lands unverified behind the confirm/correct gate; physical accuracy
+    remains an owner-device acceptance, never a code claim."""
+
+    info = ProviderInfo(
+        id="android-arcore", type="external_device",
+        label="Android ARCore Depth", version="1",
+        simulated=False, available=True, requires_confirmation=True,
+        supported_units=("ft", "m"),
+        supported_methods=("arcore_depth",),
+        device_requirements="ARCore-supported Android 7.0+ phone with "
+                            "Depth API support",
+        description="Point-to-point sizes sent by the Android capture app through a device credential.",
+        device_app=True)
+
+    def capture(self, payload: dict) -> CaptureResult:
+        raise MeasurementError(
+            "android-arcore captures arrive from the device through the "
+            "ingestion API; the server cannot run this provider.")
+
+
+class PhoneLinkProvider:
+    """A phone's browser opened through a phone capture link
+    (services/phone.py): sizes read off a tape or laser on site, sent from
+    the phone, unverified until the contractor confirms them. Photos travel
+    the same link but are not measurements."""
+
+    info = ProviderInfo(
+        id="phone-link", type="external_device",
+        label="Phone link (any phone)", version="1",
+        simulated=False, available=True, requires_confirmation=True,
+        supported_units=("ft",),
+        supported_methods=("manual", "laser"),
+        device_requirements="any phone with a browser and a camera",
+        description="A job link opened on a phone: photos and sizes, no app install.")
+
+    def capture(self, payload: dict) -> CaptureResult:
+        raise MeasurementError(
+            "phone-link sizes arrive from the phone page; the server cannot run it.")
+
+
+class PhotoReferenceProvider:
+    """One photo of a flat surface with a known-size reference on it, measured
+    by planar perspective correction. Two methods (2026-10-14):
+    photo_marker_plane, a printed ChArUco board found automatically
+    (services/marker_measure.py), and photo_reference_taps, four tapped corners
+    of a known-size object (services/photo_measure.py). Always unverified until
+    a person confirms it."""
+
+    info = ProviderInfo(
+        id="photo-reference", type="photo_plane",
+        label="Photo with a printed board or a known-size reference", version="2",
+        simulated=False, available=True, requires_confirmation=True,
+        supported_units=("ft",),
+        supported_methods=("photo_reference_taps", "photo_marker_plane"),
+        device_requirements="any phone camera; the printed board, or a reference of known size, on the same surface",
+        description="The server finds the printed board, or uses the tapped reference corners, and computes the size from the two tapped ends.")
+
+    def capture(self, payload: dict) -> CaptureResult:
+        raise MeasurementError(
+            "photo-reference sizes arrive from the phone page; the server cannot run it.")
+
+
 # --- registry ----------------------------------------------------------------
 
 _REGISTRY: dict[str, object] = {}
@@ -254,6 +350,10 @@ register(ManualMeasurementProvider())
 register(SimulatedRoomScanProvider())
 register(ImportedMeasurementProvider())
 register(ExternalFixtureProvider())
+register(IosRoomPlanProvider())
+register(AndroidArCoreProvider())
+register(PhoneLinkProvider())
+register(PhotoReferenceProvider())
 
 
 # --- ingestion (the one write path) ------------------------------------------

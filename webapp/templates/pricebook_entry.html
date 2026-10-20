@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% from "components/macros.html" import confidence_badge %}
+{% from "components/macros.html" import confidence_badge, sample_tag %}
 {% set active_tab = 'pricebook' %}
 {% block title %}{{ e.sku }}{% endblock %}
 {% block content %}
 
+{% from "components/office.html" import back_band %}
+{{ back_band(url_for('pages.price_book'), 'Price book', e.sku) }}
 <div class="row">
-  <h1 style="margin:0"><span class="mono">{{ e.sku }}</span></h1>
-  <span class="spacer"></span>
-  {{ confidence_badge(e.confidence) }}
+  {{ confidence_badge(e.confidence) }} {{ sample_tag('book:' ~ (e.supplier or ''), demo_notice) }}
   {% if not e.active %}<span class="badge badge-unresolved"><span class="tick"></span>inactive</span>{% endif %}
   {% if status.stale %}<span class="badge badge-stale"><span class="tick"></span>stale</span>{% endif %}
 </div>
-<p class="muted">{{ e.item }} · {{ status.reason }} ·
+<p class="office-lede"><strong>{{ e.item }}</strong> · {{ status.reason }} ·
   source <span class="src">{{ status.source }}</span> ·
   staleness window {{ status.window }} days</p>
 

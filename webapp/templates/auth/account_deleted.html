@@ -1,0 +1,12 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Account deleted{% endblock %}
+{% block door %}
+  <div>
+    <h1>Account deleted</h1>
+    <p class="auth-lede">Your account has been deleted and you have been signed out. A
+      confirmation email is on its way.</p>
+  </div>
+  <div class="auth-links">
+    <a href="{{ url_for('auth.login') }}">Back to log in</a>
+  </div>
+{% endblock %}

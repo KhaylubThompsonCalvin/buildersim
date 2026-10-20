@@ -1,37 +1,169 @@
 {% extends "base.html" %}
-{% from "components/macros.html" import money, confidence_badge, status_badge, quality_meter, provenance %}
+{% from "components/macros.html" import money, confidence_badge, status_badge, quality_meter, provenance, sample_tag, unit_tag %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'jobs' %}
 {% block title %}{{ j.name }}{% endblock %}
 {% block content %}
 
-<div class="row" style="margin-bottom: 4px">
-  <h1 style="margin:0">{{ j.name }}</h1>
-  <span class="spacer"></span>
-  {{ status_badge(j.status) }}
-</div>
-<p class="muted">{{ j.client or 'No customer set' }} · ZIP {{ j.job.site_zip }}
-  · revision {{ j.revision_number }} of {{ j.revisions | length }}, priced {{ j.priced_on.isoformat() }}</p>
+{{ back_band(url_for('jobs.job_list'), 'Jobs', j.name, kicker='Price version ' ~ j.revision_number ~ ' of ' ~ (j.revisions | length) ~ ', priced ' ~ j.priced_on.isoformat()) }}
 
-<div class="btn-row" style="margin: 12px 0 18px">
-  <a class="btn" href="{{ url_for('measure.measure', slug=j.slug) }}">Measure</a>
-  <a class="btn" href="{{ url_for('jobs.lineage', slug=j.slug) }}">Lineage</a>
-  <a class="btn" href="{{ url_for('jobs.revisions', slug=j.slug) }}">Revisions</a>
-  <a class="btn" href="{{ url_for('jobs.steps', slug=j.slug) }}">Field steps</a>
-  <a class="btn" href="{{ url_for('jobs.actuals', slug=j.slug) }}">Actuals</a>
-  <a class="btn btn-primary" href="{{ url_for('jobs.proposal', slug=j.slug) }}">Client proposal</a>
+<div class="job-head">
+  <div class="job-head-facts">
+    <p class="muted">Customer: {{ j.client or 'not set' }}
+      {%- if progress.portal_email %} · portal access: {{ progress.portal_email }}
+      {%- else %} · <a href="{{ url_for('admin.users') }}">give the customer portal access</a>{% endif %}
+      · ZIP {{ j.job.site_zip }}</p>
+    {% if units %}<div class="unit-tags">{% for u in units %}{{ unit_tag(u.number, u.size) }}{% endfor %}</div>{% endif %}
+  </div>
+  <form method="post" action="{{ url_for('jobs.set_status', slug=j.slug) }}" class="row status-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label class="sr-only" for="job-status">Job status</label>
+    <select id="job-status" name="status">
+      {% for s, words in [('draft', 'Draft'), ('bid', 'Bid sent'), ('won', 'Won'), ('lost', 'Lost'), ('complete', 'Complete')] %}
+        <option value="{{ s }}" {{ 'selected' if j.status == s }}>{{ words }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-quiet" type="submit">Set status</button>
+  </form>
 </div>
 
-<div class="grid-2" style="align-items: start">
+{# ---- the bottom line: always visible (sticky), then the one next action ---- #}
+{% set open_gaps = j.report.gaps | selectattr('kind', 'in', ['unresolved', 'seed', 'setting']) | list | length %}
+<div class="priceline" role="status" aria-label="Price summary">
+  {% if j.rollup.cost_only %}
+    <span><span class="pl-label">Direct cost</span> {{ money(j.rollup.direct_cost) }}</span>
+    <span class="pl-warn">COST ONLY, not a price: {{ j.rollup.cost_only_reason }}</span>
+  {% else %}
+    <span class="pl-total-row"><span class="pl-label">Total</span> {{ money(j.rollup.total, 'pl-total') }}</span>
+    <span class="pl-price"><span class="pl-label">Price</span> {{ money(j.rollup.price) }}</span>
+  {% endif %}
+  <span class="pl-evidence {{ 'pl-gap' if open_gaps }}">{{ j.report.resolved_lines }} of {{ j.report.total_lines }} numbers sourced{% if open_gaps %} · {{ open_gaps }} still need{{ 's' if open_gaps == 1 }} a source (left out of the total){% endif %}</span>
+  <a class="pl-link" href="{{ url_for('jobs.lineage', slug=j.slug) }}">Where the numbers come from</a>
+</div>
+
+{% set nxt = progress.next %}
+<div class="next-card">
+  {% if nxt == 'measure' %}
+    {% if j.measurements | selectattr('usable') | list %}
+    <a class="btn btn-primary btn-block" href="{{ url_for('measure.measure', slug=j.slug) }}">Next: turn measurements into work</a>
+    {% else %}
+    <a class="btn btn-primary btn-block" href="{{ url_for('measure.measure', slug=j.slug) }}">Next: measure the space</a>
+    {% endif %}
+  {% elif nxt == 'estimate' %}
+    <a class="btn btn-primary btn-block" href="{{ url_for('jobs.proposal', slug=j.slug) }}">Next: see what the proposal still needs</a>
+  {% elif nxt == 'proposal' %}
+    <a class="btn btn-primary btn-block" href="{{ url_for('jobs.proposal', slug=j.slug) }}">Next: review the proposal</a>
+  {% elif nxt == 'actuals' %}
+    <a class="btn btn-primary btn-block" href="{{ url_for('jobs.actuals', slug=j.slug) }}">Next: record actual costs</a>
+  {% else %}
+    <a class="btn btn-primary btn-block" href="{{ url_for('schedule.job_schedule', slug=j.slug) }}">Next: open the schedule</a>
+  {% endif %}
+</div>
+
+<nav class="jobsteps" aria-label="Job steps">
+  {% for s in progress.steps %}
+  <a class="jobstep {{ s.state }} {{ 'here' if s.key == 'estimate' }}" href="{{ url_for(s.endpoint, slug=j.slug) }}"
+     {% if s.key == 'estimate' %}aria-current="page"{% endif %}>
+    <span class="num">{{ loop.index }}</span>
+    <span><strong>{{ s.title }}</strong><span class="status">{{ s.status }}</span></span>
+  </a>
+  {% endfor %}
+</nav>
+
+{% if pending_change or change_orders %}
+<div class="callout price-update-note" role="status" aria-label="Change orders">
+  <span>
+  {% for co in change_orders %}<strong>Change order {{ co.number }}</strong> ({{ co.status }}{% if co.signer_name %}, signed by {{ co.signer_name }}{% endif %}): {{ co.reason }}{% if not loop.last %} · {% endif %}{% endfor %}
+  {% if pending_change %}{% if change_orders %} · {% endif %}The scope changed since the customer signed.{% endif %}
+  </span>
+  {% if pending_change %}<a class="btn" href="{{ url_for('jobs.change_order_new', slug=j.slug) }}">Send a change order</a>{% endif %}
+</div>
+{% endif %}
+{% set changed = price_changes(j) %}
+{% if changed %}
+<div class="callout price-update-note" role="status">
+  <span><strong>{{ changed | length }} price{{ '' if changed | length == 1 else 's' }} changed</strong> since this version was priced. The estimate keeps its prices until you apply the new ones.</span>
+  <a class="btn" href="{{ url_for('jobs.price_updates', slug=j.slug) }}">Review the changes</a>
+</div>
+{% endif %}
+{% set mkt = market_context(j) %}
+{% if mkt and mkt.lines %}
+<div class="callout price-update-note" role="status" aria-label="Market context">
+  <span><strong>Market context:</strong> {{ mkt.series_label }} ({{ mkt.series_id }}), latest {{ mkt.latest.strftime('%b %Y') }} = {{ mkt.latest_value }}{% if mkt.preliminary %} (preliminary){% endif %}.
+    {% if mkt.oldest %}Since the oldest material quote ({{ mkt.oldest.quoted_on.strftime('%b %Y') }}) the index moved <strong>{{ '+' if mkt.oldest.drift.pct_change > 0 }}{{ mkt.oldest.drift.pct_change }}%</strong>.{% endif %}
+    {% if mkt.gaps %}{{ mkt.gaps }} line{{ '' if mkt.gaps == 1 else 's' }} quoted in a month the index does not cover (gap).{% endif %}
+    {% if mkt.preliminary %}{{ mkt.preliminary_range }} are preliminary: BLS revises these values for up to 4 months after first publication, so the change can move after the next import.{% endif %}
+    Prices on this estimate are not changed; this is context for deciding when to re-quote.
+    <span class="src" style="display:block; margin-top:4px">{{ mkt.attribution }}</span></span>
+  <a class="btn" href="{{ url_for('jobs.lineage', slug=j.slug) }}">Per line</a>
+</div>
+{% endif %}
+
+{% set crew = crew_progress(j) %}
+{% if crew.steps_done or crew.hours or crew.issues or crew.running %}
+<section class="job-section crew-card" id="crew" aria-labelledby="h-crew">
+  <h2 id="h-crew">From the crew</h2>
+  <div class="crew-stats">
+    <span><strong>{{ crew.steps_done }} of {{ crew.steps_total }}</strong> steps done</span>
+    <span><strong>{{ crew.hours }} h</strong> logged{% if crew.hours_estimated %} of {{ crew.hours_estimated }} h estimated{% endif %}</span>
+    {% if crew.running %}<span class="text-done">{{ crew.running }} timer{{ '' if crew.running == 1 else 's' }} running</span>{% endif %}
+  </div>
+  {% for i in crew.issues %}
+    <div class="crew-issue">
+      {% if i.photo %}<a href="{{ url_for('measure.photo', slug=j.slug, photo_id=i.photo.public_id) }}" target="_blank" rel="noopener"><img class="crew-thumb" src="{{ url_for('measure.photo', slug=j.slug, photo_id=i.photo.public_id) }}" alt="Photo of the problem"></a>{% endif %}
+      <span style="flex:1"><strong>Problem:</strong> {{ i.note }} <span class="src">{{ i.created_at.strftime('%b %d %I:%M %p') }} UTC</span></span>
+      <form method="post" action="{{ url_for('crew.resolve_issue', slug=j.slug, issue_id=i.public_id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn" type="submit">Resolved</button>
+      </form>
+    </div>
+  {% endfor %}
+  <p class="muted" style="margin: 6px 0 0">Photos from the crew are on the <a href="{{ url_for('measure.measure', slug=j.slug) }}#phone">Measure page</a>; hours are in <a href="{{ url_for('jobs.actuals', slug=j.slug) }}">Actual costs</a>.</p>
+</section>
+{% endif %}
+
+{% if units %}
+<section class="job-section" aria-labelledby="h-units">
+  <h2 id="h-units">Units</h2>
+  {% for u in units %}
+  <div class="unit-card">
+    <div class="unit-card-top">
+      {{ unit_tag(u.number, u.size) }}
+      {% if u.subtotal is not none %}{{ money(u.subtotal) }}{% else %}<span class="muted">priced with the whole job</span>{% endif %}
+    </div>
+    <div class="unit-card-work">{% for ln in u.lines %}{{ ln.name }}{% if ln.details %} ({{ ln.details }}){% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</div>
+    {% if u.unpriced %}<div class="text-attention">{{ u.unpriced }} line{{ 's' if u.unpriced != 1 }} without a rate-card amount, so this unit has no subtotal of its own. <a href="{{ url_for('pages.price_book') }}">Open the price book</a></div>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<div class="job-adds">
+  <a href="{{ url_for('items.choose', slug=j.slug) }}">+ Add work</a>
+  <a href="{{ url_for('jobs.draft_from_request', slug=j.slug) }}">Draft from a request</a>
+  <a href="{{ url_for('jobs.walk_unit', slug=j.slug) }}">Walk a unit and talk</a>
+</div>
+
+<div class="grid-2 job-grid">
 
   {# ---- left: work items ---- #}
   <div>
+    <h2 class="job-col-head">Work and its numbers</h2>
     {% for item in j.job.work_items %}
     <section class="card">
+      {% set sub = namespace(total=0, missing=0) %}
+      {% for line in item.material_lines %}{% if line.extended is none %}{% set sub.missing = sub.missing + 1 %}{% else %}{% set sub.total = sub.total + line.extended %}{% endif %}{% endfor %}
+      {% for line in item.labor_lines %}{% if line.extended is none %}{% set sub.missing = sub.missing + 1 %}{% else %}{% set sub.total = sub.total + line.extended %}{% endif %}{% endfor %}
       <div class="row">
-        <h2 style="margin:0">{{ item.name }}</h2>
+        <h3 style="margin:0">{{ item.name }}</h3>
         <span class="spacer"></span>
-        <span class="src">{{ item.assembly_id }}</span>
+        {% if item.valid %}
+        <span class="item-subtotal" title="Materials plus burdened labor for this item, before overhead, contingency, and margin">
+          direct cost {{ money(sub.total) }}{% if sub.missing %} <span class="gap-slot">+ {{ sub.missing }} unsourced</span>{% endif %}
+        </span>
+        {% endif %}
       </div>
+      <div class="src" style="margin-top:2px" title="{{ item.assembly_id }}">{{ (store.assembly(item.assembly_id).name if store.assembly(item.assembly_id) else item.assembly_id).split(' (')[0] }}</div>
       {% if not item.valid %}
         <div class="cost-only" style="margin-top:10px">Excluded - {{ item.error }}</div>
       {% else %}
@@ -45,7 +177,7 @@
             <td>{{ line.description }}<div class="src">{{ line.sku }}</div></td>
             <td class="num">{{ line.qty }} {{ line.unit }}</td>
             <td class="num">{{ money(line.extended) }}</td>
-            <td>{{ confidence_badge(line.unit_cost.confidence) }}</td>
+            <td>{{ confidence_badge(line.unit_cost.confidence) }} {{ sample_tag(line.unit_cost.source, demo_notice) }}</td>
           </tr>
           {% endfor %}
           {% for line in item.labor_lines %}
@@ -53,7 +185,7 @@
             <td>{{ line.trade }}<div class="src">SOC {{ line.soc_code }}</div></td>
             <td class="num">{{ line.hours }} hr</td>
             <td class="num">{{ money(line.extended) }}</td>
-            <td>{{ confidence_badge(line.base_wage.confidence) }}</td>
+            <td>{{ confidence_badge(line.base_wage.confidence) }} {{ sample_tag(line.base_wage.source, demo_notice) }}</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -64,19 +196,20 @@
     {% else %}
     <div class="empty">
       <p><strong>No work items yet.</strong></p>
-      <p>Measure the space, confirm the numbers, and the estimate builds from there.</p>
-      <a class="btn btn-primary" href="{{ url_for('measure.measure', slug=j.slug) }}">Start measuring</a>
+      <p>Measure the space, or add the kind of work and type its sizes.</p>
+      <a class="btn" href="{{ url_for('measure.measure', slug=j.slug) }}">Start measuring</a>
+      <a class="btn" href="{{ url_for('items.choose', slug=j.slug) }}">+ Add work</a>
     </div>
     {% endfor %}
 
     {% if j.report.gaps %}
-    <section class="card flat" style="border-color: var(--gap)">
-      <div class="eyebrow" style="color: var(--gap)">Gaps: excluded from the totals, never guessed</div>
+    <section class="callout-attention job-gaps">
+      <span class="callout-title">Gaps: excluded from the totals, never guessed</span>
       <div class="stack">
         {% for gap in j.report.gaps %}
         <div class="row" style="align-items: baseline">
           <span class="badge badge-{{ 'stale' if gap.kind == 'stale' else 'gap' }}"><span class="tick"></span>{{ gap.kind }}</span>
-          <span style="font-size: .85rem"><strong>{{ gap.where }}</strong> - {{ gap.detail }}</span>
+          <span style="font-size: 14px"><strong>{{ gap.where }}</strong> - {{ gap.detail }}</span>
         </div>
         {% endfor %}
       </div>
@@ -84,16 +217,26 @@
     {% endif %}
   </div>
 
-  {# ---- right: the roll-up (internal economics) ---- #}
+  {# ---- right: the roll-up (internal economics), then the job's tools ---- #}
   <div>
     <section class="card">
       <div class="eyebrow">Internal: never shown to the client</div>
+      {% if demo_notice and uses_samples(j) %}<div class="sample-note" role="note">{{ sample_note(j) }}</div>{% endif %}
       {% if not j.rollup.cost_only and j.report.resolved_lines == 0 %}
       <div class="cost-only" style="margin-bottom: 10px">
         Nothing sourced yet: every line is an open gap, so these totals are
         empty arithmetic, not a price.
       </div>
       {% endif %}
+      {% set rate_only = j.rollup.flat_rate and j.rollup.direct_cost == 0 and not j.rollup.cost_only %}
+      {% if rate_only %}
+      <div class="rollup">
+        <div class="line total"><span class="label">Rate-card work</span>{{ money(j.rollup.flat_rate, 'big') }}</div>
+        <p class="muted" style="margin: 2px 0 8px">Your published prices, exactly as on your rate card: no markup is added.</p>
+        <div class="line"><span class="label">Tax</span>{{ money(j.rollup.tax) }}</div>
+        <div class="line"><span class="label">Total</span>{{ money(j.rollup.total) }}</div>
+      </div>
+      {% else %}
       <div class="rollup">
         <div class="line"><span class="label">Materials</span>{{ money(j.rollup.material_cost) }}</div>
         <div class="line"><span class="label">Labor (burdened)</span>{{ money(j.rollup.labor_cost) }}</div>
@@ -101,7 +244,7 @@
         {% if j.rollup.cost_only %}
           <div class="cost-only" style="margin-top: 12px">
             COST ONLY - not a price<br>
-            <span style="font-weight: 400; font-size: .85rem">{{ j.rollup.cost_only_reason }}</span>
+            <span style="font-weight: 400; font-size: 14px">{{ j.rollup.cost_only_reason }}</span>
           </div>
           <p class="muted" style="margin-top:8px">No industry average is substituted.
             <a href="{{ url_for('pages.settings') }}">Fix in settings</a></p>
@@ -112,10 +255,17 @@
           <div class="line total"><span class="label">Price</span>{{ money(j.rollup.price, 'big') }}</div>
           <p class="muted" style="margin: 2px 0 0; text-align: right">
             margin {{ '{:.1%}'.format(j.rollup.margin_pct) }} · equivalent markup {{ '{:.1%}'.format(j.rollup.equivalent_markup_pct) }}</p>
+            {% from "components/macros.html" import explain %}
+            {{ explain("What does this mean?",
+               "Margin is the part of the sale price left after the
+                estimated job costs. Markup is the same money expressed
+                as a percentage ON TOP of cost; both numbers describe
+                one price.") }}
           <div class="line"><span class="label">Tax</span>{{ money(j.rollup.tax) }}</div>
           <div class="line"><span class="label">Total</span>{{ money(j.rollup.total) }}</div>
         {% endif %}
       </div>
+      {% endif %}
     </section>
 
     <section class="card">
@@ -126,6 +276,19 @@
         <a href="{{ url_for('jobs.lineage', slug=j.slug) }}">Where did these numbers come from?</a>
       </p>
     </section>
+
+    {% set sched = progress.steps | selectattr('key', 'equalto', 'schedule') | first %}
+    <h2 class="job-col-head">On this job</h2>
+    <nav class="job-tools" aria-label="Job tools">
+      <a href="{{ url_for('schedule.job_schedule', slug=j.slug) }}"><span>Crew and schedule</span><span class="muted">{{ sched.status }}</span></a>
+      <a href="{{ url_for('jobs.proof_page', slug=j.slug) }}"><span>Photo proof per unit</span><span class="muted">Before and after</span></a>
+      <a href="{{ url_for('jobs.invoice_new', slug=j.slug) }}"><span>Bill a unit (invoice)</span><span class="muted">{{ (invoices or []) | length }} sent</span></a>
+      {% for inv in invoices or [] %}<a href="{{ url_for('jobs.invoice_view', slug=j.slug, number=inv.number) }}" class="job-tools-sub"><span>Invoice {{ inv.number }} · unit {{ inv.unit }}</span><span class="muted">{{ inv.status }}</span></a>{% endfor %}
+      <a href="{{ url_for('jobs.steps', slug=j.slug) }}"><span>Field steps for the crew</span></a>
+      <a href="{{ url_for('jobs.job_sheet', slug=j.slug) }}"><span>Printable job sheet</span></a>
+      <a href="{{ url_for('jobs.revisions', slug=j.slug) }}"><span>Price history (reprice)</span><span class="muted">version {{ j.revision_number }}</span></a>
+      <a href="{{ url_for('jobs.actuals', slug=j.slug) }}"><span>Actual costs</span></a>
+    </nav>
   </div>
 </div>
 

@@ -1,0 +1,16 @@
+{
+  "client_ref": "arcore-00000000-0000-4000-8000-000000000002",
+  "device_info": "CONTRACT FIXTURE: BuilderSim Capture Android example output",
+  "measurements": [
+    {"confidence": "medium", "key": "span_1",
+     "label": "Span 1 (point to point)", "method": "arcore_depth",
+     "unit": "ft", "value": "12.382"},
+    {"confidence": "medium", "key": "span_2",
+     "label": "Span 2 (point to point)", "method": "arcore_depth",
+     "unit": "ft", "value": "8.005"},
+    {"confidence": "low", "key": "span_3",
+     "label": "Span 3 (point to point)", "method": "arcore_depth",
+     "unit": "ft", "value": "2.667"}
+  ],
+  "provider_id": "android-arcore"
+}

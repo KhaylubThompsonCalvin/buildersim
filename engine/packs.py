@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import pathlib
+import re
 
 import yaml
 
@@ -43,9 +44,25 @@ def _validate(assembly: Assembly, label: str) -> None:
     if not assembly.materials and not assembly.labor:
         raise PackError(f"{label}: assembly must declare materials or labor")
 
-    keys = assembly.input_keys
+    declared = {src.id for src in assembly.sources}
+    if assembly.sources:                                  # never invent a number: every quantity cites its source
+        for spec in assembly.materials:
+            if not spec.source:
+                raise PackError(f"{label}: material {spec.sku} must cite a source (the pack declares sources)")
+            if spec.source not in declared:
+                raise PackError(f"{label}: material {spec.sku} cites unknown source {spec.source!r}")
+
+    texts = {i.key for i in assembly.inputs if i.type == "choice" and any(isinstance(c, str) for c in (i.choices or []))}
+    keys = assembly.input_keys - texts                   # text choices may fill material codes, never formulas
     used: set[str] = set()
     for spec in assembly.materials:
+        for name in re.findall(r"\{(\w+)\}", spec.sku):
+            if name not in texts:
+                raise PackError(f"{label}: material {spec.sku}: placeholder {{{name}}} must be a text choice input")
+            used.add(name)
+        for name in texts:
+            if re.search(rf"{name}", spec.qty):
+                raise PackError(f"{label}: material {spec.sku}: text input {name!r} cannot be used in a formula")
         used |= _compile(spec.qty, keys, label, f"material {spec.sku}").names
     for spec in assembly.labor:
         used |= _compile(spec.quantity, keys, label, f"labor {spec.trade}").names

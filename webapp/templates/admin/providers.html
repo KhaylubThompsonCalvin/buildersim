@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'admin' %}
 {% block title %}Measurement providers{% endblock %}
 {% block content %}
-<h1>Measurement providers</h1>
+{{ back_band(url_for('admin.home'), 'More', 'Measurement providers') }}
 <p class="muted">Every way a measurement can enter the system. Provider
   output is evidence: nothing feeds an estimate until a person confirms or
-  corrects it (manual entry excepted, where the person is the source).
+  corrects it (manual entry excepted, where the person is the source).{% if config.DEMO_MODE %}
   Real camera, LiDAR, and laser integrations will register here without the
-  application changing shape.</p>
+  application changing shape.{% endif %}</p>
 
 {% for row in rows %}
 <section class="card">

@@ -19,7 +19,12 @@ EXPECTED_TABLES = {
     "users", "auth_tokens", "messages", "email_events", "jobs",
     "job_settings", "measurements", "work_items", "bid_revisions",
     "price_book", "price_book_history", "price_cache", "actuals",
-    "capture_sessions", "app_settings", "alembic_version",
+    "material_price_observations", "provider_events",
+    "market_index_observations",
+    "capture_sessions", "device_credentials", "crew_members",
+    "schedule_blocks", "schedule_assignments", "app_settings",
+    "proposal_approvals", "phone_links", "job_photos", "crew_links", "step_checks",
+    "time_entries", "job_issues", "change_orders", "invoices", "measure_checks", "alembic_version",
 }
 
 
@@ -206,3 +211,23 @@ def test_populated_database_upgrades_stepwise_from_first_revision(tmp_path):
         assert row[1] == 1
         assert row[2] is not None
     engine.dispose()
+
+
+def test_backup_restore_cycle(db_path, app):
+    """The documented restore flow: back up, damage, copy the backup over,
+    reopen intact."""
+    from sqlalchemy import text
+    dest = backup_database(str(db_path), label="restore-test")
+    engine = make_engine(str(db_path))
+    with engine.connect() as conn:
+        conn.execute(text("UPDATE jobs SET name = 'DAMAGED'"))
+        conn.commit()
+    engine.dispose()
+    app.extensions["db_engine"].dispose()
+    shutil.copy2(dest, db_path)
+    engine = make_engine(str(db_path))
+    with engine.connect() as conn:
+        names = [r[0] for r in conn.execute(text("SELECT name FROM jobs"))]
+    engine.dispose()
+    assert "DAMAGED" not in names
+    assert any("Kitchen remodel" in n for n in names)

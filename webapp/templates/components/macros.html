@@ -12,6 +12,15 @@
   <span class="badge badge-{{ confidence }}"><span class="tick"></span>{{ confidence }}</span>
 {%- endmacro %}
 
+{#- Demo mode only: values whose source is the fictional sample supplier
+    (Golden, from webapp/demo_data) or the stored BLS wage file (not a live
+    lookup) wear a SAMPLE tag. Display only; sources and math are unchanged. -#}
+{% macro sample_tag(source, demo) -%}
+  {%- if demo and source and (source.startswith('book:Golden') or source.startswith('bls:')) -%}
+  <span class="badge badge-sim" title="{{ 'Stored sample wage file, not a live BLS lookup' if source.startswith('bls:') else 'Fictional sample supplier, not a real quote' }}">SAMPLE</span>
+  {%- endif -%}
+{%- endmacro %}
+
 {% macro status_badge(status) -%}
   <span class="badge badge-status-{{ status }}">{{ status }}</span>
 {%- endmacro %}
@@ -22,6 +31,16 @@
 
 {% macro sim_badge() -%}
   <span class="badge badge-sim">SIMULATED</span>
+{%- endmacro %}
+
+{# Plain-language contextual help: progressive disclosure in place.
+   Label stays professional; the body is extremely plain English drawn
+   from how the code actually behaves. #}
+{% macro explain(label, text) -%}
+  <details class="help-tip" style="display:inline-block; margin:2px 0">
+    <summary class="src" style="cursor:pointer; user-select:none">{{ label }}</summary>
+    <div class="src" style="max-width:420px; padding:6px 8px; margin-top:4px; border:1px solid var(--line); border-radius:6px">{{ text }}</div>
+  </details>
 {%- endmacro %}
 
 {# The provenance chip: value + source, inseparable. #}
@@ -99,4 +118,13 @@
               hx-target="#stage" hx-swap="innerHTML">Edit manually</button>
     </div>
   </div>
+{%- endmacro %}
+
+{#- Unit tag (design base): "312 · 2x1" in an ink box. number is the unit
+    number or name; size (bed x bath, or any short label) is optional and
+    left out when empty. Real data only: pass nothing you do not have. -#}
+{% macro unit_tag(number, size=None, cls='') -%}
+  {%- if number is not none and number|string|trim -%}
+  <span class="unit-tag{{ ' ' ~ cls if cls }}">{{ number }}{% if size %} · {{ size }}{% endif %}</span>
+  {%- endif -%}
 {%- endmacro %}

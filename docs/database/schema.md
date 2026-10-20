@@ -67,6 +67,10 @@ erDiagram
     price_book ||--o{ price_book_history : "lineage of changes"
     jobs ||--o{ capture_sessions : "captured by"
     capture_sessions ||--o{ measurements : groups
+    jobs ||--o{ schedule_blocks : planned
+    schedule_blocks ||--o{ schedule_assignments : "crewed by"
+    crew_members ||--o{ schedule_assignments : works
+    users ||--o{ device_credentials : registers
     price_cache ||..o{ bid_revisions : "provider cache"
     app_settings ||..|| app_settings : "key-value"
 ```
@@ -107,6 +111,10 @@ erDiagram
 | actuals | Append-only field actuals (labor hours, material qty, known material cost) for estimate-vs-actual. |
 | capture_sessions | One row per measurement-provider interaction: provider, operator, device, idempotency ref, honest status. |
 | app_settings | Application-level key-value settings. |
+| device_credentials | Capture-client bearer credentials: digests only, ingestion scope, revocable. |
+| crew_members | The people you schedule (trade, optional SOC code, active flag). |
+| schedule_blocks | Planned work blocks; actual start/complete timestamps kept separate. |
+| schedule_assignments | Crew membership of each schedule block. |
 | alembic_version | Alembic migration bookkeeping. |
 
 ## Table inventory (generated from the migrated schema)
@@ -202,6 +210,35 @@ CHECK: `provider_type IN ('manual', 'laser', 'lidar_roomplan', 'arcore_depth', '
 
 INDEX: ix_capture_sessions_job ['job_id']; ix_capture_sessions_provider ['provider_id']
 
+### crew_members
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| public_id | VARCHAR(32) | no | UNIQUE |
+| name | VARCHAR(128) | no |  |
+| trade | VARCHAR(64) | no |  |
+| soc_code | VARCHAR(16) | yes |  |
+| notes | TEXT | yes |  |
+| active | BOOLEAN | no |  |
+| created_at | DATETIME | no |  |
+
+### device_credentials
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| public_id | VARCHAR(32) | no | UNIQUE |
+| label | VARCHAR(128) | no |  |
+| secret_hash | VARCHAR(64) | no | UNIQUE |
+| scope | VARCHAR(32) | no |  |
+| created_by_id | INTEGER | yes | FK users.id ON DELETE SET NULL |
+| created_at | DATETIME | no |  |
+| expires_at | DATETIME | yes |  |
+| revoked_at | DATETIME | yes |  |
+| last_used_at | DATETIME | yes |  |
+| use_count | INTEGER | no |  |
+
+CHECK: `scope IN ('measurements:ingest')`
+
 ### email_events
 | Column | Type | Null | Notes |
 |---|---|---|---|
@@ -293,6 +330,55 @@ CHECK: `kind IN ('invitation', 'password_reset', 'proposal_available', 'job_upda
 
 INDEX: ix_messages_user ['user_id']
 
+### material_price_observations
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| public_id | VARCHAR(32) | no | UNIQUE |
+| sku | VARCHAR(64) | yes | matching price_book sku when known |
+| item | VARCHAR(255) | no |  |
+| provider | VARCHAR(32) | no | supplier_csv / manual / future live ids |
+| provider_ref | VARCHAR(128) | yes |  |
+| unit_price | VARCHAR(32) | no | Decimal-as-TEXT |
+| uom | VARCHAR(16) | no |  |
+| location_zip | VARCHAR(10) | yes | named gap when NULL |
+| availability | VARCHAR(32) | yes | named gap when NULL |
+| delivery_cost | VARCHAR(32) | yes | named gap when NULL, never zero |
+| fees | VARCHAR(32) | yes | named gap when NULL, never zero |
+| source_url | VARCHAR(500) | yes | http(s) only |
+| brand | VARCHAR(128) | yes | identity metadata (named gap when NULL) |
+| model_number | VARCHAR(128) | yes | identity metadata |
+| upc | VARCHAR(32) | yes | identity metadata |
+| pack_quantity | VARCHAR(16) | yes | identity metadata |
+| attributes_json | TEXT | yes | structured facts (grade/species/length) |
+| raw_evidence_json | TEXT | yes | sanitized allowlisted provider snapshot, bounded |
+| evidence_sha256 | VARCHAR(64) | yes | fingerprint of the snapshot |
+| observed_at | DATETIME | no |  |
+| valid_until | DATE | yes |  |
+| confidence | VARCHAR(16) | no |  |
+| note | TEXT | yes |  |
+| accepted_at | DATETIME | yes | set by explicit admin Accept only |
+| accepted_by_id | INTEGER | yes | FK users.id ON DELETE SET NULL |
+| created_by_id | INTEGER | yes | FK users.id ON DELETE SET NULL |
+| created_at | DATETIME | no |  |
+
+CHECK: `confidence IN ('confirmed', 'seed')`. An observation is a
+CANDIDATE price, never automatically the estimating price; only an
+explicit admin Accept writes price_book (with history).
+
+### provider_events
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| provider | VARCHAR(32) | no | indexed |
+| kind | VARCHAR(16) | no | CHECK success/failure |
+| category | VARCHAR(32) | no | e.g. not_configured / fixture_playback / malformed |
+| detail | VARCHAR(500) | yes | sanitized, bounded; never secrets |
+| created_at | DATETIME | no |  |
+
+Append-only provider diagnostics for the validation harness health
+panel.
+
 ### price_book
 | Column | Type | Null | Notes |
 |---|---|---|---|
@@ -344,6 +430,33 @@ INDEX: ix_price_book_history_sku ['sku']
 | fetched_at | DATETIME | no |  |
 
 CHECK: `kind IN ('material', 'labor')`
+
+### schedule_assignments
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| block_id | INTEGER | no | UNIQUE, FK schedule_blocks.id ON DELETE CASCADE |
+| crew_member_id | INTEGER | no | UNIQUE, FK crew_members.id ON DELETE CASCADE |
+
+### schedule_blocks
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| public_id | VARCHAR(32) | no | UNIQUE |
+| job_id | INTEGER | no | FK jobs.id ON DELETE CASCADE |
+| work_item_uuid | VARCHAR(36) | yes |  |
+| work_date | DATE | no |  |
+| start_time | VARCHAR(5) | yes |  |
+| end_time | VARCHAR(5) | yes |  |
+| status | VARCHAR(16) | no |  |
+| notes | TEXT | yes |  |
+| actual_started_at | DATETIME | yes |  |
+| actual_completed_at | DATETIME | yes |  |
+| created_at | DATETIME | no |  |
+
+CHECK: `status IN ('planned', 'started', 'completed', 'cancelled')`; `(start_time IS NULL AND end_time IS NULL) OR (start_time IS NOT NULL AND end_time IS NOT NULL AND start_time < end_time)`
+
+INDEX: ix_schedule_blocks_date ['work_date']; ix_schedule_blocks_job ['job_id']
 
 ### users
 | Column | Type | Null | Notes |

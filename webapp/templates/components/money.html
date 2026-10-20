@@ -1,0 +1,7 @@
+{# Customer-facing formatting (design review, 2026-10-15). #}
+{# money("820.00") -> "$820.00", money(-50) -> "-$50.00"; a value that already starts with "$" is left alone; blank stays blank. #}
+{% macro money(value) %}{% if value is none or value == '' %}{% elif value is string and value.startswith('$') %}{{ value }}{% elif (value | float) < 0 %}{{ '-${:,.2f}'.format(-(value | float)) }}{% else %}{{ '${:,.2f}'.format(value | float) }}{% endif %}{% endmacro %}
+{# day(date) -> "Oct 20, 2026" #}
+{% macro day(d) %}{% if d %}{{ d.strftime('%b') }} {{ d.day }}, {{ d.year }}{% endif %}{% endmacro %}
+{# status_word("won") -> "Approved": the customer's word for a job status; the raw status stays in CSS classes. #}
+{% macro status_word(status) %}{{ {'won': 'Approved', 'bid': 'Proposal', 'draft': 'Draft', 'complete': 'Done', 'lost': 'Not going ahead'}.get(status, status) }}{% endmacro %}

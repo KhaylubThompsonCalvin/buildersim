@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "components/office.html" import back_band %}
+{% set active_tab = 'admin' %}
+{% block title %}Device credentials{% endblock %}
+{% block content %}
+{{ back_band(url_for('admin.home'), 'More', 'Device credentials') }}
+{% if config.DEMO_MODE %}<p class="muted">Bearer tokens for capture clients (future RoomPlan,
+  ARCore, and laser apps). A credential can ONLY submit unverified
+  measurement evidence; it is never a login, and everything it submits
+  still waits for your confirmation.</p>
+{% else %}<p class="muted">A credential lets a capture app on a phone or tablet send
+  measurements to your jobs. It can only send measurements, it is never a
+  login, and everything it sends waits for your confirmation.</p>{% endif %}
+
+{% if new_token %}
+<section class="card" style="border-color: var(--chalk)">
+  <div class="eyebrow" style="color: var(--chalk)">New credential: copy it NOW</div>
+  <p class="muted" style="margin:4px 0 8px">This token is shown exactly
+    once. Only its digest is stored; nobody, including admins, can display
+    it again. Paste it into the capture client's settings.</p>
+  <pre class="mono" style="white-space:pre-wrap; word-break:break-all; background:var(--seed-soft); border-radius:8px; padding:10px 12px">{{ new_token }}</pre>
+</section>
+{% endif %}
+
+<form method="post" action="{{ url_for('admin.device_create') }}" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+  <div class="eyebrow">Register a device</div>
+  <div class="row">
+    <label class="field" style="flex:2; margin:0">
+      <span class="name">Device label</span>
+      <input type="text" name="label" required placeholder="Office iPad">
+    </label>
+    <label class="field" style="flex:1; margin:0">
+      <span class="name">Expires (days, optional)</span>
+      <input type="text" name="expires_days" inputmode="numeric" placeholder="365">
+    </label>
+    <button class="btn btn-primary" type="submit" style="align-self:flex-end">Create credential</button>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>Label</th><th>Credential id</th><th>Scope</th><th>Created</th><th>Expires</th><th>Last used</th><th class="num">Uses</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for c in rows %}
+      <tr>
+        <td>{{ c.label }}</td>
+        <td class="src">{{ c.public_id }}</td>
+        <td class="src">{{ c.scope }}</td>
+        <td class="src">{{ c.created_at.strftime('%Y-%m-%d') }}</td>
+        <td class="src">{{ c.expires_at.strftime('%Y-%m-%d') if c.expires_at else 'never' }}</td>
+        <td class="src">{{ c.last_used_at.strftime('%Y-%m-%d %H:%M') if c.last_used_at else 'never' }}</td>
+        <td class="num">{{ c.use_count }}</td>
+        <td>{% if c.revoked_at %}<span class="badge badge-unresolved"><span class="tick"></span>revoked</span>
+            {% else %}<span class="badge badge-confirmed"><span class="tick"></span>active</span>{% endif %}</td>
+        <td>{% if not c.revoked_at %}
+          <form method="post" action="{{ url_for('admin.device_revoke', public_id=c.public_id) }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-danger-quiet" type="submit">Revoke</button>
+          </form>{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" class="muted">No device credentials yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

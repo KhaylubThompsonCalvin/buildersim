@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "components/office.html" import back_band %}
+{% set active_tab = 'jobs' %}
+{% block title %}{{ a.name }} · {{ j.name }}{% endblock %}
+{% block content %}
+
+{{ back_band(url_for('items.choose', slug=j.slug), 'Add work', a.name) }}
+<p class="office-lede">{{ j.name }}. Type each size, or use a measurement you already confirmed.
+  Sizes you type are saved as your own measurements, so every number keeps its source.</p>
+
+<form method="post" action="{{ url_for('items.add', slug=j.slug, assembly_id=a.id) }}" class="card work-form">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
+  <label class="field">
+    <span class="name">Name on the estimate</span>
+    <input type="text" name="name" value="{{ form.get('name', '') }}" placeholder="{{ a.name }}">
+  </label>
+  {% for spec in a.inputs %}
+    {% if spec.type == 'choice' %}
+    <label class="field">
+      <span class="name">{{ spec.label }}{% if spec.unit %} ({{ spec.unit }}){% endif %}</span>
+      <select name="{{ spec.key }}">
+        {% for c in spec.choices %}
+          {% set chosen = form.get(spec.key) or (spec.default | string) %}
+          <option value="{{ c }}" {{ 'selected' if (c | string) == chosen }}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% else %}
+    <div class="field">
+      <label class="name" for="in-{{ spec.key }}">{{ spec.label }}{% if spec.unit %} ({{ spec.unit }}){% endif %}{% if spec.default is not none %} <span class="muted">(leave empty for {{ spec.default }})</span>{% endif %}</label>
+      <input id="in-{{ spec.key }}" type="number" name="{{ spec.key }}" step="0.01"
+             {% if spec.min is not none %}min="{{ spec.min }}"{% endif %} inputmode="decimal"
+             value="{{ form.get(spec.key, '') }}">
+      {% set ms = measurements.get(spec.unit, []) if spec.unit else [] %}
+      {% if ms %}
+      <label class="name" for="m-{{ spec.key }}" style="margin-top:6px">or use a confirmed measurement</label>
+      <select id="m-{{ spec.key }}" name="{{ spec.key }}__measurement">
+        <option value="">(type it above)</option>
+        {% for m in ms %}
+          <option value="{{ m.key }}" {{ 'selected' if form.get(spec.key ~ '__measurement') == m.key }}>{{ m.label }}: {{ m.value }} {{ m.unit }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
+    </div>
+    {% endif %}
+  {% endfor %}
+  <div class="btn-row">
+    <button class="btn btn-primary" type="submit">Add to the estimate</button>
+    <a class="btn btn-quiet" href="{{ url_for('items.choose', slug=j.slug) }}">Choose different work</a>
+  </div>
+</form>
+{% endblock %}

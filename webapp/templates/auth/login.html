@@ -1,12 +1,13 @@
-{% extends "base.html" %}
+{% extends "auth/_layout.html" %}
 {% block title %}Log in{% endblock %}
-{% block content %}
-<div style="max-width: 420px; margin: 8vh auto 0">
-  <h1>Log in</h1>
-  <form method="post" action="{{ url_for('auth.login_post') }}" class="card">
+{% from "components/promise.html" import promise_panel %}
+{% block door_class %} auth-door-wide{% endblock %}
+{% block door %}
+  <h1>{% if company_name %}Log in to {{ company_name }}{% else %}Log in{% endif %}</h1>
+  <form method="post" action="{{ url_for('auth.login_post') }}" class="auth-form">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-    {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+    {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
     <label class="field">
       <span class="name">Email</span>
       <input type="email" name="email" required autocomplete="username" autofocus>
@@ -15,10 +16,41 @@
       <span class="name">Password</span>
       <input type="password" name="password" required autocomplete="current-password">
     </label>
-    <div class="btn-row">
-      <button class="btn btn-primary" type="submit">Log in</button>
-      <a class="btn btn-quiet" href="{{ url_for('auth.forgot') }}">Forgot password?</a>
-    </div>
+    <button class="btn btn-primary btn-block" type="submit">Log in</button>
   </form>
-</div>
+  <div class="auth-links">
+    <a href="{{ url_for('auth.forgot') }}">Forgot password?</a>
+    <a href="{{ url_for('auth.signup') }}">New property manager? Create account</a>
+  </div>
+  {% if company_name %}
+  <div class="auth-pointer">
+    <h2>Who signs in here</h2>
+    <p><strong>Property managers:</strong> proposals, signatures, photo proof, and invoices. Use the email your invite went to.</p>
+    <p><strong>The {{ company_name }} office:</strong> jobs, measuring, crews, and billing.</p>
+    <p>Crew members do not need an account: they use the phone link the office sends them.</p>
+  </div>
+  {% else %}
+  <div class="auth-pointer">
+    <p><strong>Property manager?</strong> Log in with the email your invite went to, or create your account above.</p>
+    <p><strong>Crew?</strong> Use the day link your boss sent. Crew members do not need an account.</p>
+  </div>
+  {% endif %}
+{% endblock %}
+{% block aside %}
+{% if company_name %}
+{% set owner = company_name ~ ("'" if company_name.endswith('s') else "'s") %}
+<aside class="auth-aside" aria-labelledby="auth-aside-title">
+  <h2 id="auth-aside-title">Apartment turnovers, request to paid</h2>
+  <p class="auth-aside-lede">Every unit priced from {{ owner }} published rate card, done by the crew, proved with photos, and billed on its own invoice.</p>
+  <ol class="auth-flow" aria-label="How a turnover moves">
+    <li><strong>Request</strong><span>The property manager sends the units and what they need.</span></li>
+    <li><strong>Quote</strong><span>Priced from the rate card; you sign it online.</span></li>
+    <li><strong>Crew on site</strong><span>Each crew member works from a checklist on their phone.</span></li>
+    <li><strong>Before and after photos</strong><span>Proof for every unit, in your portal.</span></li>
+    <li><strong>Invoice per unit</strong><span>One bill per unit, at the price you signed.</span></li>
+  </ol>
+</aside>
+{% else %}
+<div class="auth-aside auth-aside-promise">{{ promise_panel() }}</div>
+{% endif %}
 {% endblock %}

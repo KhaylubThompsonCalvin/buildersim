@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% set active_tab = 'schedule' %}
+{% block title %}Schedule{% endblock %}
+{% block content %}
+<div class="page-band page-band-row">
+  <h1>Week of {{ days[0].isoformat() }}</h1>
+  <a class="band-link" href="{{ url_for('schedule.crews') }}">Crews</a>
+</div>
+
+<div class="week-nav">
+  <a class="btn" href="{{ url_for('schedule.week_view', week=prev_week) }}">Previous week</a>
+  <a class="btn" href="{{ url_for('schedule.week_view', week=next_week) }}">Next week</a>
+</div>
+<p class="office-lede">Planned work by day. Conflicts are named on each job's
+  schedule page when created; a cancelled block leaves the calendar.</p>
+
+<div class="week-days">
+  {% for day in days %}
+  <section class="week-day" aria-labelledby="d-{{ loop.index }}">
+    <h2 class="week-day-head" id="d-{{ loop.index }}">{{ day.strftime('%a') }} {{ day.strftime('%b') }} {{ day.day }}</h2>
+    {% for b in by_day[day] if b.status != 'cancelled' %}
+    {% set job = jobs_by_id.get(b.job_id) %}
+    <a class="week-slot" href="{{ url_for('schedule.job_schedule', slug=job.public_id) }}">
+      <span class="week-slot-who">{% for a in b.assignments %}{{ a.crew_member.name }}{% if not loop.last %}, {% endif %}{% else %}No crew assigned{% endfor %}</span>
+      <span class="week-slot-job">{{ job.name if job else '?' }}</span>
+      <span class="week-slot-meta">{{ b.start_time or 'all day' }}{% if b.end_time %}-{{ b.end_time }}{% endif %} ·
+        <span class="{{ 'text-done' if b.status == 'completed' else '' }}">{{ b.status }}</span></span>
+    </a>
+    {% else %}
+    <p class="muted week-empty">Nothing planned.</p>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import unit_tag %}
+{% from "components/office.html" import back_band %}
+{% set active_tab = 'jobs' %}
+{% block title %}Quote from a text · {{ j.name }}{% endblock %}
+{% block content %}
+
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Quote from a text') }}
+
+<p class="office-lede">Paste the property manager's turn request (email or text). AI drafts the rate-card work for
+  each unit; prices come from your rate card, and nothing is added until you tick it.</p>
+
+{% if not enabled %}
+<div class="alert" role="status">AI drafting is turned off (no API key is set). Add the work by hand with
+  <a href="{{ url_for('items.choose', slug=j.slug) }}">+ Add work</a>.</div>
+{% endif %}
+{% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+
+{% if enabled %}
+<form method="post" class="draft-ask">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label class="field" for="request_text"><span class="name">Their message</span></label>
+  <textarea id="request_text" name="request_text" rows="6" maxlength="6000" placeholder="Optional when you pick photos" {% if not enabled %}disabled{% endif %}>{{ text }}</textarea>
+  {% if photos %}
+  <fieldset class="draft-photos">
+    <legend>Or draft from photos (up to {{ max_photos }}; name the unit on each photo first)</legend>
+    <div class="photo-grid">
+    {% for ph in photos %}
+      <label class="draft-photo">
+        <img src="{{ url_for('measure.photo', slug=j.slug, photo_id=ph.public_id) }}" alt="{{ ph.caption or 'Site photo' }}" loading="lazy">
+        <span><input type="checkbox" name="photo" value="{{ ph.public_id }}" {% if ph.public_id in picked %}checked{% endif %} {% if not enabled %}disabled{% endif %}>
+        {% if ph.unit %}Unit {{ ph.unit }}{% else %}No unit{% endif %}, {{ ph.stage or 'no stage' }}</span>
+      </label>
+    {% endfor %}
+    </div>
+  </fieldset>
+  {% endif %}
+  <p class="muted draft-privacy">The text and picked photos are sent to Anthropic's API to draft. Leave out tenant names, phone numbers, and door codes, and do not pick photos showing people or personal papers.</p>
+  <div class="btn-row">
+    <button class="btn {{ 'btn-primary' if not draft }}" type="submit" {% if not enabled %}disabled{% endif %}>Draft the work</button>
+    <a class="draft-alt" href="{{ url_for('jobs.walk_unit', slug=j.slug) }}">Or walk the unit and talk</a>
+  </div>
+</form>
+{% endif %}
+
+{% if draft %}
+{% set pairs = [] %}{% set unit_order = [] %}
+{% for item in draft.items %}{% set _ = pairs.append((loop.index0, item)) %}{% if item.unit not in unit_order %}{% set _ = unit_order.append(item.unit) %}{% endif %}{% endfor %}
+{% set checks = draft.items | selectattr('size_check') | list | length %}
+<form method="post" action="{{ url_for('jobs.draft_confirm', slug=j.slug) }}" class="draft-result">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="payload" value="{{ draft.payload() }}">
+  <div class="section-head">
+    <h2>Your draft</h2>
+    <span class="muted">Untick anything wrong</span>
+  </div>
+  {% for u in unit_order %}
+  {% set group = pairs | selectattr('1.unit', 'equalto', u) | list %}
+  {% set sized = group | map(attribute='1') | selectattr('sizes') | list %}
+  {% set open_check = sized | selectattr('size_check') | list %}
+  <div class="draft-unit">
+    <div class="draft-unit-head">
+      {{ unit_tag(u, (sized[0].inputs.unit_type ~ ('?' if open_check else '')) if sized else None) }}
+      {% if open_check %}<span class="text-attention">size to check</span>{% endif %}
+    </div>
+    {% for n, item in group %}
+    <div class="draft-line">
+    <label class="draft-take">
+      <input type="checkbox" name="take" value="{{ n }}" {% if taken is not defined or n in taken %}checked{% endif %}>
+      <span><strong>{{ item.name }}</strong>:
+      {% set parts = [] %}{% for k, v in item.inputs.items() %}{% if v != 0 %}{% set _ = parts.append(k | replace('_', ' ') ~ ' ' ~ v) %}{% endif %}{% endfor %}{{ parts | join(', ') }}
+      {% if item.evidence %}<span class="draft-evidence">From the request: "{{ item.evidence }}"</span>{% endif %}</span>
+    </label>
+    {% if item.sizes %}
+    <div class="draft-size{% if item.size_check %} callout-gap{% endif %}">
+      {% if item.size_check %}<p class="draft-check"><strong>Check:</strong> {{ item.size_check }}</p>{% endif %}
+      <label for="size_{{ n }}">Unit {{ item.unit }} size</label>
+      <select id="size_{{ n }}" name="size_{{ n }}">
+        {% for s in item.sizes %}<option value="{{ s }}" {% if s == item.inputs.unit_type %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+      {% if item.size_check %}<label class="draft-size-ok"><input type="checkbox" name="size_ok_{{ n }}" value="1"> The size is right</label>{% endif %}
+    </div>
+    {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">Nothing in the request matched your rate card.</p>
+  {% endfor %}
+  {% if draft.dropped %}<div class="draft-note"><strong>Left out</strong><ul>{% for d in draft.dropped %}<li>{{ d }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if draft.questions %}<div class="draft-note callout-gap"><strong>Ask the property manager</strong><ul>{% for q in draft.questions %}<li>{{ q }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if draft.items %}
+  <div class="draft-bar">
+    {% if checks %}<p class="draft-bar-note text-attention">{{ checks }} size check{{ 's' if checks != 1 }} to answer before adding: pick the size and tick "The size is right".</p>{% endif %}
+    <button class="btn btn-primary btn-block" type="submit">Add ticked work to the estimate</button>
+    <p class="muted draft-bar-note">Prices come from your rate card when the work is added.</p>
+  </div>
+  {% endif %}
+  {% if usage %}<p class="muted" style="margin:8px 0 0">Drafted by {{ usage.model }} ({{ usage.input_tokens }} tokens in, {{ usage.output_tokens }} out).</p>{% endif %}
+</form>
+{% endif %}
+
+<p class="office-back"><a href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the job</a></p>
+{% endblock %}

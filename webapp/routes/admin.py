@@ -37,6 +37,10 @@ TABLE_DOCS = {
     "capture_sessions": "Measurement provider interactions with provenance.",
     "price_cache": "Provider response cache.",
     "actuals": "Field actuals boundary (append-only, future analytics).",
+    "device_credentials": "Capture-client bearer credentials (digests only).",
+    "crew_members": "The people you schedule.",
+    "schedule_blocks": "Planned work blocks; actual timestamps separate.",
+    "schedule_assignments": "Which crew members a block is assigned to.",
     "app_settings": "Application-level settings.",
     "alembic_version": "Alembic migration bookkeeping.",
 }
@@ -74,7 +78,18 @@ def home():
 @admin_required
 def users():
     rows = g.db.query(User).order_by(User.id).all()
-    return render_template("admin/users.html", users=rows)
+    # Customers board (field-ledger redesign): each manager with the jobs assigned to them, and the
+    # customer names on jobs nobody has portal access to yet. Read-only grouping of stored rows.
+    jobs = g.db.query(Job).order_by(Job.name).all()
+    by_owner: dict[int, list] = {}
+    unassigned: dict[str, list] = {}
+    for job in jobs:
+        if job.owner_user_id is not None:
+            by_owner.setdefault(job.owner_user_id, []).append(job)
+        elif (job.client_name or "").strip():
+            unassigned.setdefault(job.client_name.strip(), []).append(job)
+    return render_template("admin/users.html", users=rows, jobs_by_owner=by_owner,
+                           unassigned=sorted(unassigned.items(), key=lambda kv: kv[0].lower()))
 
 
 @bp.post("/users/invite")
@@ -209,6 +224,61 @@ def communications():
                            users_by_id=users_by_id, events=events)
 
 
+# --- device credentials ------------------------------------------------------
+
+@bp.get("/devices")
+@admin_required
+def devices():
+    from webapp.models import DeviceCredential
+    rows = (g.db.query(DeviceCredential)
+            .order_by(DeviceCredential.id.desc()).all())
+    return render_template("admin/devices.html", rows=rows,
+                           new_token=None, error=None)
+
+
+@bp.post("/devices/create")
+@admin_required
+def device_create():
+    from webapp.models import DeviceCredential
+    from webapp.services.devices import create_credential
+    expires_raw = (request.form.get("expires_days") or "").strip()
+    try:
+        expires_days = int(expires_raw) if expires_raw else None
+        if expires_days is not None and expires_days <= 0:
+            raise ValueError
+    except ValueError:
+        expires_days, err = None, "Expiry must be a positive number of days."
+    else:
+        err = None
+    if err is None:
+        try:
+            credential, raw_token = create_credential(
+                g.db, label=request.form.get("label", ""),
+                created_by=g.current_user, expires_days=expires_days)
+        except ValueError as exc:
+            err = str(exc)
+    rows = (g.db.query(DeviceCredential)
+            .order_by(DeviceCredential.id.desc()).all())
+    if err:
+        return render_template("admin/devices.html", rows=rows,
+                               new_token=None, error=err), 400
+    return render_template("admin/devices.html", rows=rows,
+                           new_token=raw_token, error=None)
+
+
+@bp.post("/devices/<public_id>/revoke")
+@admin_required
+def device_revoke(public_id: str):
+    from webapp.models import DeviceCredential
+    from webapp.services.devices import revoke_credential
+    credential = (g.db.query(DeviceCredential)
+                  .filter_by(public_id=public_id).one_or_none())
+    if credential is None:
+        abort(404)
+    revoke_credential(g.db, credential)
+    return redirect(url_for("admin.devices"))
+
+
 # --- measurement providers ---------------------------------------------------
 
 @bp.get("/measurement-providers")
@@ -217,9 +287,11 @@ def measurement_providers():
     from webapp.models import CaptureSession
     from webapp.services.measurement import all_providers
     rows = []
-    for info, _provider in all_providers(
-            production=current_app.config["PRODUCTION"]):
-        last = (g.db.query(CaptureSession)
+    production = current_app.config["PRODUCTION"]
+    for info, _provider in all_providers(production=production):
+        if production and info.simulated:
+            continue  # development stand-ins are not part of the product
+        last =(g.db.query(CaptureSession)
                 .filter_by(provider_id=info.id)
                 .order_by(CaptureSession.id.desc()).first())
         last_error = (g.db.query(CaptureSession)

@@ -1,0 +1,69 @@
+# Siding - fiber-cement lap (HardiePlank). Quantities come from the cited manufacturer documents (research run manors-20261015-180909,
+# retrieved 2026-10-15); labor is the crew's own hours per unit, entered per job; waste starts at 0 because no source states it.
+id: siding.fiber_cement_lap
+trade: siding
+name: Siding - fiber-cement lap (HardiePlank)
+version: 1
+unit: wall
+sources:
+- id: hardie_hz10
+  title: HardiePlank lap siding installation instructions, HZ10 (state-filed copy)
+  publisher: James Hardie
+  url: https://www.floridabuilding.org/upload/PR_Instl_Docs/FL13192_R7_II_Hardie%20Plank%20Installation%20Inst_HZ10_Stamped.pdf
+  retrieved: '2026-10-15'
+  covers: 12 ft planks per square by exposure (does not include waste); nailing; studs 24 in o.c. max
+- id: hardie_tips
+  title: Tips for installing James Hardie lap siding
+  publisher: James Hardie
+  url: https://www.jameshardie.com/blog/for-siding-pros/tips-for-installing-james-hardie-lap-siding/
+  retrieved: '2026-10-15'
+  covers: 6 in joint flashing lapping 1 in; joint stagger
+inputs:
+- key: wall_sf
+  label: Wall area to side (openings removed)
+  unit: sf
+  type: number
+  min: 0
+- key: exposure_in
+  label: Plank exposure (8-1/4 in plank = 7 in)
+  unit: in
+  type: choice
+  choices:
+  - 4
+  - 5
+  - 6
+  - 6.25
+  - 6.75
+  - 7
+  - 8
+  - 10.75
+  default: 7
+- key: crew_hours_per_100sf
+  label: Crew hours per 100 sq ft
+  type: number
+  min: 0
+materials:
+- sku: HARDIE-PLANK-12
+  qty: wall_sf / exposure_in
+  waste_pct: 0
+  rounding: up
+  source: hardie_hz10
+labor:
+- trade: carpenter
+  soc: 47-2031
+  productivity_hr_per: 1
+  quantity: wall_sf / 100 * crew_hours_per_100sf
+  confidence: low
+  basis: the crew's own hours, entered per job (no published rate); the timer actuals show the real figure
+steps:
+- 'Check first: the HardieZone (HZ10 here); store planks flat, dry and covered; cut outdoors with a dust-collecting saw, never dry sweep.'
+- Fix wavy framing or sheathing; it will show through the siding. Studs 24 in o.c. max or 7/16 in OSB.
+- Install the water-resistive barrier and flash all penetrations per local code.
+- Snap chalk lines on the wrap at the center of every stud.
+- Fasten a 1-1/4 in starter strip at the bottom of the wall.
+- Blind nail each course at the nail line (3/4 to 1 in from the top) into the studs with at least 1-1/4 in lap; never mix blind and face nailing.
+- Put 6 in joint flashing behind every butt joint, lapping the course below 1 in; butt ends in moderate contact.
+- Stagger joints two stud bays (16 in o.c.) or one bay (24 in o.c.).
+- Drive nails snug and flush; never over-drive.
+- Gap and caulk at trim; prime, paint or caulk every cut edge; paint primed product within 180 days.
+- 'Waste is not in the chart: set this item''s waste % for the walls.'

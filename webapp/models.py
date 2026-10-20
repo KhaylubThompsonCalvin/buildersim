@@ -117,7 +117,13 @@ EMAIL_STATUSES = ("queued", "sent", "failed")
 
 
 class Message(Base):
-    """An admin-originated application message to an end user (audit record)."""
+    """One application message in a customer's thread (audit record).
+
+    user_id is always the CUSTOMER the thread belongs to. created_by_id
+    is the author: an admin id for contractor messages, NULL for
+    system-generated ones, and equal to user_id when the customer wrote
+    it themselves. That equality is the explicit direction marker; no
+    schema change was needed to support two-way messaging."""
 
     __tablename__ = "messages"
     __table_args__ = (
@@ -139,6 +145,14 @@ class Message(Base):
         ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utcnow)
+
+    @property
+    def from_customer(self) -> bool:
+        """True when the thread's customer wrote this message. Survives
+        tombstoning (ids remain) and is False for admin (different id)
+        and system (NULL author) messages, legacy rows included."""
+        return self.created_by_id is not None \
+            and self.created_by_id == self.user_id
 
 
 class EmailEvent(Base):
@@ -247,10 +261,12 @@ class JobSettingsRow(Base):
 MEASUREMENT_METHODS = (
     "manual", "laser", "lidar_roomplan", "arcore_depth",
     "rgb_metric_depth", "imported_plan",
+    "photo_marker_plane", "photo_reference_taps",
 )
 PROVIDER_TYPES = (
     "manual", "laser", "lidar_roomplan", "arcore_depth",
     "rgb_metric_depth", "imported_plan", "external_device", "simulated",
+    "photo_plane",
 )
 SESSION_STATUSES = ("completed", "failed")
 
@@ -343,6 +359,25 @@ class Measurement(Base):
     job: Mapped[Job] = relationship(back_populates="measurements")
 
 
+class MeasureCheck(Base):
+    """A photo measurement checked against a tape measure (2026-10-15): the evidence of how accurate photo
+    measuring really is, collected from the contractor's own corrections. Append-only."""
+    __tablename__ = "measure_checks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"))
+    measurement_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    label: Mapped[str] = mapped_column(String(255), nullable=False)
+    method: Mapped[str] = mapped_column(String(24), nullable=False)
+    photo_value: Mapped[str] = mapped_column(String(32), nullable=False)
+    tape_value: Mapped[str] = mapped_column(String(32), nullable=False)
+    unit: Mapped[str] = mapped_column(String(16), nullable=False)
+    error: Mapped[str] = mapped_column(String(32), nullable=False)
+    error_pct: Mapped[str] = mapped_column(String(32), nullable=False)
+    confidence: Mapped[str] = mapped_column(String(8), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+
+
 # --- work items (working scope) ---------------------------------------------
 
 class WorkItemRow(Base):
@@ -362,6 +397,9 @@ class WorkItemRow(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     inputs_json: Mapped[str] = mapped_column(Text, nullable=False)
     waste_pct_override: Mapped[str | None] = mapped_column(String(32))
+    #: Where each input came from: {input_key: {"measurement": key}} or
+    #: {input_key: {"entered": true}}. NULL on rows made before 2026-10-12.
+    input_sources_json: Mapped[str | None] = mapped_column(Text)
 
     job: Mapped[Job] = relationship(back_populates="work_items")
 
@@ -475,6 +513,33 @@ class PriceBookHistory(Base):
         DateTime, nullable=False, default=utcnow)
 
 
+class MarketIndexObservation(Base):
+    """One observation of a published price index (for example BLS PPI
+    construction materials, read as the FRED CSV). Display context only: the
+    index never changes a price or a sealed revision. Value is Decimal-as-TEXT
+    like every other number; the file hash and importer make each row traceable."""
+
+    __tablename__ = "market_index_observations"
+    __table_args__ = (
+        UniqueConstraint("series_id", "observation_date",
+                         name="uq_market_index_series_date"),
+        Index("ix_market_index_series", "series_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    series_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    observation_date: Mapped[date] = mapped_column(Date, nullable=False)
+    value: Mapped[str] = mapped_column(String(32), nullable=False)
+    source: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_url: Mapped[str | None] = mapped_column(String(255))
+    file_name: Mapped[str | None] = mapped_column(String(80))
+    file_sha256: Mapped[str | None] = mapped_column(String(64))
+    imported_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    imported_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
 class PriceCacheEntry(Base):
     __tablename__ = "price_cache"
     __table_args__ = (
@@ -491,6 +556,91 @@ class PriceCacheEntry(Base):
     payload_json: Mapped[str] = mapped_column(Text, nullable=False)
     as_of: Mapped[date | None] = mapped_column(Date)
     fetched_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
+class MaterialPriceObservation(Base):
+    """An OBSERVED candidate price from some source. NEVER automatically
+    an estimating price: the active book changes only through an explicit
+    admin Accept, which writes price_book via the normal
+    history-snapshotting service and stamps accepted_at/by here.
+
+    Nullable columns are NAMED GAPS, not zeros: a missing delivery_cost
+    means delivery is UNKNOWN and blocks landed-cost claims; it is never
+    treated as free shipping. Money is Decimal-as-TEXT throughout."""
+
+    __tablename__ = "material_price_observations"
+    __table_args__ = (
+        # literal SQL: a one-element tuple repr would break SQLite
+        CheckConstraint("confidence IN ('confirmed', 'seed')",
+                        name="mpo_confidence"),
+        Index("ix_mpo_sku", "sku"),
+        Index("ix_mpo_observed", "observed_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    #: Matching price_book sku when known; NULL for not-yet-linked items.
+    sku: Mapped[str | None] = mapped_column(String(64))
+    item: Mapped[str] = mapped_column(String(255), nullable=False)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    provider_ref: Mapped[str | None] = mapped_column(String(128))
+    unit_price: Mapped[str] = mapped_column(String(32), nullable=False)
+    uom: Mapped[str] = mapped_column(String(16), nullable=False)
+    location_zip: Mapped[str | None] = mapped_column(String(10))
+    availability: Mapped[str | None] = mapped_column(String(32))
+    delivery_cost: Mapped[str | None] = mapped_column(String(32))
+    fees: Mapped[str | None] = mapped_column(String(32))
+    source_url: Mapped[str | None] = mapped_column(String(500))
+    #: Canonical identity metadata: enough to tell whether two prices
+    #: refer to the SAME product. All optional (named gaps when absent);
+    #: attributes_json holds structured facts like grade/species/length.
+    brand: Mapped[str | None] = mapped_column(String(128))
+    model_number: Mapped[str | None] = mapped_column(String(128))
+    upc: Mapped[str | None] = mapped_column(String(32))
+    pack_quantity: Mapped[str | None] = mapped_column(String(16))
+    attributes_json: Mapped[str | None] = mapped_column(Text)
+    observed_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    valid_until: Mapped[date | None] = mapped_column(Date)
+    confidence: Mapped[str] = mapped_column(String(16), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime)
+    accepted_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    #: Sanitized raw-evidence snapshot: allowlisted provider fields only
+    #: (never headers, tokens, or account data), bounded in size, admin
+    #: rendered escaped. evidence_sha256 fingerprints the snapshot so a
+    #: normalization mismatch can be audited later.
+    raw_evidence_json: Mapped[str | None] = mapped_column(Text)
+    evidence_sha256: Mapped[str | None] = mapped_column(String(64))
+
+
+class ProviderEvent(Base):
+    """Append-only provider diagnostics: validation successes and
+    honestly categorized failures. detail is sanitized and bounded;
+    secrets never reach this table."""
+
+    __tablename__ = "provider_events"
+    __table_args__ = (
+        CheckConstraint("kind IN ('success', 'failure')",
+                        name="provider_events_kind"),
+        Index("ix_provider_events_provider", "provider"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    #: e.g. validated / not_configured / timeout / auth / rate_limit /
+    #: malformed / empty / normalization
+    category: Mapped[str] = mapped_column(String(32), nullable=False)
+    detail: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utcnow)
 
 
@@ -523,6 +673,360 @@ class Actual(Base):
         ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utcnow)
+
+
+# --- customer approval of a proposal (append-only) ----------------------------
+
+class ProposalApproval(Base):
+    """A customer's approval of one sealed price version, with a typed
+    signature. Append-only: a later reprice never edits an approval; the
+    job page compares the approved version with the current one."""
+    __tablename__ = "proposal_approvals"
+    __table_args__ = (
+        Index("ix_proposal_approvals_job", "job_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    revision_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    total: Mapped[str | None] = mapped_column(String(32))
+    signer_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    signer_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    approved_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
+CHANGE_ORDER_STATUSES = ("sent", "approved", "declined")
+
+
+class ChangeOrder(Base):
+    """A priced change after the customer signed: what changed between the signed
+    version and the current one, why, and the difference; the customer signs or
+    declines it. Append-only like approvals (brother pilot, 2026-10-15)."""
+    __tablename__ = "change_orders"
+    __table_args__ = (
+        Index("ix_change_orders_job", "job_id"),
+        UniqueConstraint("job_id", "number", name="uq_change_orders_job_number"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    from_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    to_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    delta: Mapped[str] = mapped_column(String(32), nullable=False)
+    lines_json: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="sent")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime)
+    signer_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    signer_name: Mapped[str | None] = mapped_column(String(128))
+
+
+class Invoice(Base):
+    """A bill for one unit (brother pilot, direction A, 2026-10-15): rate-card work items from the
+    version the customer signed, at their signed amounts. Lines are frozen when issued; an invoice
+    is never edited, only marked paid or void."""
+    __tablename__ = "invoices"
+    __table_args__ = (Index("ix_invoices_job", "job_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    number: Mapped[int] = mapped_column(Integer, unique=True, nullable=False)
+    unit: Mapped[str] = mapped_column(String(24), nullable=False)
+    revision_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    item_ids_json: Mapped[str] = mapped_column(Text, nullable=False)
+    lines_json: Mapped[str] = mapped_column(Text, nullable=False)
+    total: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="sent")
+    issued_on: Mapped[date] = mapped_column(Date, nullable=False)
+    due_on: Mapped[date] = mapped_column(Date, nullable=False)
+    paid_on: Mapped[date | None] = mapped_column(Date)
+    paid_note: Mapped[str | None] = mapped_column(String(140))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
+# --- scheduling --------------------------------------------------------------
+
+BLOCK_STATUSES = ("planned", "started", "completed", "cancelled")
+
+
+class CrewMember(Base):
+    __tablename__ = "crew_members"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    trade: Mapped[str] = mapped_column(String(64), nullable=False)
+    soc_code: Mapped[str | None] = mapped_column(String(16))
+    notes: Mapped[str | None] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="1")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
+class ScheduleBlock(Base):
+    """One unit of PLANNED work. Actual timestamps are separate columns:
+    marking started/completed never rewrites the plan, and actual labor
+    HOURS only exist when a human records them in actuals."""
+
+    __tablename__ = "schedule_blocks"
+    __table_args__ = (
+        CheckConstraint(f"status IN {BLOCK_STATUSES!r}",
+                        name="schedule_blocks_status"),
+        CheckConstraint(
+            "(start_time IS NULL AND end_time IS NULL) OR "
+            "(start_time IS NOT NULL AND end_time IS NOT NULL "
+            "AND start_time < end_time)",
+            name="schedule_blocks_times"),
+        Index("ix_schedule_blocks_date", "work_date"),
+        Index("ix_schedule_blocks_job", "job_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    work_item_uuid: Mapped[str | None] = mapped_column(String(36))
+    work_date: Mapped[date] = mapped_column(Date, nullable=False)
+    start_time: Mapped[str | None] = mapped_column(String(5))   # "08:00"
+    end_time: Mapped[str | None] = mapped_column(String(5))
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="planned")
+    notes: Mapped[str | None] = mapped_column(Text)
+    actual_started_at: Mapped[datetime | None] = mapped_column(DateTime)
+    actual_completed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+    job: Mapped[Job] = relationship()
+    assignments: Mapped[list[ScheduleAssignment]] = relationship(
+        back_populates="block", cascade="all, delete-orphan")
+
+
+class ScheduleAssignment(Base):
+    __tablename__ = "schedule_assignments"
+    __table_args__ = (
+        UniqueConstraint("block_id", "crew_member_id",
+                         name="uq_schedule_assignment"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    block_id: Mapped[int] = mapped_column(
+        ForeignKey("schedule_blocks.id", ondelete="CASCADE"), nullable=False)
+    crew_member_id: Mapped[int] = mapped_column(
+        ForeignKey("crew_members.id", ondelete="CASCADE"), nullable=False)
+
+    block: Mapped[ScheduleBlock] = relationship(back_populates="assignments")
+    crew_member: Mapped[CrewMember] = relationship()
+
+
+# --- device credentials ------------------------------------------------------
+
+DEVICE_SCOPES = ("measurements:ingest",)
+
+
+class DeviceCredential(Base):
+    """A registered capture client's credential. The bearer secret is shown
+    exactly once at creation; only its SHA-256 digest is stored, so a
+    database read cannot impersonate a device. Never a login: it
+    authenticates the device API blueprint only."""
+
+    __tablename__ = "device_credentials"
+    __table_args__ = (
+        CheckConstraint("scope IN ('measurements:ingest')",
+                        name="device_credentials_scope"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    #: Public credential id: the lookup half of the bearer token.
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    label: Mapped[str] = mapped_column(String(128), nullable=False)
+    secret_hash: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False)
+    scope: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="measurements:ingest")
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime)
+    use_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+# --- phone capture links ------------------------------------------------------
+
+class PhoneLink(Base):
+    """A short-lived link that lets a phone's browser send photos and
+    measurements to ONE job, with no app install and no login (the pattern
+    of a contractor texting a capture link). Only the SHA-256 digest of the
+    secret is stored; the link is shown once, expires, and can be revoked.
+    Everything it sends lands unverified behind the confirm gate."""
+
+    __tablename__ = "phone_links"
+    __table_args__ = (Index("ix_phone_links_job", "job_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    secret_hash: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False)
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime)
+    use_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class JobPhoto(Base):
+    """A site photo attached to a job. The file lives under the instance
+    folder; the row holds its provenance. Phones send a re-encoded JPEG,
+    so location and camera metadata never reach the server."""
+
+    __tablename__ = "job_photos"
+    __table_args__ = (Index("ix_job_photos_job", "job_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    phone_link_id: Mapped[int | None] = mapped_column(
+        ForeignKey("phone_links.id", ondelete="SET NULL"))
+    crew_link_id: Mapped[int | None] = mapped_column(
+        ForeignKey("crew_links.id", ondelete="SET NULL"))
+    caption: Mapped[str | None] = mapped_column(String(140))
+    # Photo proof (2026-10-15): which unit the photo shows and when it was taken
+    # (before, after, or condition); both empty for an ordinary site photo.
+    unit: Mapped[str | None] = mapped_column(String(24))
+    stage: Mapped[str | None] = mapped_column(String(12))
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
+# --- crew day links ----------------------------------------------------------
+
+class CrewLink(Base):
+    """A crew member's own phone link (no app, no login): their assigned
+    jobs, each job's steps, pick list, timer, photos, and problem reports.
+    Only the secret's digest is stored; it expires and can be turned off.
+    It reaches only jobs the member is scheduled on."""
+
+    __tablename__ = "crew_links"
+    __table_args__ = (Index("ix_crew_links_member", "crew_member_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    crew_member_id: Mapped[int] = mapped_column(
+        ForeignKey("crew_members.id", ondelete="CASCADE"), nullable=False)
+    secret_hash: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False)
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime)
+    use_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class StepCheck(Base):
+    """A field step ticked off by the crew: which job, which work item,
+    which step, who, and when. Unticking deletes the row."""
+
+    __tablename__ = "step_checks"
+    __table_args__ = (
+        UniqueConstraint("job_id", "work_item_uuid", "step_index",
+                         name="uq_step_checks_step"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    work_item_uuid: Mapped[str] = mapped_column(String(36), nullable=False)
+    step_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    crew_member_id: Mapped[int | None] = mapped_column(
+        ForeignKey("crew_members.id", ondelete="SET NULL"))
+    checked_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+
+
+class TimeEntry(Base):
+    """Start and finish taps from the crew. Finishing records the hours as a
+    labor_hours actual, so nobody retypes a timesheet."""
+
+    __tablename__ = "time_entries"
+    __table_args__ = (Index("ix_time_entries_job", "job_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    crew_member_id: Mapped[int] = mapped_column(
+        ForeignKey("crew_members.id", ondelete="CASCADE"), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime)
+    hours: Mapped[str | None] = mapped_column(String(16))
+    actual_id: Mapped[int | None] = mapped_column(
+        ForeignKey("actuals.id", ondelete="SET NULL"))
+
+
+ISSUE_STATUSES = ("open", "resolved")
+
+
+class JobIssue(Base):
+    """A problem the crew flagged on site (a note, often with a photo),
+    open until the office resolves it."""
+
+    __tablename__ = "job_issues"
+    __table_args__ = (
+        CheckConstraint(f"status IN {ISSUE_STATUSES!r}", name="job_issues_status"),
+        Index("ix_job_issues_job", "job_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    public_id: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default=new_public_id)
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False)
+    crew_member_id: Mapped[int | None] = mapped_column(
+        ForeignKey("crew_members.id", ondelete="SET NULL"))
+    note: Mapped[str] = mapped_column(String(500), nullable=False)
+    photo_id: Mapped[int | None] = mapped_column(
+        ForeignKey("job_photos.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="open")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    photo: Mapped["JobPhoto | None"] = relationship()
 
 
 # --- application settings ----------------------------------------------------

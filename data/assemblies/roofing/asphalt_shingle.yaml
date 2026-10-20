@@ -1,0 +1,86 @@
+# Roof - asphalt shingles (Owens Corning Duration). Quantities come from the cited manufacturer documents (research run manors-20261015-180909,
+# retrieved 2026-10-15); labor is the crew's own hours per unit, entered per job; waste starts at 0 because no source states it.
+id: roofing.asphalt_shingle
+trade: roofing
+name: Roof - asphalt shingles (Owens Corning Duration)
+version: 1
+unit: roof
+sources:
+- id: oc_data
+  title: Duration Premium data sheet
+  publisher: Owens Corning
+  url: https://dcpd6wotaa0mb.cloudfront.net/mdms/dms/Roofing/10017407/10017407-Duration-Premium-Data-Sheet.pdf?v=1788330905000
+  retrieved: '2026-10-15'
+  covers: 16 shingles per bundle; 4 bundles cover 98.4 sq ft
+- id: oc_install
+  title: Duration Series shingles installation instructions
+  publisher: Owens Corning
+  url: https://dcpd6wotaa0mb.cloudfront.net/mdms/dms/Roofing/10014283/10014283-Duration-Series-Shingles-Installation-Instructions.pdf?v=1784695784000
+  retrieved: '2026-10-15'
+  covers: exposure, nailing, starter, underlayment, valleys
+- id: oc_ridge
+  title: DecoRidge hip and ridge installation instructions
+  publisher: Owens Corning
+  url: https://dcpd6wotaa0mb.cloudfront.net/mdms/dms/Roofing/10011694/10011694-DecoRidge-Hip-and-Ridge-Installation-Instructions.pdf?v=1763020901000
+  retrieved: '2026-10-15'
+  covers: 8 in exposure; nailing; sold by the bundle (linear feet per bundle not stated)
+- id: measured
+  title: Measured or counted on site
+  publisher: Job measurement
+  url: ''
+  retrieved: per job
+  covers: the quantity itself; the price comes from the contractor's price book
+inputs:
+- key: roof_sf
+  label: Roof area
+  unit: sf
+  type: number
+  min: 0
+- key: ridge_lf
+  label: Hip and ridge length
+  unit: lf
+  type: number
+  default: 0
+  min: 0
+- key: crew_hours_per_square
+  label: Crew hours per square (100 sq ft)
+  type: number
+  min: 0
+materials:
+- sku: SHINGLE-OC-DUR
+  qty: roof_sf / 24.6
+  waste_pct: 0
+  rounding: up
+  source: oc_data
+- sku: RIDGE-OC-DECO
+  qty: ridge_lf
+  waste_pct: 0
+  rounding: up
+  source: measured
+- sku: UNDERLAY-SYN
+  qty: roof_sf
+  waste_pct: 0
+  rounding: up
+  source: oc_install
+labor:
+- trade: roofer
+  soc: 47-2181
+  productivity_hr_per: 1
+  quantity: roof_sf / 100 * crew_hours_per_square
+  confidence: low
+  basis: the crew's own hours, entered per job (no published rate); the timer actuals show the real figure
+steps:
+- 'Check first: local roofing and ventilation code; do not mix bundles from different lots; store bundles flat, covered, under 110 F.'
+- 'Check the deck: boards at least 6 in wide, plywood at least 3/8 in or OSB at least 7/16 in, gapped 1/8 to 1/4 in; keep it dry.'
+- Run ice and water barrier at the eaves where ice dams happen, at least 24 in inside the warm wall line.
+- Lay synthetic underlayment (ASTM D8257) over the rest of the deck; on 2:12 to under 4:12 use two layers lapped half the width plus 2 in.
+- Line closed-cut valleys with a 36 in wide self-adhered liner.
+- 'Starter course: trim 6-1/2 in off the end, overhang the drip edge 1/4 to 3/4 in, 5 nails per piece 2 to 3 in up from the leading edge.'
+- First course flush with the starter; nail in the SureNail strip (12 ga shank, 3/8 in head, 3/4 in into the deck).
+- 'Courses 2 to 6: cut 6-1/2, 13, 19-1/2, 26 and 32-1/2 in off the first shingle, keep 5-5/8 in exposure, repeat the cycle; steep slopes over
+  21 in per foot get 6 nails and 4 spots of cement.'
+- Step flash every course at walls and chimneys (minimum 4 x 4 x 8 in).
+- 'Hip and ridge: hips before ridges, start ridges opposite the prevailing wind, 8 in exposure, nail through the fold, cover the last nails with
+  cement.'
+- 'Below 40 F: hand-seal perimeter shingles with four 1 in dabs of cement.'
+- 'Waste is not published: set this item''s waste % for the roof''s cuts.'

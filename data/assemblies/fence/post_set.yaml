@@ -1,0 +1,63 @@
+# Fence posts - set in fast-setting concrete. Quantities come from the cited manufacturer documents (research run manors-20261015-180909,
+# retrieved 2026-10-15); labor is the crew's own hours per unit, entered per job; waste starts at 0 because no source states it.
+id: fence.post_set
+trade: fence
+name: Fence posts - set in fast-setting concrete
+version: 1
+unit: fence
+sources:
+- id: sakrete
+  title: Sakrete Rapid Post product data sheet
+  publisher: Sakrete (Sika)
+  url: https://can.sika.com/dam/dms/ca01/q/Sakrete-Rapid-Post_pds-en.pdf
+  retrieved: '2026-10-15'
+  covers: 'bags per 4x4 post in an 8 in hole: 18 in 1, 24 in 1.25, 36 in 1.75, 48 in 2 (66 lb)'
+- id: quikrete
+  title: Setting posts
+  publisher: Quikrete
+  url: https://www.quikrete.com/pdfs/projects/settingposts.pdf
+  retrieved: '2026-10-15'
+  covers: hole 3x post width, depth 1/3 of post length plus 6 in gravel, 1 gal water per 50 lb bag
+inputs:
+- key: post_count
+  label: Number of posts
+  unit: ea
+  type: number
+  min: 0
+- key: bags_per_post
+  label: 'Bags per post (Sakrete table, 4x4 in 8 in hole: 18 in = 1, 24 in = 1.25, 36 in = 1.75, 48 in = 2)'
+  type: choice
+  choices:
+  - 1
+  - 1.25
+  - 1.75
+  - 2
+  default: 1.75
+- key: crew_hours_per_post
+  label: Crew hours per post
+  type: number
+  min: 0
+materials:
+- sku: SAKRETE-RP-66
+  qty: post_count * bags_per_post
+  waste_pct: 0
+  rounding: up
+  source: sakrete
+labor:
+- trade: construction laborer
+  soc: 47-2061
+  productivity_hr_per: 1
+  quantity: post_count * crew_hours_per_post
+  confidence: low
+  basis: the crew's own hours, entered per job (no published rate); the timer actuals show the real figure
+steps:
+- 'Check first: the frost line (structural posts go 6 in below it); use pressure-treated or rust-inhibited posts; Sakrete Rapid Post is not for
+  deck posts or footings.'
+- Dig each hole 3 times the post width across (8 in for a 4x4) and 1/3 of the post length deep plus 6 in for gravel.
+- Tamp the sides and bottom firm; put 6 in of gravel in the bottom.
+- Set the post and check it plumb.
+- 'Sakrete Rapid Post: pour the mix and 3 qt of water per 66 lb bag together, rod it, plumb it; no bracing; do not rework once set.'
+- 'Quikrete Fast-Setting instead: pour dry to 3 to 4 in below grade, then about 1 gal of water per 50 lb bag; holes over 2-1/2 ft in lifts.'
+- Fill the top with soil; wait 3 to 4 hours before loading the post.
+- 'Temperature: mix and ground 40 to 86 F for Sakrete; Quikrete cures slower below 72 F.'
+- Rails, pickets and hardware are separate items.

@@ -1,0 +1,52 @@
+# Paint - exterior (Benjamin Moore Aura). Quantities come from the cited manufacturer documents (research run manors-20261015-180909,
+# retrieved 2026-10-15); labor is the crew's own hours per unit, entered per job; waste starts at 0 because no source states it.
+id: paint.exterior_aura
+trade: paint
+name: Paint - exterior (Benjamin Moore Aura)
+version: 1
+unit: wall
+sources:
+- id: bm_aura
+  title: Aura exterior soft gloss technical data sheet (N632)
+  publisher: Benjamin Moore
+  url: https://media.benjaminmoore.com/WebServices/prod/assets/production/datasheets/TDS_0632/N632_TDS_US.pdf
+  retrieved: '2026-10-15'
+  covers: spread rate 350 to 450 sq ft per gallon (low end used); 1 or 2 coats
+inputs:
+- key: paint_sf
+  label: Area to paint
+  unit: sf
+  type: number
+  min: 0
+- key: coats
+  label: Coats
+  type: choice
+  choices:
+  - 1
+  - 2
+  default: 2
+- key: crew_hours_per_100sf
+  label: Crew hours per 100 sq ft
+  type: number
+  min: 0
+materials:
+- sku: PAINT-EXT-GAL
+  qty: paint_sf * coats / 350
+  waste_pct: 0
+  rounding: up
+  source: bm_aura
+labor:
+- trade: painter
+  soc: 47-2141
+  productivity_hr_per: 1
+  quantity: paint_sf / 100 * crew_hours_per_100sf
+  confidence: low
+  basis: the crew's own hours, entered per job (no published rate); the timer actuals show the real figure
+steps:
+- 'Check first: air and surface 35 to 100 F; new masonry cures 30 days; pre-1979 paint is treated as lead (respirator, HEPA vacuum, wet mop).'
+- 'Clean: surfaces dry and free of oil, mildew, chalk and loose paint; wash sheltered areas such as eaves and porch ceilings.'
+- 'Prime only where needed: bleeding woods (cedar, redwood), bare ferrous metal, high-pH masonry.'
+- Stir before and during use; thin no more than 8 fl oz per gallon.
+- Apply 1 or 2 coats by brush, roller or airless (1,600 to 2,600 PSI, 0.013 to 0.015 tip), from dry into wet.
+- Wait 4 hours between coats at 77 F (longer when cool or humid).
+- 'Vinyl siding: no darker color than the original unless it is in the vinyl-safe palette.'

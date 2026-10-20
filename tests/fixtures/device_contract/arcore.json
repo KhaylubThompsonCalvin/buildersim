@@ -1,0 +1,11 @@
+{
+  "provider_id": "external-fixture",
+  "client_ref": "arcore-fixture-0001",
+  "device_info": "CONTRACT FIXTURE: ARCore-shaped bridge output",
+  "measurements": [
+    {"key": "wall_b.length", "label": "Wall B - length", "value": "10.4",
+     "unit": "ft", "method": "arcore_depth", "confidence": "medium"},
+    {"key": "wall_b.height", "label": "Wall B - height", "value": "8.9",
+     "unit": "ft", "method": "arcore_depth", "confidence": "low"}
+  ]
+}

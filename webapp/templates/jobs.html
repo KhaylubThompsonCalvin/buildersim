@@ -1,30 +1,55 @@
 {% extends "base.html" %}
-{% from "components/macros.html" import job_card %}
+{% from "components/macros.html" import money, unit_tag %}
 {% set active_tab = 'jobs' %}
 {% block title %}Jobs{% endblock %}
 {% block content %}
+{% set words = {'draft': 'Draft', 'bid': 'Bid sent', 'won': 'Won', 'lost': 'Lost', 'complete': 'Complete'} %}
 
-<div class="row" style="margin-bottom: 12px">
-  <h1 style="margin:0">Jobs</h1>
-  <span class="spacer"></span>
-  <a class="btn btn-primary" href="{{ url_for('jobs.new_job') }}">+ New job</a>
+<div class="page-band page-band-row">
+  <h1>Jobs</h1>
+  <a class="band-link" href="{{ url_for('jobs.new_job') }}">+ New job</a>
 </div>
 
-<form method="get" class="row" style="margin-bottom: 16px">
-  <input type="text" name="q" value="{{ q }}" placeholder="Search jobs or customers"
-         style="flex: 2; min-width: 160px" aria-label="Search jobs">
-  <select name="status" aria-label="Filter by status" style="flex: 1; min-width: 110px; width:auto">
-    <option value="">All statuses</option>
-    {% for s in ['draft', 'bid', 'won'] %}
-      <option value="{{ s }}" {{ 'selected' if status == s }}>{{ s }}</option>
-    {% endfor %}
-  </select>
-  <button class="btn" type="submit">Filter</button>
+<form method="get" class="jobs-find" role="search">
+  <label class="jobs-find-q">
+    <span class="name">Find a job</span>
+    <input type="search" name="q" value="{{ q }}" placeholder="Job or customer" aria-label="Search jobs">
+  </label>
+  <label class="jobs-find-status">
+    <span class="name">Stage</span>
+    <select name="status" aria-label="Filter by status">
+      <option value="">All statuses</option>
+      {% for s in ['draft', 'bid', 'won', 'lost', 'complete'] %}
+        <option value="{{ s }}" {{ 'selected' if status == s }}>{{ words[s] }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button class="btn" type="submit">Find</button>
 </form>
 
+<nav class="stage-tabs" aria-label="Job stage">
+  <a href="{{ url_for('jobs.job_list', q=q or None) }}" class="stage-tab {{ 'on' if not status }}"{% if not status %} aria-current="page"{% endif %}>All ({{ total }})</a>
+  {% for s in ['draft', 'bid', 'won', 'complete', 'lost'] %}
+  <a href="{{ url_for('jobs.job_list', status=s, q=q or None) }}" class="stage-tab {{ 'on' if status == s }}"{% if status == s %} aria-current="page"{% endif %}>{{ words[s] }} ({{ counts[s] }})</a>
+  {% endfor %}
+</nav>
+
 {% if jobs %}
-  <div class="joblist">
-    {% for j in jobs %}{{ job_card(j) }}{% endfor %}
+  <div class="job-rows">
+    {% for j in jobs %}
+    {% set gaps = j.report.gaps | selectattr('kind', 'in', ['unresolved', 'seed', 'setting']) | list | length %}
+    <a class="job-row" href="{{ url_for('jobs.estimate', slug=j.slug) }}">
+      <span class="job-row-top">
+        <strong class="job-row-name">{{ j.name }}{% for n, s in unit_tags[j.slug] %} {{ unit_tag(n, s) }}{% endfor %}</strong>
+        <span class="job-row-total">
+          {%- if j.rollup.cost_only %}<span class="gap-slot">COST ONLY - not a price</span>
+          {%- elif j.report.resolved_lines == 0 %}<span class="gap-slot">nothing sourced yet</span>
+          {%- else %}{{ money(j.rollup.total) }}{% endif -%}
+        </span>
+      </span>
+      <span class="job-row-meta">{{ words.get(j.status, j.status) }}{% if j.client %} · {{ j.client }}{% endif %} · priced {{ j.priced_on.isoformat() }} · rev {{ j.revision_number }}{% if gaps %} · <span class="text-attention">{{ gaps }} gap{{ 's' if gaps != 1 }}</span>{% endif %}</span>
+    </a>
+    {% endfor %}
   </div>
 {% else %}
   <div class="empty">

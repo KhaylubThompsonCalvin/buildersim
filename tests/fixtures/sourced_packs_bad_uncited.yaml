@@ -1,0 +1,15 @@
+id: test.roof.shingle
+trade: roofing
+name: Test shingle roof
+version: 1
+unit: roof
+sources:
+  - {id: mfr, title: "Example shingle install guide", publisher: "Example Co", url: "https://example.com/guide", retrieved: "2026-10-15", covers: "bundles per square"}
+inputs:
+  - {key: roof_sf, label: Roof area, unit: sf, type: number, min: 0}
+materials:
+  - {sku: SHINGLE-BDL, qty: "roof_sf / 100 * 3", waste_pct: 10, rounding: up}
+labor:
+  - {trade: roofer, soc: "47-2181", productivity_hr_per: 0.02, quantity: "roof_sf", confidence: low, basis: "starting value; tune to the crew's timer actuals"}
+steps:
+  - "Install per the manufacturer's guide."

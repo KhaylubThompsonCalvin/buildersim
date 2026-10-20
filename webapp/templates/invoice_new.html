@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "components/office.html" import back_band %}
+{% set active_tab = 'jobs' %}
+{% block title %}Bill a unit · {{ j.name }}{% endblock %}
+{% block content %}
+
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Bill a unit') }}
+<p class="office-lede">Pick the unit's rate-card work from the version the customer signed. Each item
+  is billed once, at its signed price.</p>
+
+{% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+{% if not signed %}<div class="callout-attention" role="status">The customer has not signed the current version yet. Billing
+  opens once they sign (send a change order if the scope changed).</div>{% endif %}
+
+<form method="post" class="card bill-form">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="bill-top">
+  <label class="field"><span class="name">Unit</span><input type="text" name="unit" maxlength="24" required value="{{ form.get('unit', '') }}" placeholder="for example 204"></label>
+  <label class="field"><span class="name">Days until due</span><input type="number" name="due_days" min="0" max="120" required value="{{ form.get('due_days', '15') }}"></label>
+  </div>
+  <fieldset class="bill-work">
+    <legend>Work to bill</legend>
+    {% for item, amount, billed_on in items %}
+    <label class="bill-line">
+      {% if amount is none %}
+        <input type="checkbox" disabled> {{ item.name }} <span class="muted">(estimated work: billed with the whole job, not per unit)</span>
+      {% elif billed_on %}
+        <input type="checkbox" disabled> {{ item.name }} · ${{ '{:,.2f}'.format(amount) }} <span class="muted">(on invoice {{ billed_on }})</span>
+      {% else %}
+        <input type="checkbox" name="item" value="{{ item.id }}"> {{ item.name }} · ${{ '{:,.2f}'.format(amount) }}
+      {% endif %}
+    </label>
+    {% endfor %}
+  </fieldset>
+  <button class="btn btn-primary btn-block" type="submit" {% if not signed %}disabled{% endif %}>Create invoice</button>
+  <p class="muted bill-note">The invoice goes to the customer's portal as soon as it is created.</p>
+</form>
+<p class="office-back"><a href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the job</a></p>
+<script>
+/* Ticking "Unit 204 - ..." fills the unit box when it is empty (2026-10-15). */
+document.querySelectorAll('input[name="item"]').forEach(function (box) {
+  box.addEventListener("change", function () {
+    var unit = document.querySelector('input[name="unit"]');
+    var m = box.parentElement.textContent.match(/Unit\s+([^\s-]+)/);
+    if (box.checked && m && unit && !unit.value) unit.value = m[1];
+  });
+});
+</script>
+{% endblock %}

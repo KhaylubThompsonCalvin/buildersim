@@ -151,3 +151,67 @@ def entry_status(entry: PriceBookEntry, *, today: date,
 def history_for(db, sku: str) -> list[PriceBookHistory]:
     return (db.query(PriceBookHistory).filter_by(sku=sku)
             .order_by(PriceBookHistory.id.desc()).all())
+
+
+MAX_IMPORT_ROWS = 500
+IMPORT_HEADERS = ("sku", "item", "unit", "cost", "supplier", "quoted_on",
+                  "confidence")
+
+
+def import_csv(db, text: str, *, user: User | None = None,
+               source_name: str = "") -> dict:
+    """Supplier catalog import: same columns as the seed books
+    (sku,item,unit,cost,supplier,quoted_on,confidence). Every row goes
+    through the SAME validation as manual entry, so confirmed rows still
+    require a real cost and date, history lineage is kept on updates, and
+    a bad row is reported and skipped rather than half-applied.
+    The CALLER must take a database backup before invoking this."""
+    import csv as _csv
+    import io
+    reader = _csv.DictReader(io.StringIO(text))
+    if reader.fieldnames is None or [
+            h.strip().lower() for h in reader.fieldnames] != list(IMPORT_HEADERS):
+        raise PriceBookError(
+            "CSV header must be exactly: " + ",".join(IMPORT_HEADERS))
+    created, updated, errors = 0, 0, []
+    for line_number, row in enumerate(reader, start=2):
+        if line_number - 1 > MAX_IMPORT_ROWS:
+            errors.append((line_number, f"import capped at "
+                          f"{MAX_IMPORT_ROWS} rows; remaining rows skipped"))
+            break
+        sku = (row.get("sku") or "").strip().upper()
+        kwargs = dict(
+            item=(row.get("item") or ""), unit=(row.get("unit") or ""),
+            cost=(row.get("cost") or ""), supplier=(row.get("supplier") or ""),
+            quoted_on=(row.get("quoted_on") or ""),
+            confidence=(row.get("confidence") or "seed").strip() or "seed",
+        )
+        try:
+            if db.query(PriceBookEntry).filter_by(sku=sku).one_or_none():
+                update_entry(db, sku, note="csv import", user=user, **kwargs)
+                updated += 1
+            else:
+                create_entry(db, sku=sku, user=user, **kwargs)
+                created += 1
+        except PriceBookError as exc:
+            errors.append((line_number, str(exc)))
+            continue
+        # Priced rows also land in price intelligence as supplier_csv
+        # observations, marked accepted immediately because this import
+        # wrote the book directly (preserved existing behavior). Rows
+        # without a cost carry no observable price, so none is recorded.
+        if kwargs["cost"].strip():
+            from webapp.services import price_intel
+            source = kwargs["supplier"].strip() or "supplier"
+            if source_name:
+                source += f", file {source_name}"
+            observation = price_intel.record_observation(
+                db, item=kwargs["item"], unit_price=kwargs["cost"],
+                uom=kwargs["unit"], provider="supplier_csv", sku=sku,
+                provider_ref=sku,  # the supplier's own reference
+                confidence=kwargs["confidence"],
+                note=f"csv import ({source})",
+                user=user)
+            observation.accepted_at = utcnow()
+            observation.accepted_by_id = user.id if user else None
+    return {"created": created, "updated": updated, "errors": errors}

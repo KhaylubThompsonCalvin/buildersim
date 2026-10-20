@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'jobs' %}
 {% block title %}Field steps · {{ j.name }}{% endblock %}
 {% block content %}
 
-<h1>Field steps</h1>
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Field steps') }}
 <p class="muted">{{ j.name }}. Instructions come from the same assembly packs
   that priced the work - one source, four outputs.</p>
 

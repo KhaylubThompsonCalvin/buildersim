@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "components/office.html" import back_band %}
+{% set active_tab = 'jobs' %}
+{% block title %}Schedule · {{ j.name }}{% endblock %}
+{% block content %}
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Crew and schedule') }}
+<p class="office-lede">Planned time and actual time stay separate:
+  marking a block started or completed records timestamps but never
+  rewrites the plan, and actual labor hours only exist when you record
+  them on the Actual costs page.</p>
+
+{% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+{% for warning in conflicts %}
+  <div class="callout-attention" role="status">
+    Conflict: {{ warning }} (scheduled anyway; your call)</div>
+{% endfor %}
+
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <h2>Plan a work block</h2>
+    <form method="post" action="{{ url_for('schedule.job_schedule_create', slug=j.slug) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="sched-when">
+        <label class="field sched-date"><span class="name">Date</span>
+          <input type="date" name="work_date" required></label>
+        <label class="field"><span class="name">Start</span>
+          <input type="time" name="start_time"></label>
+        <label class="field"><span class="name">End</span>
+          <input type="time" name="end_time"></label>
+      </div>
+      {% if j.job.work_items %}
+      <label class="field" style="margin-top:8px"><span class="name">Work item (optional; links to its field steps)</span>
+        <select name="work_item">
+          <option value="">Whole job</option>
+          {% for item in j.job.work_items if item.valid %}
+          <option value="{{ item.id }}">{{ item.name }}</option>
+          {% endfor %}
+        </select></label>
+      {% endif %}
+      <fieldset class="sched-crew">
+      <legend>Crew</legend>
+      {% for m in crew %}
+      <label class="sched-crew-pick">
+        <input type="checkbox" name="crew" value="{{ m.id }}"> {{ m.name }} <span class="muted">({{ m.trade }})</span>
+      </label>
+      {% else %}
+      <p class="muted">No active crew members. <a href="{{ url_for('schedule.crews') }}">Add crew</a>.</p>
+      {% endfor %}
+      </fieldset>
+      <label class="field" style="margin-top:8px"><span class="name">Notes</span>
+        <input type="text" name="notes"></label>
+      <button class="btn btn-primary btn-block" type="submit">Schedule block</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Planned blocks</h2>
+    {% for b in blocks %}
+    <div class="sched-block">
+      <div class="row">
+        <strong>{{ b.work_date.isoformat() }}</strong>
+        <span class="src">{{ b.start_time or 'all day' }}{% if b.end_time %}-{{ b.end_time }}{% endif %}</span>
+        <span class="badge badge-{{ 'confirmed' if b.status == 'completed' else 'unresolved' if b.status == 'cancelled' else 'medium' if b.status == 'started' else 'neutral' }}"><span class="tick"></span>{{ b.status }}</span>
+        <span class="spacer"></span>
+        {% for a in b.assignments %}<span class="badge badge-neutral">{{ a.crew_member.name }}</span>{% endfor %}
+      </div>
+      {% if b.notes %}<div class="muted" style="font-size:.82rem">{{ b.notes }}</div>{% endif %}
+      {% if b.actual_started_at %}<div class="src">actually started {{ b.actual_started_at.strftime('%Y-%m-%d %H:%M') }}
+        {% if b.actual_completed_at %} · completed {{ b.actual_completed_at.strftime('%Y-%m-%d %H:%M') }}{% endif %}</div>{% endif %}
+      <div class="btn-row" style="margin-top:6px">
+        {% if b.status == 'planned' %}
+        <form method="post" action="{{ url_for('schedule.block_status', public_id=b.public_id) }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="status" value="started">
+          <button class="btn" type="submit">Start work</button></form>
+        {% elif b.status == 'started' %}
+        <form method="post" action="{{ url_for('schedule.block_status', public_id=b.public_id) }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="status" value="completed">
+          <button class="btn" type="submit">Mark completed</button></form>
+        {% endif %}
+        {% if b.status in ('planned', 'started') %}
+        <form method="post" action="{{ url_for('schedule.block_status', public_id=b.public_id) }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="status" value="cancelled">
+          <button class="btn btn-danger-quiet" type="submit">Cancel</button></form>
+        <details style="display:inline-block">
+          <summary class="btn btn-quiet" style="display:inline-flex">Reschedule</summary>
+          <form method="post" action="{{ url_for('schedule.block_reschedule', public_id=b.public_id) }}"
+                class="row" style="margin-top:6px">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="date" name="work_date" required value="{{ b.work_date.isoformat() }}" style="flex:1">
+            <input type="time" name="start_time" value="{{ b.start_time or '' }}" style="flex:0 0 100px">
+            <input type="time" name="end_time" value="{{ b.end_time or '' }}" style="flex:0 0 100px">
+            <button class="btn" type="submit">Move</button>
+          </form>
+        </details>
+        {% endif %}
+        {% if b.status == 'completed' %}
+        <a class="btn btn-quiet" href="{{ url_for('jobs.actuals', slug=j.slug) }}">Record actual hours →</a>
+        {% endif %}
+        <a class="btn btn-quiet" href="{{ url_for('jobs.steps', slug=j.slug) }}">Field steps</a>
+      </div>
+    </div>
+    {% else %}
+    <p class="muted">Nothing scheduled yet.</p>
+    {% endfor %}
+  </section>
+</div>
+
+<div class="btn-row" style="margin-top:12px">
+  <a class="btn" href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the job</a>
+  <a class="btn" href="{{ url_for('schedule.week_view') }}">Week view</a>
+</div>
+{% endblock %}

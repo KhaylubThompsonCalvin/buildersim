@@ -3,7 +3,8 @@
   <div class="row" style="margin-bottom: 10px">
     <h2 style="margin:0">Review measurements</h2>
     <span class="spacer"></span>
-    <span class="badge badge-sim">SIMULATED</span>
+    {% set ns = namespace(sim=false) %}{% for m in j.measurements %}{% if m.source.startswith('sim:') %}{% set ns.sim = true %}{% endif %}{% endfor %}
+    {% if ns.sim %}<span class="badge badge-sim">INCLUDES SIMULATED</span>{% endif %}
   </div>
 
   {% if j.measurements %}
@@ -13,25 +14,52 @@
     {% endfor %}
   </div>
 
+  {% set groups = suggest_work(j) %}
+  {% if groups %}
+  {% set on_estimate = j.row.work_items | map(attribute='name') | list %}
+  <form method="post" action="{{ url_for('measure.add_suggested', slug=j.slug) }}" class="card suggest-panel" style="margin-top: 14px">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="eyebrow">Turn measurements into work</div>
+    <p class="muted" style="margin:2px 0 10px">Built only from confirmed measurements. Every size keeps its source; areas show their arithmetic.</p>
+    {% for grp in groups %}
+      <div class="suggest-group">
+        <strong>{{ grp.title }}</strong>
+        {% if grp.waiting %}
+          <p class="muted" style="margin:2px 0 0; color: var(--gap)">Confirm {{ grp.waiting | join(' and ') }} first; unconfirmed camera values never become work.</p>
+        {% endif %}
+        {% for s in grp.suggestions %}
+          <label class="suggest-row">
+            {% if s.name in on_estimate %}
+              <input type="checkbox" disabled>
+              <span><span>{{ s.name }}</span> <span class="badge badge-confirmed"><span class="tick"></span>on the estimate</span></span>
+            {% else %}
+              <input type="checkbox" name="suggestion" value="{{ s.id }}" checked>
+              <span><span>{{ s.name }}</span><span class="src suggest-how">{{ s.explain }}</span></span>
+            {% endif %}
+          </label>
+        {% endfor %}
+      </div>
+    {% endfor %}
+    {% if groups | map(attribute='suggestions') | select | list %}
+    <div class="btn-row" style="margin-top:10px">
+      <button class="btn btn-primary" type="submit">Add selected to the estimate</button>
+    </div>
+    {% endif %}
+  </form>
+  {% endif %}
+
   <div class="card flat" style="margin-top: 14px">
     <p class="muted" style="margin: 0 0 10px">
       Only confirmed or corrected values can feed the estimate - an unverified
       camera guess is a gap with a name, not an input.
     </p>
     <div class="btn-row">
-      {% set usable = j.measurements | selectattr('usable') | list %}
-      <form method="post" action="{{ url_for('measure.apply', slug=j.slug) }}">
-        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-        <button class="btn btn-primary" type="submit"
-                {% if not usable %}disabled{% endif %}>
-          Add confirmed to estimate →</button>
-      </form>
-      <button class="btn"
-              hx-get="{{ url_for('measure.state', slug=j.slug, state='scanning') }}"
-              hx-target="#stage" hx-swap="innerHTML">Rescan</button>
       <button class="btn"
               hx-get="{{ url_for('measure.state', slug=j.slug, state='manual') }}"
               hx-target="#stage" hx-swap="innerHTML">Add by hand</button>
+      <button class="btn btn-quiet"
+              hx-get="{{ url_for('measure.state', slug=j.slug, state='scanning') }}"
+              hx-target="#stage" hx-swap="innerHTML">Rescan</button>
       <button class="btn"
               hx-get="{{ url_for('measure.state', slug=j.slug, state='import') }}"
               hx-target="#stage" hx-swap="innerHTML">Import</button>
@@ -42,11 +70,11 @@
     <p><strong>No measurements yet.</strong></p>
     <div class="btn-row" style="justify-content: center">
       <button class="btn btn-primary"
-              hx-get="{{ url_for('measure.state', slug=j.slug, state='capability') }}"
-              hx-target="#stage" hx-swap="innerHTML">Scan the room</button>
-      <button class="btn"
               hx-get="{{ url_for('measure.state', slug=j.slug, state='manual') }}"
               hx-target="#stage" hx-swap="innerHTML">Enter by hand</button>
+      <button class="btn"
+              hx-get="{{ url_for('measure.state', slug=j.slug, state='capability') }}"
+              hx-target="#stage" hx-swap="innerHTML">Other ways to measure</button>
     </div>
   </div>
   {% endif %}

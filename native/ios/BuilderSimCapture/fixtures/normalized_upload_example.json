@@ -1,0 +1,19 @@
+{
+  "client_ref": "roomplan-00000000-0000-4000-8000-000000000001",
+  "device_info": "CONTRACT FIXTURE: BuilderSim Capture iOS example output",
+  "measurements": [
+    {"confidence": "high", "key": "wall_1.length",
+     "label": "Wall 1 - length", "method": "lidar_roomplan",
+     "unit": "ft", "value": "12.06"},
+    {"confidence": "high", "key": "wall_1.height",
+     "label": "Wall 1 - height", "method": "lidar_roomplan",
+     "unit": "ft", "value": "9.003"},
+    {"confidence": "medium", "key": "door_1.width",
+     "label": "Door 1 - width", "method": "lidar_roomplan",
+     "unit": "ft", "value": "3.0"},
+    {"confidence": "medium", "key": "door_1.height",
+     "label": "Door 1 - height", "method": "lidar_roomplan",
+     "unit": "ft", "value": "6.667"}
+  ],
+  "provider_id": "ios-roomplan"
+}

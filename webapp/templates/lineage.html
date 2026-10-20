@@ -1,42 +1,63 @@
 {% extends "base.html" %}
-{% from "components/macros.html" import confidence_badge %}
+{% from "components/office.html" import back_band %}
+{% from "components/macros.html" import confidence_badge, sample_tag %}
 {% set active_tab = 'jobs' %}
-{% block title %}Lineage · {{ j.name }}{% endblock %}
+{% block title %}Where the numbers come from · {{ j.name }}{% endblock %}
 {% block content %}
 
-<h1>Where did these numbers come from?</h1>
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Where did these numbers come from?') }}
 <p class="muted">{{ j.name }} · revision {{ j.revision_number }} · priced {{ j.priced_on.isoformat() }}.
   Every value on the estimate, its source, its date, and how it was computed.</p>
+{% if demo_notice and uses_samples(j) %}<div class="sample-note" role="note">SAMPLE DATA: "Golden" is a fictional sample supplier, and the BLS wage is read from a stored sample file, not looked up live. "Confirmed" here means the sample record is complete, not that a real supplier or agency verified it.</div>{% endif %}
 
 <div class="card">
   <div class="table-scroll">
   <table class="ledger">
-    <thead><tr><th>Line</th><th class="num">Value</th><th>Confidence</th><th>As of</th><th>Source &amp; rule</th></tr></thead>
+    <thead><tr><th>Line</th><th class="num">Value</th><th>Confidence</th><th>As of</th><th>Source &amp; rule</th>{% if market %}<th>Market since quote</th>{% endif %}</tr></thead>
     <tbody>
       {% for item in j.job.work_items if item.valid %}
         {% for line in item.material_lines %}
         <tr>
           <td>{{ item.name }}<div class="src">{{ line.sku }}</div></td>
           <td class="num">{% if line.unit_cost.value is not none %}{{ line.unit_cost.value }}/{{ line.unit_cost.unit }}{% else %}<span class="gap-slot">none</span>{% endif %}</td>
-          <td>{{ confidence_badge(line.unit_cost.confidence) }}</td>
+          <td>{{ confidence_badge(line.unit_cost.confidence) }} {{ sample_tag(line.unit_cost.source, demo_notice) }}</td>
           <td class="src">{{ line.unit_cost.as_of.isoformat() if line.unit_cost.as_of else ' - ' }}</td>
           <td><div class="src">{{ line.unit_cost.source }}</div><div class="muted" style="font-size:.8rem">{{ line.unit_cost.rule }}</div></td>
+          {% if market %}<td class="src" title="{{ market.series_label }} ({{ market.series_id }}); context only, never applied to the price">{{ market_since.get((item.name, line.sku), ' - ') }}</td>{% endif %}
         </tr>
         {% endfor %}
         {% for line in item.labor_lines %}
         <tr>
           <td>{{ item.name }}<div class="src">{{ line.trade }} · SOC {{ line.soc_code }}</div></td>
           <td class="num">{% if line.base_wage.value is not none %}{{ line.base_wage.value }}/{{ line.base_wage.unit }}{% else %}<span class="gap-slot">none</span>{% endif %}</td>
-          <td>{{ confidence_badge(line.base_wage.confidence) }}</td>
+          <td>{{ confidence_badge(line.base_wage.confidence) }} {{ sample_tag(line.base_wage.source, demo_notice) }}</td>
           <td class="src">{{ line.base_wage.as_of.isoformat() if line.base_wage.as_of else ' - ' }}</td>
           <td><div class="src">{{ line.base_wage.source }}</div><div class="muted" style="font-size:.8rem">{{ line.base_wage.rule }}</div></td>
+          {% if market %}<td class="src"> - </td>{% endif %}
         </tr>
         {% endfor %}
       {% endfor %}
     </tbody>
   </table>
   </div>
+  {% if market %}<p class="src" style="margin:8px 0 0">{{ market.attribution }}</p>{% endif %}
 </div>
+
+{% if inputs %}
+<h2>Sizes used by each work item</h2>
+<div class="card">
+  <div class="table-scroll">
+  <table class="ledger">
+    <thead><tr><th>Work item</th><th>Input</th><th class="num">Value</th><th>Came from</th></tr></thead>
+    <tbody>
+      {% for name, rows in inputs %}{% for label, value, unit, origin in rows %}
+      <tr><td>{{ name }}</td><td>{{ label }}</td><td class="num">{{ value }} {{ unit }}</td><td class="src">{{ origin }}</td></tr>
+      {% endfor %}{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
 
 {% if j.measurements %}
 <h2>Measurements</h2>

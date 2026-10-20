@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>My day{% if company_name %} · {{ company_name }}{% endif %} · Manors Bid</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
+</head>
+<body class="phone-page">
+<main class="phone-wrap">
+  {# CrewDay board (2026-10-20): no prices and no tenant details on crew pages. #}
+  <header class="cw-band">
+    <div class="phone-brand">{% if company_name %}<span class="company-name">{{ company_name }}</span> {% endif %}<span class="product-name">Manors Bid</span> · crew</div>
+    <h1>Hi {{ member.name.split(' ')[0] }}</h1>
+  </header>
+
+  {% set todays = blocks | selectattr('work_date', 'equalto', today) | list %}
+  {% set later = blocks | rejectattr('work_date', 'equalto', today) | list %}
+
+  <h2 class="cw-section-head">Today · {{ today.strftime('%a, %b') }} {{ today.day }}</h2>
+  {% for b in todays %}
+  <section class="cw-card" aria-label="{{ b.job.name }}">
+    <div class="cw-label">{{ 'Your job today' if loop.first else 'Also today' }}</div>
+    <div>
+      <div class="cw-job-name">{{ b.job.name }}</div>
+      <div class="cw-meta">{% if b.start_time %}{{ clock(b.start_time) }}{% if b.end_time %} to {{ clock(b.end_time) }}{% endif %} · {% endif %}ZIP {{ b.job.site_zip }}{% if b.status == 'completed' %} · done{% endif %}</div>
+      {% if b.notes %}<div class="cw-note" style="margin-top:4px">{{ b.notes }}</div>{% endif %}
+    </div>
+    {% if b.job.id in running %}
+      <div class="cw-running">Timer running</div>
+      <a class="btn btn-primary cw-big" href="{{ url_for('crew.job', token=token, job_id=b.job.public_id) }}">Open the job to finish</a>
+    {% elif b.status != 'completed' %}
+      <form method="post" action="{{ url_for('crew.start', token=token, job_id=b.job.public_id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-primary cw-big" type="submit">Start this job</button>
+      </form>
+    {% endif %}
+    <div class="cw-two">
+      <a class="btn" href="{{ url_for('crew.job', token=token, job_id=b.job.public_id) }}#photos">Take a photo</a>
+      <a class="btn" href="{{ url_for('crew.job', token=token, job_id=b.job.public_id) }}#problem">Tell the office</a>
+    </div>
+    <a class="crew-job" href="{{ url_for('crew.job', token=token, job_id=b.job.public_id) }}" style="min-height:44px; display:flex; align-items:center; font-weight:600; margin:0">See the steps and the pick list</a>
+  </section>
+  {% else %}
+  <section class="cw-card"><p>Nothing scheduled for you today.{% if not later %} The office will add jobs here.{% endif %}</p></section>
+  {% endfor %}
+
+  {% if later %}
+  <h2 class="cw-section-head">Coming up</h2>
+  <div class="cw-list">
+    {% for b in later %}
+    <a class="crew-job" href="{{ url_for('crew.job', token=token, job_id=b.job.public_id) }}">
+      <span><strong>{{ b.job.name }}</strong>
+        <span class="cw-meta">{{ b.work_date.strftime('%a, %b') }} {{ b.work_date.day }}{% if b.start_time %} · {{ clock(b.start_time) }}{% if b.end_time %} to {{ clock(b.end_time) }}{% endif %}{% endif %} · ZIP {{ b.job.site_zip }}{% if b.status == 'completed' %} · done{% endif %}</span>
+        {% if b.notes %}<span class="cw-note" style="display:block">{{ b.notes }}</span>{% endif %}
+        {% if b.job.id in running %}<span class="cw-running" style="display:block">Timer running</span>{% endif %}</span>
+      <span class="cw-open">Open</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <p class="cw-foot">This is your own link. Keep it on your phone's home screen; it shows only the jobs you are scheduled on.</p>
+</main>
+</body>
+</html>

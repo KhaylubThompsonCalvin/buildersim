@@ -1,5 +1,11 @@
 # Manors.ai / BuilderSim: Complete Current-State Handoff
 
+> SUPERSEDED for current status by
+> [2026-09-01-chatgpt-handoff-v1-runway.md](2026-09-01-chatgpt-handoff-v1-runway.md)
+> (the v1 completion runway on branch feat/v1-completion-runway). This
+> document remains the plain-language guide to the database and product
+> foundations.
+
 **Date:** 2026-09-01, written immediately after the Autonomous Product
 Runway merge.
 **For:** ChatGPT, another developer, or the owner, with zero prior context.

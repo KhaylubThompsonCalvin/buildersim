@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'jobs' %}
 {% block title %}New job{% endblock %}
 {% block content %}
 
-<h1>New job</h1>
-<p class="muted">Created in demo memory only - it will not survive a restart.</p>
+{{ back_band(url_for('jobs.job_list'), 'Jobs', 'New job') }}
+<p class="muted">Name the job and where it is. Next you will measure the space.</p>
 
 <form method="post" action="{{ url_for('jobs.create_job') }}" class="card">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -24,7 +25,8 @@
     <input type="text" name="site_zip" required inputmode="numeric" pattern="[0-9]{5}"
            value="{{ form.site_zip if form else '97201' }}"
            placeholder="97201">
-    <span class="muted">Drives the labor market and tax jurisdiction. Demo wages are recorded for the Portland area (97201–97230).</span>
+    {% if config.DEMO_MODE %}<span class="muted">Drives the labor market and tax jurisdiction. Demo wages are recorded for the Portland area (97201–97230).</span>
+    {% else %}<span class="muted">Drives the tax jurisdiction. Labor is priced from your labor rates in Settings; a trade without a rate shows as a named gap.</span>{% endif %}
   </label>
 
   <div class="eyebrow" style="margin-top: 6px">Trades available</div>

@@ -1,0 +1,54 @@
+# Cabinet painting (rate card). Rate-card pack: lines are selling prices from the contractor's own rate card, added after margin.
+# Codes are priced by importing data/rate_cards/supreme_commercial_painters_2026-10-15.csv (or the contractor's own card).
+id: turnover.cabinets
+trade: turnover
+name: Cabinet painting (rate card)
+version: 1
+unit: unit
+pricing: rate
+sources:
+- id: card
+  title: Interior apartment painting service page
+  publisher: Supreme Commercial Painters
+  url: https://www.supremecommercialpainters.com/service-page/interior-apartment-painting
+  retrieved: '2026-10-15'
+  covers: kitchen cabinets per unit; bathroom cabinets per bathroom
+inputs:
+- key: unit_type
+  label: Unit type
+  type: choice
+  choices:
+  - studio
+  - 1x1
+  - 2x1
+  - 2x2
+  - 3x2
+  default: 2x1
+- key: kitchens
+  label: Kitchens (units)
+  unit: ea
+  type: number
+  default: 0
+  min: 0
+- key: bathrooms
+  label: Bathrooms
+  unit: ea
+  type: number
+  default: 0
+  min: 0
+materials:
+- sku: RATE-KCAB-{unit_type}
+  qty: kitchens
+  waste_pct: 0
+  rounding: none
+  source: card
+- sku: RATE-BCAB-{unit_type}
+  qty: bathrooms
+  waste_pct: 0
+  rounding: none
+  source: card
+labor: []
+steps:
+- 'Paint only the cabinets on the work order. The property manager supplies the color and primer.'
+- 'Bathroom cabinets are counted by the bathroom, so note how many bathrooms you did.'
+- 'Found cabinets that are not on the order? Take a photo and send it as a problem; the office makes a change order.'

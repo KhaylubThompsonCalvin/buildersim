@@ -1,13 +1,19 @@
 {% extends "base.html" %}
-{% from "components/macros.html" import money %}
+{% from "components/office.html" import back_band %}
+{% from "components/macros.html" import money, explain %}
 {% set active_tab = 'jobs' %}
-{% block title %}Revisions · {{ j.name }}{% endblock %}
+{% block title %}Price history · {{ j.name }}{% endblock %}
 {% block content %}
 
-<h1>Revisions</h1>
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Price history') }}
 <p class="muted">{{ j.name }}. Opening a revision never reprices it - a sealed
   estimate shows the numbers it was promised with. Repricing is always an
   explicit action that creates a new revision.</p>
+{{ explain("What does sealed mean?",
+   "This estimate is frozen. New Price Book changes do not silently
+    change what the customer already saw; a new price only takes effect
+    when you explicitly press Reprice, which creates a NEW revision and
+    leaves this one untouched.") }}
 
 <div class="stack">
   {% for rev in j.revisions | reverse %}
