@@ -296,3 +296,38 @@ a.week-slot:hover { color: var(--ink); text-decoration: none; background: rgba(4
 .settings-pay { border: 1px solid var(--line); border-radius: var(--radius-input); padding: 8px 12px; margin: 8px 0 14px; }
 .settings-pay legend { font-weight: 600; padding: 0 4px; }
 .settings-check { display: flex; gap: 8px; align-items: center; min-height: var(--tap); }
+
+/* ---------- More, Customers, Crew (More, Customers, Crew boards) ---------- */
+.admin-section > h2 { font-size: 17px; margin: 18px 0 8px; }
+.menu-row > span:first-child { min-width: 0; }
+.cust-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px 14px; margin: 0 0 12px; display: flex; flex-direction: column; gap: 4px;
+}
+.cust-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.cust-name { font-weight: 700; color: var(--ink); word-break: break-word; }
+.cust-job {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: var(--tap);
+  border-top: 1px solid var(--line-soft); color: var(--ink); text-decoration: none;
+}
+.cust-job:hover { color: var(--action); text-decoration: none; }
+.cust-none { margin: 4px 0 0; }
+.cust-manage { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; align-self: flex-start; }
+.cust-plain { align-items: flex-start; padding-top: 12px; padding-bottom: 12px; }
+#invite { margin-top: 18px; max-width: 560px; }
+.crew-link-card { display: flex; flex-direction: column; gap: 10px; }
+.crew-link-card [hidden] { display: none !important; }
+.crew-link-card h2 { margin: 0; }
+.crew-link-note { margin: 0; }
+.crew-link-share { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.crew-link-url { margin: 0; }
+.crew-link-url .phone-url { max-width: none; }
+.crew-link-status { margin: 0; min-height: 1em; }
+.crew-link-qr > summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; font-weight: 600; color: var(--action); }
+.crew-link-qr .phone-qr-row { margin-top: 8px; align-items: center; }
+.crew-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--line-soft); }
+.crew-row:first-child { border-top: 0; }
+.crew-row-main { display: flex; flex-direction: column; min-width: 0; }
+.crew-row-actions { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.crew-row-actions form { margin: 0; }
+.crew-add { margin-top: 18px; max-width: 560px; }

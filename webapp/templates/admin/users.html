@@ -2,48 +2,76 @@
 {% set active_tab = 'customers' %}
 {% block title %}Customers & team{% endblock %}
 {% block content %}
-<h1>Customers &amp; team</h1>
-<p class="muted">A customer gets portal access to see the jobs you assign to them and
+{% set role_words = {'end_user': 'Property manager', 'admin': 'Office (admin)'} %}
+{% set managers = users | selectattr('role', 'equalto', 'end_user') | list %}
+{% set office = users | rejectattr('role', 'equalto', 'end_user') | list %}
+
+<div class="page-band page-band-row">
+  <h1>Customers &amp; team</h1>
+  <a class="band-link" href="#invite">+ Add</a>
+</div>
+<p class="office-lede">A customer gets portal access to see the jobs you assign to them and
   message you. Every job's customer name is set on the job itself.</p>
 
-<form method="post" action="{{ url_for('admin.invite') }}" class="card">
+<h2 class="settings-head">Property managers ({{ managers | length }})</h2>
+{% for u in managers %}
+<section class="cust-card">
+  <div class="cust-head">
+    <a class="cust-name" href="{{ url_for('admin.user_detail', public_id=u.public_id) }}">{{ u.email }}</a>
+    <span class="{{ 'text-done' if u.status == 'active' else 'text-attention' if u.status == 'disabled' else 'muted' }}">{{ u.status }}</span>
+  </div>
+  <div class="muted">{{ role_words.get(u.role, u.role) }} · verified {{ u.verified_at.strftime('%Y-%m-%d') if u.verified_at else 'not yet' }}</div>
+  {% for job in jobs_by_owner.get(u.id, []) %}
+  <a class="cust-job" href="{{ url_for('jobs.estimate', slug=job.public_id) }}"><span>{{ job.name }}</span><span class="muted">{{ {'draft': 'Draft', 'bid': 'Bid sent', 'won': 'Won', 'lost': 'Lost', 'complete': 'Complete'}.get(job.status, job.status) }}</span></a>
+  {% else %}
+  <p class="muted cust-none">No jobs assigned yet. <a href="{{ url_for('admin.user_detail', public_id=u.public_id) }}">Assign a job</a></p>
+  {% endfor %}
+  <a class="cust-manage" href="{{ url_for('admin.user_detail', public_id=u.public_id) }}">Manage</a>
+</section>
+{% else %}
+<p class="muted">No property managers have portal access yet.</p>
+{% endfor %}
+
+{% if unassigned %}
+<h2 class="settings-head">Customers on jobs, no portal access yet ({{ unassigned | length }})</h2>
+<div class="menu-card">
+  {% for name, jobs in unassigned %}
+  <div class="menu-row cust-plain">
+    <span><strong>{{ name }}</strong>
+      <span class="muted">{% for job in jobs %}<a href="{{ url_for('jobs.estimate', slug=job.public_id) }}">{{ job.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</span></span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<h2 class="settings-head">Your office ({{ office | length }})</h2>
+<div class="menu-card">
+  {% for u in office %}
+  <a class="menu-row" href="{{ url_for('admin.user_detail', public_id=u.public_id) }}">
+    <span><strong>{{ u.email }}</strong>
+      <span class="muted">{{ role_words.get(u.role, u.role) }} · {{ u.status }} · verified {{ u.verified_at.strftime('%Y-%m-%d') if u.verified_at else 'not yet' }}</span></span>
+    <span class="muted">Manage</span>
+  </a>
+  {% endfor %}
+</div>
+
+<form method="post" action="{{ url_for('admin.invite') }}" class="card" id="invite">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
-  <div class="eyebrow">Give a customer portal access</div>
-  <div class="row">
-    <label class="field" style="flex:2; margin:0">
-      <span class="name">Email</span>
-      <input type="email" name="email" required placeholder="customer@example.com">
-    </label>
-    <label class="field" style="flex:1; margin:0">
-      <span class="name">Role</span>
-      <select name="role">
-        <option value="end_user">Property manager (customer portal)</option>
-        <option value="admin">Admin (full access)</option>
-      </select>
-    </label>
-    <button class="btn btn-primary" type="submit" style="align-self:flex-end">Invite</button>
-  </div>
+  <h2>Give a customer portal access</h2>
+  <label class="field">
+    <span class="name">Email</span>
+    <input type="email" name="email" required placeholder="customer@example.com">
+  </label>
+  <label class="field">
+    <span class="name">Role</span>
+    <select name="role">
+      <option value="end_user">Property manager (customer portal)</option>
+      <option value="admin">Admin (full access)</option>
+    </select>
+  </label>
+  <button class="btn btn-primary btn-block" type="submit">Invite</button>
   <p class="muted" style="margin:8px 0 0">A single-use invitation link is
     emailed; the user verifies their address by setting a password.</p>
 </form>
-
-<div class="card">
-  <div class="table-scroll">
-  <table class="ledger">
-    <thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Verified</th><th></th></tr></thead>
-    <tbody>
-      {% for u in users %}
-      <tr>
-        <td><a href="{{ url_for('admin.user_detail', public_id=u.public_id) }}">{{ u.email }}</a></td>
-        <td><span class="badge badge-neutral">{{ {'end_user': 'Property manager', 'admin': 'Office (admin)'}.get(u.role, u.role) }}</span></td>
-        <td><span class="badge badge-{{ 'confirmed' if u.status == 'active' else 'unresolved' if u.status == 'disabled' else 'medium' }}"><span class="tick"></span>{{ u.status }}</span></td>
-        <td class="src">{{ u.verified_at.strftime('%Y-%m-%d') if u.verified_at else 'not yet' }}</td>
-        <td><a href="{{ url_for('admin.user_detail', public_id=u.public_id) }}">Manage</a></td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  </div>
-</div>
 {% endblock %}

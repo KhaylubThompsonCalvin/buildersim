@@ -1,75 +1,107 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'schedule' %}
 {% block title %}Crews{% endblock %}
 {% block content %}
-<h1>Crew members</h1>
-<p class="muted">The people you schedule. A SOC code lets completed work be
+{{ back_band(url_for('admin.home'), 'More', 'Crew members') }}
+<p class="office-lede">The people you schedule. A SOC code lets completed work be
   recorded against the same labor codes the estimate used. Deactivating
   hides someone from new assignments without erasing their history.</p>
 
 {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
 
 {% if new_link %}
-<section class="card phone-panel" id="crew-link">
-  <div class="eyebrow">{{ new_link.member.name }}'s day link</div>
-  <div class="phone-qr-row">
-    <div class="phone-qr" aria-label="QR code for the crew link">{{ new_link.qr }}</div>
-    <div>
-      <strong>Scan with {{ new_link.member.name.split(' ')[0] }}'s phone</strong>
-      <p class="muted" style="margin: 4px 0 6px">Or text them this link:</p>
-      <input type="text" readonly value="{{ new_link.url }}" onclick="this.select()" class="phone-url">
-      <p class="muted" style="font-size:.8rem; margin: 6px 0 0">Shown once. Works for 30 days (until {{ new_link.expires }}) and shows only the jobs they are scheduled on. No prices, no customer contact details.</p>
-      {% if new_link.local_only %}<p class="phone-warn">This server only answers on this computer, so a real phone cannot open the link yet. Opening the server to your Wi-Fi is your decision.</p>{% endif %}
-    </div>
+{% set first = new_link.member.name.split(' ')[0] %}
+<section class="card phone-panel crew-link-card" id="crew-link" aria-labelledby="crew-link-h">
+  <h2 id="crew-link-h">{{ new_link.member.name }}'s day link is ready</h2>
+  <p class="muted crew-link-note">Shown once. Works for 30 days (until {{ new_link.expires }}) and shows only the jobs they are scheduled on. No prices, no customer contact details.</p>
+  {% if new_link.local_only %}<p class="phone-warn">This server only answers on this computer, so a real phone cannot open the link yet. Opening the server to your Wi-Fi is your decision.</p>{% endif %}
+  <a class="btn btn-primary btn-block" href="{{ new_link.url }}" target="_blank" rel="noopener">Open on this phone</a>
+  <div class="crew-link-share">
+    <button type="button" class="btn" id="crew-link-share" data-title="{{ first }}'s day link" hidden>Share link</button>
+    <button type="button" class="btn" id="crew-link-copy">Copy</button>
   </div>
+  <label class="field crew-link-url"><span class="name">Or text {{ first }} this link</span>
+    <input type="text" readonly value="{{ new_link.url }}" onclick="this.select()" class="phone-url" id="crew-link-url"></label>
+  <p class="muted crew-link-status" id="crew-link-status" role="status" aria-live="polite"></p>
+  <details class="crew-link-qr">
+    <summary>Show QR for another phone</summary>
+    <div class="phone-qr-row">
+      <div class="phone-qr" aria-label="QR code for the crew link">{{ new_link.qr }}</div>
+      <p class="muted">Scan with {{ first }}'s phone camera.</p>
+    </div>
+  </details>
 </section>
+<script>
+/* Share uses the phone's share sheet when the browser has one; Copy puts the link on the clipboard. */
+(function () {
+  var url = document.getElementById("crew-link-url");
+  var share = document.getElementById("crew-link-share");
+  var copy = document.getElementById("crew-link-copy");
+  var status = document.getElementById("crew-link-status");
+  if (!url) return;
+  if (navigator.share) {
+    share.hidden = false;
+    share.addEventListener("click", function () {
+      navigator.share({ title: share.getAttribute("data-title"), url: url.value }).catch(function () {});
+    });
+  }
+  copy.addEventListener("click", function () {
+    function done() { status.textContent = "Link copied."; }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(url.value).then(done, function () { url.select(); document.execCommand("copy"); done(); });
+    } else {
+      url.select(); document.execCommand("copy"); done();
+    }
+  });
+})();
+</script>
 {% endif %}
 
-<form method="post" action="{{ url_for('schedule.crew_create') }}" class="card">
-  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  <div class="eyebrow">Add a crew member</div>
-  <div class="row">
-    <label class="field" style="flex:2; margin:0"><span class="name">Name</span>
-      <input type="text" name="name" required></label>
-    <label class="field" style="flex:1; margin:0"><span class="name">Trade</span>
-      <input type="text" name="trade" required placeholder="painter"></label>
-    <label class="field" style="flex:1; margin:0"><span class="name">SOC code (optional)</span>
-      <input type="text" name="soc_code" placeholder="47-2031"></label>
-    <button class="btn btn-primary" type="submit" style="align-self:flex-end">Add</button>
-  </div>
-</form>
-
-<div class="card">
-  <div class="table-scroll">
-  <table class="ledger">
-    <thead><tr><th>Name</th><th>Trade</th><th>SOC</th><th>Status</th><th>Phone</th><th></th></tr></thead>
-    <tbody>
-      {% for m in rows %}
-      <tr>
-        <td>{{ m.name }}</td>
-        <td>{{ m.trade }}</td>
-        <td class="src">{{ m.soc_code or '' }}</td>
-        <td>{% if m.active %}<span class="badge badge-confirmed"><span class="tick"></span>active</span>
-            {% else %}<span class="badge badge-unresolved"><span class="tick"></span>inactive</span>{% endif %}</td>
-        <td>{% if m.active %}<form method="post" action="{{ url_for('crew.make_link', public_id=m.public_id) }}" style="display:inline">
-          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-          <button class="btn" type="submit">Phone link</button></form>{% endif %}
-          {% for link in links.get(m.id, []) %}
-          <form method="post" action="{{ url_for('crew.revoke_link', link_id=link.public_id) }}" style="display:inline">
-            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-            <button class="btn btn-quiet" type="submit" title="Link {{ link.public_id[:6] }}, works until {{ link.expires_at.strftime('%b %d') }}">Turn off link {{ link.public_id[:6] }}</button></form>
-          {% endfor %}</td>
-        <td><form method="post" action="{{ url_for('schedule.crew_toggle', public_id=m.public_id) }}">
-          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-          <button class="btn btn-quiet" type="submit">{{ 'Deactivate' if m.active else 'Reactivate' }}</button>
-        </form></td>
-      </tr>
-      {% else %}
-      <tr><td colspan="5" class="muted">No crew members yet.</td></tr>
+<h2 class="settings-head">Your crew</h2>
+<div class="menu-card crew-list">
+  {% for m in rows %}
+  {% set mlinks = links.get(m.id, []) %}
+  <div class="crew-row">
+    <div class="crew-row-main">
+      <strong>{{ m.name }}</strong>
+      <span class="muted">{{ m.trade }}{% if m.soc_code %} · SOC {{ m.soc_code }}{% endif %} ·
+        {% if not m.active %}<span class="text-attention">inactive</span>
+        {% elif mlinks %}link active until {{ (mlinks | map(attribute='expires_at') | max).strftime('%b %d') }}
+        {% else %}no link yet{% endif %}</span>
+    </div>
+    <div class="crew-row-actions">
+      {% if m.active %}<form method="post" action="{{ url_for('crew.make_link', public_id=m.public_id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn" type="submit">Phone link</button></form>{% endif %}
+      {% for link in mlinks %}
+      <form method="post" action="{{ url_for('crew.revoke_link', link_id=link.public_id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-quiet" type="submit" title="Link {{ link.public_id[:6] }}, works until {{ link.expires_at.strftime('%b %d') }}">Turn off link {{ link.public_id[:6] }}</button></form>
       {% endfor %}
-    </tbody>
-  </table>
+      <form method="post" action="{{ url_for('schedule.crew_toggle', public_id=m.public_id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-quiet" type="submit">{{ 'Deactivate' if m.active else 'Reactivate' }}</button>
+      </form>
+    </div>
   </div>
+  {% else %}
+  <p class="muted crew-row">No crew members yet.</p>
+  {% endfor %}
 </div>
-<a class="btn" href="{{ url_for('schedule.week_view') }}" style="margin-top:12px">Week schedule →</a>
+
+<form method="post" action="{{ url_for('schedule.crew_create') }}" class="card crew-add">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <h2>Add a crew member</h2>
+  <label class="field"><span class="name">Name</span>
+    <input type="text" name="name" required></label>
+  <div class="bill-top">
+    <label class="field"><span class="name">Trade</span>
+      <input type="text" name="trade" required placeholder="painter"></label>
+    <label class="field"><span class="name">SOC code (optional)</span>
+      <input type="text" name="soc_code" placeholder="47-2031"></label>
+  </div>
+  <button class="btn {{ 'btn-primary' if not new_link }}" type="submit">Add</button>
+</form>
+<p class="office-back"><a href="{{ url_for('schedule.week_view') }}">Week schedule</a></p>
 {% endblock %}
