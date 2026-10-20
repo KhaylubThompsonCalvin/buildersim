@@ -91,7 +91,7 @@
           <option value="condition">Condition (heavy clean or damage)</option>
         </select>
       </div>
-      <label class="btn btn-primary phone-camera">Take a photo
+      <label class="btn phone-camera">Take a photo
         <input id="crew-photo-input" type="file" name="photo" accept="image/*" capture="environment" hidden></label>
       <input type="text" name="caption" maxlength="140" placeholder="What is this? (optional)" aria-label="What is this? (optional)" style="margin-top:8px">
     </form>
@@ -116,7 +116,7 @@
       <label class="cw-field">A few words
         <textarea name="issue" id="crew-issue" maxlength="480" rows="3" placeholder="Say what you found (a photo helps)"></textarea></label>
       <p class="cw-note">Found damage goes to the office as a possible change order. Keep working on the rest.</p>
-      <button class="btn btn-primary crew-flag" type="button" id="crew-flag">Send to the office</button>
+      <button class="btn crew-flag" type="button" id="crew-flag">Send to the office</button>
     </form>
     <p id="crew-problem-status" class="muted" aria-live="polite"></p>
     {% if issues %}

@@ -20,7 +20,7 @@
       {% if waiting_changes %}<span class="text-attention">Waiting on you</span>{% elif p and not signed_now %}<span class="text-attention">Waiting on you</span>{% endif %}</div>
     <ul class="pt-steps">
       <li><span class="pt-dot{{ '' if p else ' off' }}"></span>{% if p %}Proposal ready{% else %}Proposal: being prepared{% endif %}</li>
-      <li><span class="pt-dot{{ '' if signed_now else ' off' }}"></span>{% if signed_now %}Proposal signed {{ day(approval.approved_at) }}{% else %}Signed: not yet{% endif %}</li>
+      <li><span class="pt-dot{{ '' if signed_now else ' off' }}"></span>{% if signed_now %}Proposal signed {{ day(approval.approved_at) }}{% elif approval %}Signed an earlier version {{ day(approval.approved_at) }}; this version: not yet{% else %}Signed: not yet{% endif %}</li>
       {% set inv_list = invoices or [] %}
       <li><span class="pt-dot{{ '' if inv_list else ' off' }}"></span>{% if inv_list %}Invoiced: {{ inv_list | length }} invoice{{ 's' if inv_list | length != 1 }}{% else %}Invoiced: not yet{% endif %}</li>
       {% set paid = inv_list | selectattr('status', 'equalto', 'paid') | list %}
@@ -50,7 +50,9 @@
       {{ proposal_sheet(p, heading='h2') }}
     </div></div>
 
-    {% if not signed_now %}
+    {% if not signed_now and waiting_changes %}
+    <p class="pt-terms">To approve this version, sign change order {{ waiting_changes[0][0].number }} below. <a href="#change-{{ waiting_changes[0][0].number }}">Go to the change order</a></p>
+    {% elif not signed_now %}
     <form method="post" action="{{ url_for('portal.approve', slug=row.public_id) }}" class="pt-sign">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <h3>Approve this proposal</h3>

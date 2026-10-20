@@ -290,3 +290,6 @@ a.pt-act:hover .pt-go { background: var(--action-hover); }
 .pt-page > .callout, .pt-page > .callout-attention { margin: 0 0 14px; }
 .pt-page.pt-stack > .callout, .pt-page.pt-stack > .callout-attention { margin: 0; }
 .pt-proposal .proposal-sheet { background: transparent; border: 0; padding: 0; border-radius: 0; display: flex; flex-direction: column; gap: 14px; }
+.cw-timer { align-items: stretch; }
+.cw-band .product-name, .cw-brand-line .product-name { border-left: 0; padding-left: 0; margin-left: 0; }
+.phone-page .phone-camera:not(.btn-primary), .phone-page .crew-flag { color: var(--action); border-color: var(--action); }

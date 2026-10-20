@@ -27,7 +27,7 @@
         <input type="password" name="confirm" required minlength="10"
                autocomplete="new-password">
       </label>
-      <button class="btn btn-primary pt-wide" type="submit">{% if role == 'end_user' %}Open my portal{% else %}Save password{% endif %}</button>
+      <button class="btn btn-primary pt-wide" type="submit">{% if role == 'end_user' %}Save password and open my portal{% else %}Save password{% endif %}</button>
     </form>
     {% if role == 'end_user' %}
     <div>
