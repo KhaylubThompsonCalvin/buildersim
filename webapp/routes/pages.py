@@ -106,6 +106,7 @@ def dashboard():
 _CREATE_PICKS = {
     "text": ("Quote from a text", "jobs.draft_from_request"),
     "photos": ("Quote from photos", "jobs.draft_from_request"),
+    "walk": ("Walk a unit and talk", "jobs.walk_unit"),
     "invoice": ("Invoice a finished unit", "jobs.invoice_new"),
 }
 
@@ -121,7 +122,7 @@ def create_menu():
             if pick else [])
     return render_template(
         "create.html", pick=pick, picks=_CREATE_PICKS, jobs=jobs,
-        has_walk="jobs.walk_new" in current_app.view_functions)
+        has_walk="jobs.walk_unit" in current_app.view_functions)
 
 
 # --- price book (operational) ------------------------------------------------
