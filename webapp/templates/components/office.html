@@ -1,0 +1,22 @@
+{# Office screen pieces (field-ledger redesign, 2026-10-20). Real data only. #}
+{% from "components/macros.html" import unit_tag %}
+
+{#- One Today-style list row from services.office_view.Row. -#}
+{% macro list_row(r) -%}
+<a class="list-row" href="{{ r.href }}">
+  <span class="list-row-main">
+    <span class="list-row-title">{{ r.title }}{% if r.tags %} <span class="unit-tags">{% for n, s in r.tags %}{{ unit_tag(n, s) }}{% endfor %}</span>{% endif %}</span>
+    {% if r.meta %}<span class="list-row-meta{{ ' text-attention' if r.attention }}">{{ r.meta }}</span>{% endif %}
+  </span>
+  {% if r.action %}<span class="list-row-action">{{ r.action }}</span>{% elif r.status %}<span class="list-row-status">{{ r.status }}</span>{% endif %}
+</a>
+{%- endmacro %}
+
+{#- The graphite band with a back link and a title (Job, Main, Walk boards). -#}
+{% macro back_band(href, label, title, kicker='') -%}
+<div class="page-band office-band">
+  <a class="band-back" href="{{ href }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>{{ label }}</a>
+  {% if kicker %}<div class="page-band-kicker">{{ kicker }}</div>{% endif %}
+  <h1>{{ title }}</h1>
+</div>
+{%- endmacro %}

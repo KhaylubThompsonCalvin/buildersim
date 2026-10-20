@@ -91,11 +91,15 @@ def dashboard():
     stale_prices = sum(
         1 for e in g.db.query(PriceBookEntry).all()
         if pb.entry_status(e, today=today, windows=windows)["stale"])
+    # The Today board's sections (field-ledger redesign): read-only, stored rows only.
+    from webapp.services import office_view
+    sections = office_view.today_sections(g.db, g.store, url_for, today)
     return render_template(
         "dashboard.html", jobs=jobs, needs_attention=needs_attention,
         open_gaps=open_gaps, recent=recent,
         scheduled_today=scheduled_today, awaiting_reply=awaiting_reply,
-        stale_prices=stale_prices,
+        stale_prices=stale_prices, sections=sections,
+        today_label=office_view.day_label(today),
     )
 
 

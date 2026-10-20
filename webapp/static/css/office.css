@@ -3,5 +3,58 @@
    components). Put ONLY this screen group's styles here and build on the
    app.css tokens (var(--band), var(--action), var(--attention), ...)
    and components (.btn, .card, .unit-tag, .list-row, .menu-row,
-   .page-band, .callout-attention). Intentionally empty until the
-   screen helpers fill it (design base, slice 3, 2026-10-20). */
+   .page-band, .callout-attention).
+   Office screens filled in 2026-10-20 (field-ledger redesign). Classes here
+   are office-only names, except .alert and .callout-gap, which office
+   templates used before any style existed for them. */
+
+/* ---------- shared office pieces ---------- */
+
+/* old office templates say .alert and .callout-gap; give them the callout look */
+.alert {
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+  padding: 12px 14px; margin: 0 0 14px; color: var(--ink);
+}
+.alert[role="alert"] { border-color: var(--attention); background: var(--attention-soft); color: var(--ink); font-weight: 600; }
+.callout-gap {
+  border: 1px solid var(--attention); border-radius: var(--radius-input); background: var(--attention-soft);
+  padding: 12px; margin: 6px 0 10px; color: var(--ink);
+}
+.callout-gap > strong:first-child { color: var(--attention); }
+
+/* the band with a back link (Job, Quote from a text, Walk boards) */
+.office-band { gap: 4px; padding-top: 8px; padding-bottom: 14px; }
+.office-band .band-back {
+  display: inline-flex; align-items: center; gap: 4px; align-self: flex-start;
+  min-height: var(--tap); font-weight: 600; color: var(--band-ink); text-decoration: none;
+}
+.office-band .band-back:hover { text-decoration: underline; color: var(--band-ink); }
+.office-band h1 { font-size: 22px; }
+
+/* a plain intro line under the band */
+.office-lede { color: var(--ink-soft); margin: 0 0 14px; line-height: 1.45; max-width: 40em; }
+.office-back { margin: 18px 0 0; }
+.office-back a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
+
+.list-section-foot { margin: 8px 0 0; color: var(--ink-soft); font-size: 14px; }
+.list-row-meta.text-attention { color: var(--attention); }
+
+/* a section title with a quiet note on the right ("Your draft · Untick anything wrong") */
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 18px 0 8px; flex-wrap: wrap; }
+.section-head h2 { margin: 0; font-size: 20px; }
+.section-head .muted { font-size: 13px; }
+
+/* ---------- Today ---------- */
+.today-quote { margin: 0 0 18px; }
+.today-quote-btn { min-height: 52px; }
+.today-empty {
+  margin: 4px 0 18px; padding: 16px 0 8px;
+  border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.today-empty strong { font-size: 17px; }
+.today-empty p { margin: 0; }
+.today-empty-links { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.today-empty-links a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: 600; }
+.today-foot { margin: 8px 0 0; }
+@media (min-width: 900px) { .today-quote-btn { max-width: 360px; } }
