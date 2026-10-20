@@ -60,7 +60,7 @@ def test_root_shows_the_landing_page_to_anonymous_visitors(client):
     response = client.get("/")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    assert "Bids you can defend." in html and 'href="/auth/login"' in html
+    assert "One unit, from text to paid" in html and 'href="/auth/login"' in html
 
 
 @pytest.mark.parametrize("path", PAGES)

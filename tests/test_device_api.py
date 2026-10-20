@@ -183,7 +183,7 @@ def test_simulated_provider_blocked_in_production(app, client,
 def test_device_credential_is_never_a_login(client, device_token):
     """A bearer token must not authenticate any session surface."""
     home = client.get("/", headers={"Authorization": f"Bearer {device_token}"})
-    assert "How a bid comes together" in home.get_data(as_text=True)   # public landing, not Today
+    assert "One unit, from text to paid" in home.get_data(as_text=True)   # public landing, not Today
     for path in ("/admin/", "/jobs/", "/admin/devices"):
         response = client.get(
             path, headers={"Authorization": f"Bearer {device_token}"})

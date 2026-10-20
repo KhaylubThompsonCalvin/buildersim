@@ -1,71 +1,93 @@
 {% extends "base.html" %}
-{% block title %}Estimating for skilled trades{% endblock %}
+{% from 'components/macros.html' import unit_tag %}
+{% block title %}Office software for turnover crews{% endblock %}
 {% set hide_tagline = true %}
 {% block content %}
-<div class="landing">
+<div class="landing-page">
 
-  <section class="landing-hero">
-    <div>
-      <div class="eyebrow">Manors Bid · by manors.ai</div>
-      <h1>Bids you can defend.</h1>
-      <p class="landing-lede">Estimating for skilled trades. Measure the job, confirm what you measured, and price it with a source behind every number.</p>
-      <div class="btn-row">
-        <a class="btn btn-primary landing-cta" href="{{ url_for('auth.login') }}">Log in</a>
-        <a class="btn" href="#homeowners">Invited by your contractor?</a>
+  <nav class="lp-nav" aria-label="On this page">
+    <a href="#how">How it works</a>
+    <a href="#managers">For property managers</a>
+    <a class="lp-nav-signin" href="{{ url_for('auth.login') }}">Sign in</a>
+  </nav>
+
+  <section class="lp-hero" aria-labelledby="lp-title">
+    <div class="lp-hero-text">
+      <h1 id="lp-title">Turn the property manager's text into a quote they sign on their phone.</h1>
+      <p class="lp-lede">Prices come only from your rate card. Your crew gets their jobs and the work list on their phone, and each unit's invoice goes out with its photos.</p>
+      <div class="lp-actions">
+        <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Sign in</a>
+        <a class="lp-textlink" href="#how">See how a quote gets made</a>
       </div>
+      <p class="lp-note">Now in a pilot with a working turnover crew.</p>
     </div>
-    <div class="landing-preview" aria-label="Example of an estimate line with its sources">
-      <div class="eyebrow">Example</div>
-      <div class="lp-row"><span>Wall 1 - length</span><strong>12.5 ft</strong><span class="badge badge-confirmed"><span class="tick"></span>confirmed</span></div>
-      <div class="lp-row"><span>Wall 1 - height</span><strong>8 ft</strong><span class="badge badge-confirmed"><span class="tick"></span>confirmed</span></div>
-      <div class="lp-row lp-result"><span>Wall 1 - drywall</span><strong>100 sf</strong><span class="src">12.5 ft x 8 ft</span></div>
-      <div class="lp-row"><span>Ceiling height</span><strong>?</strong><span class="badge badge-gap"><span class="tick"></span>gap, named</span></div>
-    </div>
-  </section>
 
-  <section class="landing-steps" aria-label="How a bid comes together">
-    <h2>How a bid comes together</h2>
-    <ol>
-      <li class="card">
-        <span class="landing-num">1</span>
-        <strong>Measure</strong>
-        <p>Type sizes in by hand, import them, or open a job link on any phone to send site photos and sizes. No app to install.</p>
-      </li>
-      <li class="card">
-        <span class="landing-num">2</span>
-        <strong>Confirm</strong>
-        <p>Nothing from a phone or a scan prices the job until you confirm it. Confirmed walls, doors, and rooms suggest the work, with the arithmetic shown.</p>
-      </li>
-      <li class="card">
-        <span class="landing-num">3</span>
-        <strong>Price and propose</strong>
-        <p>Every line shows where its number came from. Anything still missing is named, never counted as zero. Your customer approves the proposal online.</p>
-      </li>
-    </ol>
-  </section>
-
-  <section class="landing-split">
-    <aside class="promise" aria-label="The three rules">
-      <h2>Built on three rules</h2>
-      <ul>
-        <li><span class="mark">1</span><div><strong>Every number has a source</strong>
-          <span class="text">Each price and measurement carries where it came from, when, and how sure it is.</span></div></li>
-        <li><span class="mark">2</span><div><strong>A gap is named, never a zero</strong>
-          <span class="text">Anything still unsourced shows up as a visible hole you can fix, not a quiet guess.</span></div></li>
-        <li><span class="mark">3</span><div><strong>The work comes first</strong>
-          <span class="text">The software stays in the background so contractors and homeowners can get real work done.</span></div></li>
-      </ul>
-    </aside>
-    <div id="homeowners" class="card landing-home">
-      <div class="eyebrow">For homeowners</div>
-      <h2>Your contractor invited you</h2>
-      <p>Your contractor uses Manors Bid to prepare your estimate. With an account you can read your proposal, see what it is based on, send messages, and approve it when you are ready.</p>
-      <div class="btn-row">
-        <a class="btn btn-primary" href="{{ url_for('auth.signup') }}">Create your account</a>
-        <a class="btn btn-quiet" href="{{ url_for('auth.login') }}">I already have one</a>
+    <figure class="lp-order">
+      <figcaption class="lp-order-head">
+        <span><span class="lp-example">Example</span> Work order · Maple Court</span>
+        {{ unit_tag('312', '2x1') }}
+      </figcaption>
+      <div class="lp-order-body">
+        <div class="lp-order-cell">
+          <div class="lp-order-label">Text from the manager</div>
+          <p>"Unit 312 is a 2 bed 1 bath moving out Nov 5. Walls and trim, kitchen ceiling, 2 doors, about 4 holes."</p>
+        </div>
+        <div class="lp-order-cell">
+          <div class="lp-order-label">Lines from your rate card</div>
+          <ul class="lp-lines">
+            <li><span>Walls and trim</span><span class="lp-rate">your rate</span></li>
+            <li><span>Kitchen ceiling</span><span class="lp-rate">your rate</span></li>
+            <li><span>Repaint 2 doors</span><span class="lp-rate">your rate</span></li>
+            <li><span>Patch 4 holes</span><span class="lp-rate">your rate</span></li>
+            <li class="lp-lines-total"><span>Quote</span><span>the sum of your rates</span></li>
+          </ul>
+        </div>
       </div>
-      <p class="muted" style="font-size:.82rem; margin: 10px 0 0">After you create your account, your contractor connects your job to it.</p>
+    </figure>
+  </section>
+
+  <section id="how" class="lp-how" aria-labelledby="lp-how-title">
+    <h2 id="lp-how-title">One unit, from text to paid</h2>
+    <p class="lp-sub">Every step lives on the unit, so nothing gets lost between the text, the crew, and the invoice.</p>
+    <div class="lp-ledger">
+      <div class="lp-ledger-row"><h3>Quote from the text</h3><p>Paste the manager's text, or add the work by hand. Prices come only from your rate card. Anything unclear becomes a question, not a guess.</p></div>
+      <div class="lp-ledger-row"><h3>Signed on their phone</h3><p>The manager reads plain line names and your terms, and signs online. The signed proposal shows on the job.</p></div>
+      <div class="lp-ledger-row"><h3>The crew knows the work</h3><p>A day link on each crew member's phone shows their jobs for the week, the steps, the pick list, and a timer. No app to install, no prices shown.</p></div>
+      <div class="lp-ledger-row"><h3>Invoice with proof</h3><p>Each unit gets its own invoice at the signed price, with your payment details and the unit's before and after photos.</p></div>
     </div>
   </section>
+
+  <section class="lp-rules" aria-labelledby="lp-rules-title">
+    <div class="lp-rules-intro">
+      <h2 id="lp-rules-title">What the AI may do</h2>
+      <p class="lp-sub">It drafts a quote from a manager's text. These limits do not change:</p>
+    </div>
+    <ul class="lp-rules-list">
+      <li><strong>Your prices only.</strong> It never sets a price. It picks lines from your rate card, and the card sets the price.</li>
+      <li><strong>Unsure means ask.</strong> Anything unclear comes back as a question for the manager, not a guess.</li>
+      <li><strong>You confirm every line.</strong> Nothing from a draft reaches the quote until you tick it, and the server checks it again.</li>
+      <li><strong>Lines that do not fit are left out.</strong> A drafted line that does not match your rate card is dropped, and you see why.</li>
+      <li><strong>Off until it is set up.</strong> Without it, you add the work by hand, the same as always.</li>
+    </ul>
+  </section>
+
+  <section id="managers" class="lp-managers" aria-labelledby="lp-managers-title">
+    <div class="lp-managers-text">
+      <h2 id="lp-managers-title">Property manager?</h2>
+      <p>Your contractor sends you an invite by email. Open it, choose a password, and your portal holds the quotes to sign, added work to approve, unit photos, and invoices.</p>
+      <p class="lp-small">No invite? Create your account, and your contractor connects your job to it.</p>
+    </div>
+    <div class="lp-managers-actions">
+      <a class="btn" href="{{ url_for('auth.signup') }}">Create your account</a>
+      <a class="lp-textlink" href="{{ url_for('auth.login') }}">I already have one</a>
+    </div>
+  </section>
+
+  <footer class="lp-footer">
+    <span>Manors Bid</span>
+    <a href="{{ url_for('auth.login') }}">Sign in</a>
+    <a href="{{ url_for('auth.signup') }}">Create an account</a>
+    <a href="{{ url_for('auth.forgot') }}">Reset your password</a>
+  </footer>
 </div>
 {% endblock %}
