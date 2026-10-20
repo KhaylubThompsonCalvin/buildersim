@@ -2,56 +2,20 @@
 {% set active_tab = 'jobs' %}
 {% block title %}Proposal · {{ p.client }}{% endblock %}
 {% block content %}
-
-<div class="internal-note">
-  This is exactly what the customer sees. Your costs, overhead, and margin are never part of it.
-  <a href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the internal estimate</a>
+{% from "components/portal_proposal.html" import proposal_sheet %}
+<div class="pt-top">
+  <a class="pt-back" href="{{ url_for('jobs.estimate', slug=j.slug) }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Back to the internal estimate</a>
 </div>
 
-<div class="proposal-sheet">
-  <header>
-    <div class="row">
-      <div>
-        <h1 style="margin:0">{{ p.business_name }}</h1>
-        <p class="muted" style="margin:2px 0 0">Proposal {{ p.proposal_number }} · {{ p.proposal_date }}</p>
-      </div>
-    </div>
-  </header>
-
-  {% if demo_notice and uses_samples(j) %}<div class="sample-note" role="note">SAMPLE: built from demo data. Not a real quote.</div>{% endif %}
-  <p><strong>Prepared for:</strong> {{ p.client }} · {{ p.site }}</p>
-
-  <h2>Scope of work</h2>
-  <div class="table-scroll">
-  <table class="ledger">
-    <thead><tr><th>Item</th><th>Work</th><th>Details</th><th>Amount</th></tr></thead>
-    <tbody>
-      {% for line in p.scope %}
-      <tr>
-        <td><strong>{{ line.name }}</strong></td>
-        <td>{{ line.description }}</td>
-        <td>{{ line.quantity }}</td>
-        <td class="money">{{ line.amount }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="pt-page">
+  <div class="callout">
+    <span class="callout-title">This is exactly what the customer sees.</span>
+    Your costs, overhead, and margin are never part of it.
   </div>
 
-  {% if p.exclusions %}
-  <h2 style="margin-top: 18px">Priced separately</h2>
-  <ul>
-    {% for e in p.exclusions %}<li>{{ e }}</li>{% endfor %}
-  </ul>
-  {% endif %}
-
-  <div class="rollup" style="max-width: 340px; margin: 22px 0 0 auto">
-    <div class="line total"><span class="label">Price</span><span class="money big">{{ p.price }}</span></div>
-    <div class="line"><span class="label">Tax</span><span class="money">{{ p.tax }}</span></div>
-    <div class="line"><span class="label">Total</span><span class="money">{{ p.total }}</span></div>
-  </div>
-
-  <p class="muted" style="margin-top: 24px">{{ p.terms }}</p>
+  <div class="pt-proposal"><div class="proposal-sheet">
+    {% if demo_notice and uses_samples(j) %}<div class="sample-note" role="note">SAMPLE: built from demo data. Not a real quote.</div>{% endif %}
+    {{ proposal_sheet(p) }}
+  </div></div>
 </div>
-
 {% endblock %}

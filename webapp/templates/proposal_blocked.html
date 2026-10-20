@@ -2,22 +2,28 @@
 {% set active_tab = 'jobs' %}
 {% block title %}Proposal blocked · {{ j.name }}{% endblock %}
 {% block content %}
-
-<h1>This estimate can't be proposed yet</h1>
-
-<div class="cost-only" style="margin: 14px 0">
-  A proposal needs a real price. This job stops at direct cost:
-  <ul style="margin: 8px 0 0">
-    {% for r in reasons %}<li>{{ r }}</li>{% endfor %}
-  </ul>
+<div class="pt-top">
+  <a class="pt-back" href="{{ url_for('jobs.estimate', slug=j.slug) }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Back to estimate</a>
+  <strong>{{ j.name }}</strong>
 </div>
 
-<p class="muted">No industry average will be substituted - a cost-only figure
-  handed to a client is an invented price.</p>
+<div class="pt-page pt-stack">
+  <h1 style="margin:0">This estimate can't be proposed yet</h1>
 
-<div class="btn-row">
-  <a class="btn btn-primary" href="{{ url_for('pages.settings') }}">Fix settings</a>
-  <a class="btn" href="{{ url_for('jobs.estimate', slug=j.slug) }}">← Back to estimate</a>
+  <div class="callout-attention">
+    <span class="callout-title">A proposal needs a real price.</span>
+    This job stops at direct cost:
+    <ul style="margin: 8px 0 0">
+      {% for r in reasons %}<li>{{ r }}</li>{% endfor %}
+    </ul>
+  </div>
+
+  <p class="muted" style="margin:0">No industry average will be substituted: a cost-only figure
+    handed to a client is an invented price.</p>
+
+  <div class="btn-row">
+    <a class="btn btn-primary" href="{{ url_for('pages.settings') }}">Fix settings</a>
+    <a class="btn" href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to estimate</a>
+  </div>
 </div>
-
 {% endblock %}
