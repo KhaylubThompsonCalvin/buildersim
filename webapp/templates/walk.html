@@ -1,10 +1,12 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'jobs' %}
 {% block title %}Walk a unit and talk · {{ j.name }}{% endblock %}
 {% block content %}
 
-<h1>Walk a unit and talk</h1>
-<p class="muted">{{ j.name }}. Walk the unit and say what needs doing, room by room. Say counts out loud:
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Walk a unit and talk') }}
+
+<p class="office-lede">Walk the unit and say what needs doing, room by room. Say counts out loud:
   "three doors", "two holes". Manors Bid writes it down, you fix any wrong word, then it drafts lines from your
   rate card. Nothing is added until you tick it.</p>
 
@@ -16,21 +18,23 @@
 {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
 
 {% if enabled %}
-<form method="post" enctype="multipart/form-data" class="card walk-form" id="walk-form">
+<form method="post" enctype="multipart/form-data" class="walk-form" id="walk-form">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  <label for="walk-unit">Unit</label>
+  <label class="field walk-unit-field" for="walk-unit"><span class="name">Unit</span></label>
   <input id="walk-unit" name="unit" type="text" value="{{ unit }}" maxlength="24" autocomplete="off" placeholder="For example 316">
 
-  <div class="walk-recorder" id="walk-recorder" hidden>
-    <p class="walk-status" id="walk-status" role="status" aria-live="polite">Ready to record.</p>
-    <button type="button" class="btn btn-primary walk-big" id="walk-start">Start recording</button>
-    <button type="button" class="btn btn-primary walk-big" id="walk-stop" hidden>Stop and write it down</button>
-  </div>
+  <div class="walk-panel">
+    <div class="walk-recorder" id="walk-recorder" hidden>
+      <p class="walk-status" id="walk-status" role="status" aria-live="polite">Ready to record.</p>
+      <button type="button" class="btn btn-primary walk-big" id="walk-start">Start recording</button>
+      <button type="button" class="btn btn-primary walk-big" id="walk-stop" hidden>Stop and write it down</button>
+    </div>
 
-  <div id="walk-fallback">
-    <label for="walk-audio">Record on this phone</label>
-    <input id="walk-audio" name="audio" type="file" accept="audio/*" capture>
-    <button class="btn btn-primary" type="submit">Write it down</button>
+    <div id="walk-fallback" class="walk-fallback">
+      <label class="field" for="walk-audio"><span class="name">Record on this phone</span></label>
+      <input id="walk-audio" name="audio" type="file" accept="audio/*" capture>
+      <button class="btn btn-primary walk-big" type="submit">Write it down</button>
+    </div>
   </div>
 
   <div class="walk-kept">
@@ -38,9 +42,10 @@
     <p class="muted">The recording is written down on this server and deleted right away. Only the text you
       confirm is kept. Please don't record tenants or their belongings.</p>
   </div>
+  <p class="muted walk-foot">Works in your phone's browser. Nothing to install.</p>
 </form>
 <script src="{{ url_for('static', filename='js/walk.js') }}" defer></script>
 {% endif %}
 
-<p style="margin-top:16px"><a href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the job</a></p>
+<p class="office-back"><a href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the job</a></p>
 {% endblock %}
