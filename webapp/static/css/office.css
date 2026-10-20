@@ -280,3 +280,19 @@ a.week-slot:hover { color: var(--ink); text-decoration: none; background: rgba(4
   padding: 10px 0; margin: 0 0 6px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
 }
 .co-card ul { padding-left: 20px; }
+
+/* ---------- Price book, Settings (RateCard, Settings boards) ---------- */
+.book-links { margin: 0 0 12px; }
+.book-find { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; margin: 14px 0; }
+.book-find label { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.book-find .name { font-weight: 600; }
+.book-find-q { grid-column: 1 / -1; }
+@media (min-width: 720px) { .book-find { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; } .book-find-q { grid-column: auto; } }
+.book-actions { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+.book-panel > summary { list-style: none; cursor: pointer; }
+.book-panel > summary::-webkit-details-marker { display: none; }
+.book-panel[open] > summary { margin-bottom: 10px; border-color: var(--action); }
+.settings-head { font-size: 17px; margin: 20px 0 8px; }
+.settings-pay { border: 1px solid var(--line); border-radius: var(--radius-input); padding: 8px 12px; margin: 8px 0 14px; }
+.settings-pay legend { font-weight: 600; padding: 0 4px; }
+.settings-check { display: flex; gap: 8px; align-items: center; min-height: var(--tap); }

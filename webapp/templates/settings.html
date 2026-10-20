@@ -1,17 +1,19 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'settings' %}
 {% block title %}Settings{% endblock %}
 {% block content %}
 
-<h1>Settings</h1>
-<p class="muted">Persisted application settings. Estimating values apply to
+{{ back_band(url_for('admin.home'), 'More', 'Settings') }}
+<p class="office-lede">Persisted application settings. Estimating values apply to
   NEW jobs; existing jobs keep the settings they were created with, and
   sealed revisions never change. Nothing here ever receives a silent
   industry default: blank overhead honestly produces COST ONLY estimates.</p>
 
 {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
-{% if saved %}<div class="internal-note">Saved: {{ saved }} settings.</div>{% endif %}
+{% if saved %}<div class="callout-done" role="status">Saved: {{ saved }} settings.</div>{% endif %}
 
+<h2 class="settings-head">Your business</h2>
 <div class="grid-2" style="align-items:start">
   <section class="card">
     <form method="post" action="{{ url_for('pages.settings_business') }}">
@@ -20,10 +22,9 @@
       <label class="field"><span class="name">Business name</span>
         <input type="text" name="name" required value="{{ business.name }}"></label>
       <label class="field"><span class="name">Proposal terms</span>
-        <textarea name="proposal_terms" required rows="3"
-          style="width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:1rem var(--sans)">{{ business.proposal_terms }}</textarea></label>
-      <fieldset style="border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin:8px 0">
-        <legend>Ways to pay (printed on invoices; leave blank what is not accepted)</legend>
+        <textarea name="proposal_terms" required rows="3">{{ business.proposal_terms }}</textarea></label>
+      <fieldset class="settings-pay">
+        <legend>How customers pay you (printed on invoices; leave blank what is not accepted)</legend>
         <label class="field"><span class="name">Check payable to</span>
           <input type="text" name="pay_check" maxlength="140" value="{{ business.pay_check or '' }}" placeholder="Business name on checks"></label>
         <label class="field"><span class="name">Zelle</span>
@@ -34,13 +35,13 @@
           <input type="url" name="pay_link" maxlength="140" value="{{ business.pay_link or '' }}" placeholder="https://"></label>
       </fieldset>
       <label class="field"><span class="name">Other payment notes (printed on invoices)</span>
-        <textarea name="payment_instructions" rows="2" maxlength="500" placeholder="For example: check to your business name, or the payment app you accept"
-          style="width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:1rem var(--sans)">{{ business.payment_instructions or '' }}</textarea></label>
+        <textarea name="payment_instructions" rows="2" maxlength="500" placeholder="For example: check to your business name, or the payment app you accept">{{ business.payment_instructions or '' }}</textarea></label>
       <button class="btn btn-primary" type="submit">Save business identity</button>
     </form>
   </section>
 </div>
-<details class="card advanced"{% if (saved and saved != 'business') or error %} open{% endif %} style="margin-top:14px">
+<h2 class="settings-head">Job costs</h2>
+<details class="card advanced"{% if (saved and saved != 'business') or error %} open{% endif %}>
   <summary><strong>Advanced estimating (not needed for rate-card work)</strong>
     <span class="muted">Overhead, margin, labor rates, burden, and price freshness for jobs estimated from materials and labor.</span></summary>
 <div class="grid-2" style="align-items:start; margin-top:12px">
@@ -79,14 +80,14 @@
                  value="{{ estimating.material_tax_rate }}"></label>
       </div>
       <label class="field" style="margin-top:8px">
-        <span class="name">
-          <input type="checkbox" name="labor_taxable" style="width:auto; min-height:0"
+        <span class="name settings-check">
+          <input type="checkbox" name="labor_taxable"
                  {{ 'checked' if estimating.labor_taxable }}> Labor taxable
         </span>
       </label>
       <p class="muted" style="margin:4px 0 10px">Leave overhead blank and new
         jobs honestly read COST ONLY until you supply real numbers.</p>
-      <button class="btn btn-primary" type="submit">Save estimating defaults</button>
+      <button class="btn" type="submit">Save estimating defaults</button>
     </form>
   </section>
 
@@ -103,7 +104,7 @@
         <input type="text" name="wage_{{ soc }}" inputmode="decimal" placeholder="e.g. 34.50"
                value="{{ rate.wage if rate else '' }}"></label>
       {% endfor %}
-      <button class="btn btn-primary" type="submit">Save labor rates</button>
+      <button class="btn" type="submit">Save labor rates</button>
     </form>
   </section>
 
@@ -119,7 +120,7 @@
       <p class="muted" style="margin:0 0 10px">Workers' comp is rated per
         trade on each labor line; these are the company defaults new jobs
         start from.</p>
-      <button class="btn btn-primary" type="submit">Save burden defaults</button>
+      <button class="btn" type="submit">Save burden defaults</button>
     </form>
   </section>
 
@@ -128,7 +129,7 @@
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <div class="eyebrow">Price staleness windows (days, per source prefix)</div>
       {% for prefix, days in windows.items() %}
-      <label class="field"><span class="name mono">{{ prefix }}</span>
+      <label class="field"><span class="name">{{ prefix }}</span>
         <input type="text" name="{{ prefix }}" required inputmode="numeric"
                value="{{ days }}"></label>
       {% endfor %}
@@ -141,10 +142,15 @@
       <p class="muted" style="margin:8px 0 10px">Longest matching prefix wins;
         BLS wages publish annually, so their window is long on purpose.
         Applies to new jobs and current price book display.</p>
-      <button class="btn btn-primary" type="submit">Save staleness windows</button>
+      <button class="btn" type="submit">Save staleness windows</button>
     </form>
   </section>
 </div>
 </details>
+
+<h2 class="settings-head">Account</h2>
+<nav class="menu-card" aria-label="Account">
+  <a class="menu-row" href="{{ url_for('auth.forgot') }}"><span><strong>Password</strong><span class="muted">Signed in as {{ current_user.email }}</span></span><span class="muted">Send a reset link</span></a>
+</nav>
 
 {% endblock %}
