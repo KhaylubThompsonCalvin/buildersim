@@ -6,41 +6,65 @@
   <meta name="robots" content="noindex">
   <title>{{ job.name }}{% if company_name %} · {{ company_name }}{% endif %} · Manors Bid</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
 </head>
 <body class="phone-page">
 <main class="phone-wrap">
-  <div class="phone-brand">{% if company_name %}<span class="company-name">{{ company_name }}</span> {% endif %}<span class="product-name">Manors Bid</span> · crew</div>
-  <a class="phone-back" href="{{ url_for('crew.day', token=token) }}">← My day</a>
-  <h1 style="margin: 4px 0 2px">{{ job.name }}</h1>
-  <p class="muted" style="margin:0 0 12px">ZIP {{ job.site_zip }}</p>
+  {# CrewJob and CrewProblem boards (2026-10-20): no prices and no tenant details on crew pages. #}
+  <div class="cw-top">
+    <a class="phone-back" href="{{ url_for('crew.day', token=token) }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>My day</a>
+    <strong>{{ job.name }}</strong>
+  </div>
+  <div class="phone-brand cw-brand-line">{% if company_name %}<span class="company-name">{{ company_name }}</span> {% endif %}<span class="product-name">Manors Bid</span> · crew</div>
+  <h1 style="margin: 0 0 2px">{{ job.name }}</h1>
+  <p class="cw-meta" style="margin:0 0 14px">ZIP {{ job.site_zip }}</p>
 
   {% if sent %}<div class="phone-ok" role="status">{{ sent }}</div>{% endif %}
   {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
 
-  <section class="card crew-timer">
+  <section class="cw-card cw-timer crew-timer" aria-label="Timer">
     {% if timer %}
-      <div><strong>Timer running</strong><div class="muted">since {{ timer.started_at.strftime('%I:%M %p') }} UTC</div></div>
+      <div><strong>Started {{ timer.started_at.strftime('%I:%M %p') }} UTC</strong><div class="muted">Timer running. Your hours go to the office when you finish.</div></div>
       <form method="post" action="{{ url_for('crew.finish', token=token, job_id=job.public_id) }}">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-        <button class="btn btn-primary crew-big" type="submit">Finish</button>
+        <button class="btn btn-primary cw-big crew-big" type="submit">Finish</button>
       </form>
     {% else %}
       <div><strong>Start when you begin work</strong><div class="muted">Your hours go to the office automatically.</div></div>
       <form method="post" action="{{ url_for('crew.start', token=token, job_id=job.public_id) }}">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-        <button class="btn btn-primary crew-big" type="submit">Start</button>
+        <button class="btn btn-primary cw-big crew-big" type="submit">Start</button>
       </form>
     {% endif %}
   </section>
 
   <div id="steps"></div>
   {% for w in work %}
-  <section class="card" style="margin-top:12px">
-    <div class="eyebrow">{{ w.name }}</div>
+  <section class="cw-card" aria-label="{{ w.name }}">
+    <h2>{{ w.name }}</h2>
+    {% if w.steps %}
+      <div class="cw-steps-head"><strong>Steps</strong> <span class="muted">({{ w.steps | selectattr('done') | list | length }} of {{ w.steps | length }} done)</span></div>
+      <div>
+      {% for s in w.steps %}
+        <form method="post" action="{{ url_for('crew.step', token=token, job_id=job.public_id) }}" class="crew-step {{ 'is-done' if s.done }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="item" value="{{ s.work_item_uuid }}">
+          <input type="hidden" name="index" value="{{ s.index }}">
+          <button type="submit" aria-pressed="{{ 'true' if s.done else 'false' }}">
+            <span class="crew-box" aria-hidden="true">{{ '✓' if s.done else '' }}</span>
+            <span>{{ s.text }}{% if s.done and s.done_by %} <span class="muted">· {{ s.done_by }}</span>{% endif %}</span>
+          </button>
+        </form>
+      {% endfor %}
+      </div>
+    {% endif %}
     {% set picks = w.picks | rejectattr('qty', 'in', ['0', '0.0', '0.00']) | list %}
     {% if picks %}
-      <details class="crew-picks" open>
+      <details class="crew-picks"{% if not w.steps %} open{% endif %}>
         <summary><strong>{{ 'Work list' if w.rate else 'Pick list' }}</strong> <span class="muted">({{ picks | length }} {{ 'item' if picks | length == 1 else 'items' }}{{ '' if w.rate else ' to load' }})</span></summary>
         <ul class="phone-list">
         {% for p in picks %}
@@ -49,28 +73,15 @@
         </ul>
       </details>
     {% endif %}
-    {% if w.steps %}
-      <div style="margin-top:8px"><strong>Steps</strong> <span class="muted">({{ w.steps | selectattr('done') | list | length }} of {{ w.steps | length }} done)</span></div>
-      {% for s in w.steps %}
-        <form method="post" action="{{ url_for('crew.step', token=token, job_id=job.public_id) }}" class="crew-step {{ 'is-done' if s.done }}">
-          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-          <input type="hidden" name="item" value="{{ s.work_item_uuid }}">
-          <input type="hidden" name="index" value="{{ s.index }}">
-          <button type="submit" aria-pressed="{{ 'true' if s.done else 'false' }}">
-            <span class="crew-box">{{ '✓' if s.done else '' }}</span>
-            <span>{{ s.text }}{% if s.done and s.done_by %} <span class="muted">· {{ s.done_by }}</span>{% endif %}</span>
-          </button>
-        </form>
-      {% endfor %}
-    {% endif %}
   </section>
   {% endfor %}
 
-  <section class="card" style="margin-top:12px">
-    <div class="eyebrow">Photos and problems</div>
+  <section class="cw-card" id="photos" aria-label="Photos">
+    <h2>Photos</h2>
+    <p class="muted">The office needs a before and an after of each unit.</p>
     <form id="crew-photo" method="post" action="{{ url_for('crew.photo', token=token, job_id=job.public_id) }}" enctype="multipart/form-data">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <input type="hidden" name="kind" id="crew-kind" value="photo">
+      <input type="hidden" name="kind" value="photo">
       <div class="crew-photo-fields">
         <input type="text" name="unit" maxlength="24" placeholder="Unit, e.g. 204" aria-label="Unit">
         <select name="stage" aria-label="Before or after">
@@ -82,25 +93,45 @@
       </div>
       <label class="btn btn-primary phone-camera">Take a photo
         <input id="crew-photo-input" type="file" name="photo" accept="image/*" capture="environment" hidden></label>
-      <input type="text" name="caption" maxlength="140" placeholder="What is this? (optional)" style="margin-top:8px">
-      <textarea name="issue" id="crew-issue" maxlength="500" rows="2" placeholder="Something wrong? Say what (a photo helps)" style="margin-top:8px; width:100%"></textarea>
-      <button class="btn crew-flag" type="button" id="crew-flag">Send problem to the office</button>
+      <input type="text" name="caption" maxlength="140" placeholder="What is this? (optional)" aria-label="What is this? (optional)" style="margin-top:8px">
     </form>
-    <p id="crew-status" class="muted" style="margin:8px 0 0" aria-live="polite"></p>
+    <p id="crew-status" class="muted" aria-live="polite"></p>
+  </section>
+
+  <section class="cw-card" id="problem" aria-label="Tell the office">
+    <h2>Something wrong? Tell the office</h2>
+    <form id="crew-problem" method="post" action="{{ url_for('crew.photo', token=token, job_id=job.public_id) }}" enctype="multipart/form-data" class="cw-timer">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="kind" value="issue">
+      <fieldset class="cw-kinds">
+        <legend>What's going on?</legend>
+        <label class="cw-kind"><input type="radio" name="problem_kind" value="Found more damage" checked>Found more damage</label>
+        <label class="cw-kind"><input type="radio" name="problem_kind" value="Can't get in">Can't get in</label>
+        <label class="cw-kind"><input type="radio" name="problem_kind" value="Need more material">Need more material</label>
+        <label class="cw-kind"><input type="radio" name="problem_kind" value="">Something else</label>
+      </fieldset>
+      <input type="text" name="unit" maxlength="24" placeholder="Unit, if it is one unit (optional)" aria-label="Unit (optional)">
+      <label class="cw-add">+ Add a photo of it
+        <input id="crew-problem-input" type="file" name="photo" accept="image/*" capture="environment" hidden></label>
+      <label class="cw-field">A few words
+        <textarea name="issue" id="crew-issue" maxlength="480" rows="3" placeholder="Say what you found (a photo helps)"></textarea></label>
+      <p class="cw-note">Found damage goes to the office as a possible change order. Keep working on the rest.</p>
+      <button class="btn btn-primary crew-flag" type="button" id="crew-flag">Send to the office</button>
+    </form>
+    <p id="crew-problem-status" class="muted" aria-live="polite"></p>
     {% if issues %}
-      <div style="margin-top:10px"><strong>Open problems</strong></div>
-      <ul class="phone-list">{% for i in issues %}<li>{{ i.note }}</li>{% endfor %}</ul>
+      <div><strong>Open problems</strong></div>
+      <ul class="cw-problems">{% for i in issues %}<li>{{ i.note }}</li>{% endfor %}</ul>
     {% endif %}
   </section>
 </main>
 <script>
 (function () {
-  var form = document.getElementById("crew-photo"), input = document.getElementById("crew-photo-input"),
-      status = document.getElementById("crew-status"), kind = document.getElementById("crew-kind"),
-      pending = null;
-  function send(blob) {
+  function send(form, blob, status, note) {
     var data = new FormData(form);
     if (blob) { data.set("photo", blob, "photo.jpg"); } else { data.delete("photo"); }
+    if (note !== undefined) { data.set("issue", note); }
+    data.delete("problem_kind");
     status.textContent = "Sending...";
     fetch(form.action, {method: "POST", body: data, headers: {"Accept": "application/json"}})
       .then(function (r) { return r.json(); })
@@ -110,7 +141,7 @@
       })
       .catch(function () { status.textContent = "It did not send. Check the signal and try again."; });
   }
-  function shrink(file, done) {
+  function shrink(file, status, done) {
     var img = new Image(), url = URL.createObjectURL(file);
     img.onload = function () {
       var max = 1600, scale = Math.min(1, max / Math.max(img.width, img.height));
@@ -123,15 +154,27 @@
     img.onerror = function () { status.textContent = "That file is not a photo this page can read."; };
     img.src = url;
   }
-  input.addEventListener("change", function () {
-    var file = input.files && input.files[0]; if (!file) return;
-    shrink(file, function (blob) {
-      if (document.getElementById("crew-issue").value.trim()) { pending = blob; status.textContent = "Photo ready. Tap 'Send problem to the office', or clear the text to send it as a photo."; return; }
-      kind.value = "photo"; send(blob);
-    });
+
+  // Photos: each photo goes to the office as soon as it is taken.
+  var photoForm = document.getElementById("crew-photo"), photoInput = document.getElementById("crew-photo-input"),
+      photoStatus = document.getElementById("crew-status");
+  photoInput.addEventListener("change", function () {
+    var file = photoInput.files && photoInput.files[0]; if (!file) return;
+    shrink(file, photoStatus, function (blob) { send(photoForm, blob, photoStatus); });
+  });
+
+  // Problem report: the chosen kind leads the note, the photo is optional.
+  var problemForm = document.getElementById("crew-problem"), problemInput = document.getElementById("crew-problem-input"),
+      problemStatus = document.getElementById("crew-problem-status"), pending = null;
+  problemInput.addEventListener("change", function () {
+    var file = problemInput.files && problemInput.files[0]; if (!file) return;
+    shrink(file, problemStatus, function (blob) { pending = blob; problemStatus.textContent = "Photo ready. Tap 'Send to the office'."; });
   });
   document.getElementById("crew-flag").addEventListener("click", function () {
-    kind.value = "issue"; send(pending);
+    var picked = problemForm.querySelector("input[name=problem_kind]:checked"),
+        kind = picked ? picked.value : "", words = document.getElementById("crew-issue").value.trim(),
+        note = kind && words ? kind + ": " + words : (kind || words);
+    send(problemForm, pending, problemStatus, note);
   });
 })();
 </script>

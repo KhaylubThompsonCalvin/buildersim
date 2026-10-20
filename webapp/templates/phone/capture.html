@@ -6,13 +6,19 @@
   <meta name="robots" content="noindex">
   <title>Site capture · Manors Bid</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
 </head>
 <body class="phone-page">
 <main class="phone-wrap">
-  <div class="phone-brand">{% if company_name %}<span class="company-name">{{ company_name }}</span>{% endif %}<span class="product-name">Manors Bid</span> · site capture</div>
-  <h1 style="margin: 4px 0 2px">{{ job.name }}</h1>
-  <p class="muted" style="margin:0 0 12px">Photos and sizes you send go to the office. Sizes wait there until the contractor confirms them.</p>
+  <header class="cw-band">
+    <div class="phone-brand">{% if company_name %}<span class="company-name">{{ company_name }}</span> {% endif %}<span class="product-name">Manors Bid</span> · site capture</div>
+    <h1>{{ job.name }}</h1>
+  </header>
+  <p class="muted" style="margin:14px 0 12px">Photos and sizes you send go to the office. Sizes wait there until the contractor confirms them.</p>
 
   {% if sent %}<div class="phone-ok" role="status">Sent: {{ sent }}</div>{% endif %}
   {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
