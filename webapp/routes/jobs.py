@@ -35,9 +35,14 @@ def job_list():
     if q:
         jobs = [j for j in jobs
                 if q in j.name.lower() or q in (j.client or "").lower()]
+    counts = {s: sum(1 for j in jobs if j.status == s) for s in ("draft", "bid", "won", "lost", "complete")}
+    total = len(jobs)
     if status:
         jobs = [j for j in jobs if j.status == status]
-    return render_template("jobs.html", jobs=jobs, q=q, status=status)
+    from webapp.services import office_view
+    tags = {j.slug: office_view.unit_tags(j, g.store) for j in jobs}
+    return render_template("jobs.html", jobs=jobs, q=q, status=status, counts=counts, total=total,
+                           unit_tags=tags)
 
 
 @bp.get("/new")
@@ -74,8 +79,10 @@ def estimate(slug: str):
     except changes.ChangeError:
         pending = None
     sent = {co.to_revision for co in changes.for_job(g.db, view.row.id)}
+    from webapp.services import office_view
     return render_template(
         "estimate.html", j=view, scope_quantity=scope_quantity,
+        units=office_view.units(view, g.store),
         progress=job_progress(g.db, g.store, view, _biz()),
         change_orders=changes.for_job(g.db, view.row.id),
         invoices=__import__("webapp.services.invoices", fromlist=["for_job"]).for_job(g.db, view.row.id),

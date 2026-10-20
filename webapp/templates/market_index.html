@@ -1,10 +1,12 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'pricebook' %}
 {% block title %}Market index{% endblock %}
 {% block content %}
 
+{{ back_band(url_for('pages.price_book'), 'Price book', 'Market index') }}
 <div class="row" style="margin-bottom: 4px">
-  <h1 style="margin:0">Market index</h1>
+  
   <span class="spacer"></span>
   <a class="btn" href="{{ url_for('pages.price_book') }}">Price book</a>
 </div>

@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% from "components/proof_units.html" import proof_units %}
 {% set active_tab = 'jobs' %}
 {% block title %}Photo proof · {{ j.name }}{% endblock %}
 {% block content %}
 
-<h1>Photo proof per unit</h1>
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Photo proof per unit') }}
 <p class="muted">{{ j.name }}. The crew takes a before and an after photo of each unit, and a condition photo
   before charging a heavy clean or a repair. The customer sees these photos in their portal.</p>
 

@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'jobs' %}
 {% block title %}Actual costs · {{ j.name }}{% endblock %}
 {% block content %}
 
-<h1>Actual costs</h1>
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Actual costs') }}
 <p class="muted">{{ j.name }}. What the job REALLY took, recorded as facts.
   Missing actuals stay missing: an unrecorded quantity is a named gap,
   never a zero. Estimates and sealed revisions are never changed by

@@ -1,10 +1,12 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% from "components/macros.html" import confidence_badge %}
 {% set active_tab = 'pricebook' %}
 {% block title %}Price Intelligence{% endblock %}
 {% block content %}
+{{ back_band(url_for('pages.price_book'), 'Price book', 'Price Intelligence') }}
 <div class="row">
-  <h1 style="margin:0">Price Intelligence</h1>
+  
   <span class="spacer"></span>
   {% if not config.PRODUCTION %}<a class="btn btn-quiet" href="{{ url_for('price_intel.validate_page') }}">Provider validation</a>{% endif %}
   <a class="btn btn-quiet" href="{{ url_for('pages.price_book') }}">Price book</a>

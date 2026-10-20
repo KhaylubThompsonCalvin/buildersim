@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'jobs' %}
 {% block title %}{{ a.name }} · {{ j.name }}{% endblock %}
 {% block content %}
 
-<h1>{{ a.name }}</h1>
-<p class="muted">{{ j.name }}. Type each size, or use a measurement you already confirmed.
+{{ back_band(url_for('items.choose', slug=j.slug), 'Add work', a.name) }}
+<p class="office-lede">{{ j.name }}. Type each size, or use a measurement you already confirmed.
   Sizes you type are saved as your own measurements, so every number keeps its source.</p>
 
-<form method="post" action="{{ url_for('items.add', slug=j.slug, assembly_id=a.id) }}" class="card">
+<form method="post" action="{{ url_for('items.add', slug=j.slug, assembly_id=a.id) }}" class="card work-form">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
   <label class="field">

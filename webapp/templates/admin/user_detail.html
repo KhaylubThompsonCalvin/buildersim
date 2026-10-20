@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'customers' %}
 {% block title %}{{ user.email }}{% endblock %}
 {% block content %}
+{{ back_band(url_for('admin.users'), 'Customers & team', user.email) }}
 <div class="row">
-  <h1 style="margin:0">{{ user.email }}</h1>
+  
   <span class="spacer"></span>
   <span class="badge badge-neutral">{{ {'end_user': 'Property manager', 'admin': 'Office (admin)'}.get(user.role, user.role) }}</span>
   <span class="badge badge-{{ 'confirmed' if user.status == 'active' else 'unresolved' if user.status == 'disabled' else 'medium' }}"><span class="tick"></span>{{ user.status }}</span>

@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% from "components/macros.html" import money, confidence_badge, sample_tag %}
 {% set active_tab = 'jobs' %}
 {% block title %}Price updates · {{ j.name }}{% endblock %}
 {% block content %}
 
-<h1>Price updates</h1>
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Price updates') }}
 <p class="muted">{{ j.name }}, price version {{ j.current.number }}, priced {{ j.current.priced_on }}.
   The estimate keeps the prices it was built with. This page compares them with
   today's price book and labor rates; nothing changes until you apply them.</p>

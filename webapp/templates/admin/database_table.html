@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'admin' %}
 {% block title %}{{ table }}{% endblock %}
 {% block content %}
-<h1><span class="mono">{{ table }}</span></h1>
+{{ back_band(url_for('admin.database'), 'Database', table) }}
 <p class="muted">{{ doc }} Read-only; secret-bearing columns are never shown.</p>
 
 <div class="card flat">
