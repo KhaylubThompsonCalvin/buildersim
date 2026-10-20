@@ -224,3 +224,42 @@ a.job-row:hover { color: var(--ink); text-decoration: none; background: rgba(42,
 .walk-checks ul { margin: 6px 0 0; padding-left: 20px; }
 .walk-checks p { margin: 6px 0 0; }
 .heard-note { margin: 6px 0 10px; }
+
+/* ---------- Add work (AddWork board) ---------- */
+.work-search { margin: 0 0 14px; }
+.work-search-label { display: block; font-weight: 600; margin-bottom: 6px; }
+.work-search-row { display: flex; gap: 8px; align-items: center; }
+.work-search-row input { flex: 1; min-width: 0; }
+.work-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.work-chip {
+  display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 14px;
+  border: 1px solid var(--input-line); border-radius: var(--radius); background: var(--card);
+  color: var(--ink); font-weight: 600; text-decoration: none;
+}
+.work-chip:hover { border-color: var(--action); color: var(--ink); text-decoration: none; }
+.work-trade-name { text-transform: capitalize; }
+.work-card .muted { display: block; }
+.row-chevron { flex: 0 0 auto; color: var(--ink-soft); }
+.work-form { max-width: 620px; }
+
+/* ---------- Schedule (Schedule board) ---------- */
+.week-nav { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.week-days { display: grid; gap: 4px 20px; }
+@media (min-width: 900px) { .week-days { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } }
+.week-day { display: flex; flex-direction: column; margin: 0 0 14px; }
+.week-day-head { font-size: 15px; margin: 0; padding: 0 0 6px; border-bottom: 2px solid var(--ink); }
+.week-slot {
+  display: flex; flex-direction: column; gap: 2px; padding: 10px 0; min-height: var(--tap);
+  border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none;
+}
+a.week-slot:hover { color: var(--ink); text-decoration: none; background: rgba(42, 93, 176, .04); }
+.week-slot-who { font-weight: 700; }
+.week-slot-meta { color: var(--ink-soft); font-size: 14px; }
+.week-empty { margin: 8px 0 0; }
+.sched-when { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; }
+.sched-when .sched-date { grid-column: 1 / -1; }
+.sched-crew { border: 0; padding: 0; margin: 4px 0 10px; }
+.sched-crew legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+.sched-crew-pick { display: flex; gap: 8px; align-items: center; min-height: var(--tap); }
+.sched-block { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.sched-block:last-child { border-bottom: 0; }

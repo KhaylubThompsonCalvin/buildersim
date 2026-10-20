@@ -1,39 +1,43 @@
 {% extends "base.html" %}
+{% from "components/office.html" import back_band %}
 {% set active_tab = 'jobs' %}
 {% block title %}Add work · {{ j.name }}{% endblock %}
 {% block content %}
 
-<h1>Add work</h1>
-<p class="muted">{{ j.name }}. Pick the kind of work; next you enter its sizes, typed or from
+{{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Add work') }}
+<p class="office-lede">Pick the kind of work; next you enter its sizes, typed or from
   measurements you already confirmed.</p>
 
-<form method="get" class="row work-search" role="search">
-  <label class="sr-only" for="work-q">Search work</label>
+<form method="get" class="work-search" role="search">
+  <label class="work-search-label" for="work-q">Search your work and rate card</label>
+  <div class="work-search-row">
   <input id="work-q" type="search" name="q" value="{{ q }}" placeholder="Search: drywall, slab, header, paint..."
-         autocomplete="off" style="flex:1">
+         autocomplete="off">
   <button class="btn" type="submit">Search</button>
   {% if q %}<a class="btn btn-quiet" href="{{ url_for('items.choose', slug=j.slug) }}">Clear</a>{% endif %}
+  </div>
 </form>
 
 {% macro work_card(a) -%}
-  <a class="joblink work-card" data-search="{{ (a.name ~ ' ' ~ a.trade ~ ' ' ~ (a.inputs | map(attribute='label') | join(' '))) | lower }}"
-     href="{{ url_for('items.form', slug=j.slug, assembly_id=a.id) }}"><div class="card">
-    <strong>{{ a.name }}</strong>
-    <p class="muted" style="margin:4px 0 0">You enter: {{ a.inputs | map(attribute='label') | join(', ') }}</p>
-  </div></a>
+  <a class="menu-row work-card" data-search="{{ (a.name ~ ' ' ~ a.trade ~ ' ' ~ (a.inputs | map(attribute='label') | join(' '))) | lower }}"
+     href="{{ url_for('items.form', slug=j.slug, assembly_id=a.id) }}">
+    <span><strong>{{ a.name }}</strong>
+    <span class="muted">You enter: {{ a.inputs | map(attribute='label') | join(', ') }}</span></span>
+    <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+  </a>
 {%- endmacro %}
 
 {% if recent %}
 <section class="admin-section" id="work-recent">
   <h2>Recently used</h2>
-  <div class="grid-2">{% for a in recent %}{{ work_card(a) }}{% endfor %}</div>
+  <div class="work-chips">{% for a in recent %}<a class="work-chip" href="{{ url_for('items.form', slug=j.slug, assembly_id=a.id) }}">{{ a.name }}</a>{% endfor %}</div>
 </section>
 {% endif %}
 
 {% for trade, assemblies in trades.items() %}
 <section class="admin-section work-trade">
-  <h2 style="text-transform: capitalize">{{ trade }}</h2>
-  <div class="grid-2">{% for a in assemblies %}{{ work_card(a) }}{% endfor %}</div>
+  <h2 class="work-trade-name">{{ trade }}</h2>
+  <div class="menu-card">{% for a in assemblies %}{{ work_card(a) }}{% endfor %}</div>
 </section>
 {% else %}
 <div class="empty">
@@ -43,7 +47,8 @@
 </div>
 {% endfor %}
 
-<p style="margin-top: 14px"><a href="{{ url_for('jobs.estimate', slug=j.slug) }}">← Back to the job</a></p>
+<p class="office-back"><a href="{{ url_for('pages.price_book') }}">Not on your rate card? Add a price in the price book</a></p>
+<p class="office-back"><a href="{{ url_for('jobs.estimate', slug=j.slug) }}">Back to the job</a></p>
 
 <script>
   // Instant filtering as you type; the Search button works without it.
