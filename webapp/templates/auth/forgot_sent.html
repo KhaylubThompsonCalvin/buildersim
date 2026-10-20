@@ -1,10 +1,14 @@
-{% extends "base.html" %}
+{% extends "auth/_layout.html" %}
+{% set back_to = 'auth.login' %}{% set back_label = 'Back to sign in' %}
 {% block title %}Check your email{% endblock %}
-{% block content %}
-<div style="max-width: 420px; margin: 8vh auto 0" class="card">
-  <h1>Check your email</h1>
-  <p>If that address matches an active account, a password reset link is on
-    its way. The link is single-use and expires in 2 hours.</p>
-  <a class="btn" href="{{ url_for('auth.login') }}">Back to log in</a>
-</div>
+{% block door %}
+  <div>
+    <h1>Check your email</h1>
+    <p class="auth-lede">If that address matches an active account, a password reset link is on
+      its way. The link is single-use and expires in 2 hours.</p>
+  </div>
+  <p><strong>Not there?</strong> Look in spam or promotions.</p>
+  <div class="auth-links">
+    <a href="{{ url_for('auth.forgot') }}">Send another link</a>
+  </div>
 {% endblock %}
