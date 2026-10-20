@@ -13,7 +13,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest==9.0.2", "pytest-cov==7.0.0"]
 #: Voice walk-through (speech to text on the server). Optional: without it the page says voice is off.
-voice = ["faster-whisper==1.2.1"]
+voice = ["faster-whisper==1.2.1", "av==15.1.0"]  # av 16+ drops an option faster-whisper 1.2.1 passes
 web = [
     "flask==3.1.2",
     "sqlalchemy==2.0.43",
