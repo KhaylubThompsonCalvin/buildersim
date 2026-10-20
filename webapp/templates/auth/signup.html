@@ -5,7 +5,7 @@
   <div>
     <h1>Create account</h1>
     <p class="auth-lede">For property managers and homeowners. We email you a link to verify your
-      address before you can sign in. After that, your contractor connects your job to your account.</p>
+      address before you can log in. After that, your contractor connects your job to your account.</p>
   </div>
   <form method="post" action="{{ url_for('auth.signup_post') }}" class="auth-form">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -32,6 +32,6 @@
     accounts can never be used. Missing the email?
     <a href="{{ url_for('auth.resend') }}">Resend verification</a>.</p>
   <div class="auth-links">
-    <a href="{{ url_for('auth.login') }}">Already have an account? Sign in</a>
+    <a href="{{ url_for('auth.login') }}">Already have an account? Log in</a>
   </div>
 {% endblock %}

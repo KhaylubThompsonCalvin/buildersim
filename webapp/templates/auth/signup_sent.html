@@ -1,5 +1,5 @@
 {% extends "auth/_layout.html" %}
-{% set back_to = 'auth.login' %}{% set back_label = 'Back to sign in' %}
+{% set back_to = 'auth.login' %}{% set back_label = 'Back to log in' %}
 {% block title %}Check your email{% endblock %}
 {% block door %}
   {% if send_failed %}
@@ -17,7 +17,7 @@
   <div>
     <h1>Check your email</h1>
     <p class="auth-lede">If <strong>{{ email }}</strong> can be registered, a verification
-      link is on its way. Open it to activate your account, then sign in. The link works
+      link is on its way. Open it to activate your account, then log in. The link works
       once and expires in 2 days.</p>
   </div>
   <p><strong>Not there?</strong> Look in spam or promotions, or send it again. Only the newest link works.</p>
