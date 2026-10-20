@@ -263,3 +263,20 @@ a.week-slot:hover { color: var(--ink); text-decoration: none; background: rgba(4
 .sched-crew-pick { display: flex; gap: 8px; align-items: center; min-height: var(--tap); }
 .sched-block { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .sched-block:last-child { border-bottom: 0; }
+
+/* ---------- Bill a unit, Change order (Invoice, ChangeOrder boards) ---------- */
+.bill-form, .co-card { max-width: 640px; }
+.bill-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; }
+.bill-work { border: 0; padding: 0; margin: 0 0 14px; }
+.bill-work legend { font-weight: 700; font-size: 17px; padding: 0; margin-bottom: 6px; }
+.bill-line {
+  display: flex; gap: 10px; align-items: center; min-height: var(--tap); padding: 8px 0;
+  border-bottom: 1px solid var(--line-soft); cursor: pointer;
+}
+.bill-line:last-child { border-bottom: 0; }
+.bill-note, .co-note { margin: 8px 0 0; }
+.co-total {
+  display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-weight: 700;
+  padding: 10px 0; margin: 0 0 6px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.co-card ul { padding-left: 20px; }
