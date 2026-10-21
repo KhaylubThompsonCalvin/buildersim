@@ -14,6 +14,7 @@ from flask import (
 )
 
 from webapp.security import admin_required
+from webapp.db import to_local
 
 bp = Blueprint("measure", __name__, url_prefix="/jobs/<slug>/measure")
 
@@ -103,7 +104,7 @@ def phone_link(slug: str):
     qr = segno.make(url, error="m").svg_inline(scale=4, dark="#22303A", light="#FFFFFF")
     host = request.host.split(":")[0]
     new_link = {"url": url, "qr": Markup(qr),
-                "expires": link.expires_at.strftime("%b %d, %I:%M %p"),
+                "expires": to_local(link.expires_at).strftime("%b %d, %I:%M %p"),
                 "local_only": not current_app.config.get("BASE_URL")
                 and host in ("127.0.0.1", "localhost")}
     state = "review" if view.measurements else "capability"

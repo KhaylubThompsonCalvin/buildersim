@@ -28,7 +28,7 @@
 
   <section class="cw-card cw-timer crew-timer" aria-label="Timer">
     {% if timer %}
-      <div><strong>Started {{ timer.started_at.strftime('%I:%M %p') }} UTC</strong><div class="muted">Timer running. Your hours go to the office when you finish.</div></div>
+      <div><strong>Started {{ timer.started_at | local('%I:%M %p') }}</strong><div class="muted">Timer running. Your hours go to the office when you finish.</div></div>
       <form method="post" action="{{ url_for('crew.finish', token=token, job_id=job.public_id) }}">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <button class="btn btn-primary cw-big crew-big" type="submit">Finish</button>

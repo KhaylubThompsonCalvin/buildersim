@@ -16,6 +16,7 @@ from webapp.models import CrewMember, JobIssue
 from webapp.security import admin_required
 from webapp.services import crew as crew_service
 from webapp.services import phone as phone_service
+from webapp.db import to_local
 
 bp = Blueprint("crew", __name__)
 
@@ -41,7 +42,7 @@ def day(token: str):
                .filter_by(crew_member_id=member.id, ended_at=None).all()}
     return render_template("crew/day.html", token=token, member=member,
                            blocks=blocks, running=running, clock=crew_service.clock,
-                           today=crew_service.utcnow().date())
+                           today=crew_service.local_date(crew_service.utcnow()))
 
 
 @bp.get("/crew/<token>/job/<job_id>")
@@ -158,7 +159,7 @@ def make_link(public_id: str):
     host = request.host.split(":")[0]
     new_link = {"member": member, "url": url,
                 "qr": Markup(segno.make(url, error="m").svg_inline(scale=4, dark="#22303A")),
-                "expires": link.expires_at.strftime("%b %d, %Y"),
+                "expires": to_local(link.expires_at).strftime("%b %d, %Y"),
                 "local_only": not current_app.config.get("BASE_URL")
                 and host in ("127.0.0.1", "localhost")}
     from webapp.routes.schedule import crews_context

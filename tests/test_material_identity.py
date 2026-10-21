@@ -259,7 +259,7 @@ def test_dashboard_signals_from_real_data_only(app, admin_client):
         db.add(Message(user_id=customer.id, kind="custom", subject="",
                        body="ping", created_by_id=customer.id))
         job = db.query(Job).first()
-        db.add(ScheduleBlock(job_id=job.id, work_date=utcnow().date(),
+        db.add(ScheduleBlock(job_id=job.id, work_date=__import__("webapp.db", fromlist=["local_date"]).local_date(),  # the business day, not UTC (2026-10-20)
                              status="planned"))
         db.commit()
     finally:

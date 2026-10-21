@@ -21,6 +21,7 @@ web = [
     "argon2-cffi==25.1.0",
     "opencv-python-headless==5.0.0.93",
     "numpy==2.5.4",
+    "tzdata==2025.2",  # time zone data where the OS has none (Windows); Render uses the system zones
 ]
 e2e = ["playwright==1.49.1"]
 prod = ["waitress==3.0.2"]

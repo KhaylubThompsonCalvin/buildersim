@@ -13,7 +13,7 @@ from decimal import Decimal
 
 from sqlalchemy import func
 
-from webapp.db import utcnow
+from webapp.db import utcnow, local_date
 from webapp.models import Invoice
 from webapp.services import approvals
 
@@ -94,7 +94,7 @@ def create(db, store, view, *, unit: str, item_ids: list[str], due_days) -> Invo
                               "unit_price": str(ln.unit_cost.value), "amount": str(amount)})
             total += amount
     number = (db.query(func.max(Invoice.number)).scalar() or 0) + 1
-    today = utcnow().date()
+    today = local_date(utcnow())
     inv = Invoice(job_id=view.row.id, number=number, unit=unit, revision_number=view.revision_number,
                   item_ids_json=json.dumps([str(i.id) for i in chosen]), lines_json=json.dumps(out_lines),
                   total=str(total.quantize(Decimal("0.01"))), status="sent",

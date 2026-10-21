@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
+from webapp.db import to_local
+
 #: "Unit 204 - Apartment painting" names unit 204 (the same rule as services.proof).
 _UNIT_IN_NAME = re.compile(r"^\s*unit\s+([A-Za-z0-9][A-Za-z0-9-]*)\s*(?:[-:]\s*)?(.*)$", re.IGNORECASE)
 
@@ -136,7 +138,7 @@ def today_sections(db, store, url_for, today: date) -> dict[str, list[Row]]:
             continue
         names = ", ".join(a.crew_member.name for a in b.assignments) or "No crew assigned"
         if b.status == "started" and b.actual_started_at:
-            meta, status = f"{names} · started {b.actual_started_at:%H:%M} UTC", "In progress"
+            meta, status = f"{names} · started {to_local(b.actual_started_at):%I:%M %p}".replace("started 0", "started "), "In progress"
         elif b.start_time:
             meta, status = f"{names} · {b.start_time} to {b.end_time}", "Today"
         else:

@@ -42,7 +42,7 @@ from engine.providers.local_book import BookRow, LocalBookProvider
 from engine.quality import assess
 from engine.rollup import rollup as compute_rollup
 
-from webapp.db import utcnow
+from webapp.db import utcnow, local_date
 from webapp.models import (
     ENGINE_SCHEMA_VERSION,
     Actual,
@@ -328,7 +328,7 @@ class DbStore:
     def reprice(self, view: JobView, *, priced_on: date | None = None) -> RevisionView:
         """Explicit Reprice (criterion 7): hold quantities, re-resolve prices,
         append a new revision. The parent revision is untouched."""
-        priced_on = priced_on or utcnow().date()
+        priced_on = priced_on or local_date(utcnow())
         parent = view.current
         sealed = parent.job
         chain = self.chain()
@@ -423,7 +423,7 @@ class DbStore:
         )
         self.price_and_append(
             row, reason="sealed", label="Original estimate",
-            book_label="Price book", priced_on=utcnow().date())
+            book_label="Price book", priced_on=local_date(utcnow()))
         return self.view(row)
 
     def set_status(self, view: JobView, status: str) -> None:
@@ -452,7 +452,7 @@ class DbStore:
         self.price_and_append(
             row, reason="edited",
             label=f"Revision {len(row.revisions) + 1}",
-            book_label="Price book", priced_on=utcnow().date())
+            book_label="Price book", priced_on=local_date(utcnow()))
         view.revisions = [RevisionView(r) for r in row.revisions]
 
     # -- measurements ----------------------------------------------------------
@@ -505,7 +505,7 @@ class DbStore:
             raise ValueError("actual value must be positive")
         actual = Actual(
             job_id=view.row.id, kind=kind, value=str(value), unit=unit,
-            soc_code=soc_code, sku=sku, recorded_on=utcnow().date(),
+            soc_code=soc_code, sku=sku, recorded_on=local_date(utcnow()),
             note=note,
             created_by_id=recorded_by.id if recorded_by else None,
         )

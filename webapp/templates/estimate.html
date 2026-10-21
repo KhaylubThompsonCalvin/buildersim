@@ -111,7 +111,7 @@
   {% for i in crew.issues %}
     <div class="crew-issue">
       {% if i.photo %}<a href="{{ url_for('measure.photo', slug=j.slug, photo_id=i.photo.public_id) }}" target="_blank" rel="noopener"><img class="crew-thumb" src="{{ url_for('measure.photo', slug=j.slug, photo_id=i.photo.public_id) }}" alt="Photo of the problem"></a>{% endif %}
-      <span style="flex:1"><strong>Problem:</strong> {{ i.note }} <span class="src">{{ i.created_at.strftime('%b %d %I:%M %p') }} UTC</span></span>
+      <span style="flex:1"><strong>Problem:</strong> {{ i.note }} <span class="src">{{ i.created_at | local('%b %d, %I:%M %p') }}</span></span>
       <form method="post" action="{{ url_for('crew.resolve_issue', slug=j.slug, issue_id=i.public_id) }}">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <button class="btn" type="submit">Resolved</button>

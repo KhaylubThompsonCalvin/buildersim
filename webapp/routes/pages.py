@@ -5,7 +5,7 @@ from flask import (
     Blueprint, abort, g, redirect, render_template, request, url_for,
 )
 
-from webapp.db import utcnow
+from webapp.db import utcnow, local_date
 from webapp.models import PriceBookEntry
 from webapp.security import admin_required
 from webapp.services import market_index
@@ -74,7 +74,7 @@ def dashboard():
 
     # Action signals from REAL data only; each renders only when nonzero.
     from webapp.models import Message, ScheduleBlock
-    today = utcnow().date()
+    today = local_date(utcnow())
     scheduled_today = (
         g.db.query(ScheduleBlock)
         .filter(ScheduleBlock.work_date == today,
@@ -140,7 +140,7 @@ def _book_context(q: str = "", flt: str = "", error: str | None = None,
                    if needle in e.sku.lower() or needle in e.item.lower()
                    or needle in (e.supplier or "").lower()]
     windows = settings_service.get_group(g.db, "staleness_windows")
-    today = utcnow().date()
+    today = local_date(utcnow())
     rows = [(e, pb.entry_status(e, today=today, windows=windows))
             for e in entries]
     if flt == "eligible":
@@ -219,7 +219,7 @@ def price_book_entry(sku: str):
     if entry is None:
         abort(404)
     windows = settings_service.get_group(g.db, "staleness_windows")
-    status = pb.entry_status(entry, today=utcnow().date(), windows=windows)
+    status = pb.entry_status(entry, today=local_date(utcnow()), windows=windows)
     history = pb.history_for(g.db, sku)
     return render_template("pricebook_entry.html", e=entry, status=status,
                            history=history,
