@@ -99,7 +99,7 @@ def test_draft_then_confirm_adds_only_ticked_items(app, admin_client):
     before = len(admin_client.application.extensions["session_factory"]().query(
         __import__("webapp.models", fromlist=["WorkItemRow"]).WorkItemRow).all())
     r = admin_client.post("/jobs/kitchen-smith/draft-from-request/confirm",
-                          data={"_csrf": CSRF, "payload": json.dumps(payload), "take": ["0", "2"]})
+                          data={"_csrf": CSRF, "payload": json.dumps(payload), "take": ["0", "2"], "answered_0": "1"})
     assert r.status_code == 302
     from webapp.models import WorkItemRow
     rows = admin_client.application.extensions["session_factory"]().query(WorkItemRow).all()

@@ -24,7 +24,8 @@ EXPECTED_TABLES = {
     "capture_sessions", "device_credentials", "crew_members",
     "schedule_blocks", "schedule_assignments", "app_settings",
     "proposal_approvals", "phone_links", "job_photos", "crew_links", "step_checks",
-    "time_entries", "job_issues", "change_orders", "invoices", "measure_checks", "alembic_version",
+    "time_entries", "job_issues", "change_orders", "invoices", "measure_checks", "draft_reviews",
+    "alembic_version",
 }
 
 

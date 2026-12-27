@@ -32,3 +32,15 @@ nothing is sent. To stop billing completely, revoke the key in the Console.
 ## Privacy
 The pasted text and picked photos go to Anthropic's API. Leave out tenant names, phone numbers, and door
 codes, and do not pick photos showing people or personal papers.
+
+## Is it accurate enough? (2026-12-26)
+- **It stops when unsure.** An open question or an undecided unit size blocks "Add" until you answer it. The
+  server checks this, not only the page.
+- **Score it:** `flask --app webapp ai-eval` sends the 36 fictional manager messages in
+  `data/draft_eval/turn_requests.json` (36 paid requests; it states the number and asks first). Try
+  `--limit 5` first. It reports three numbers: right; wrong or unsure but the app would stop and ask; and
+  **silently wrong**, the one that costs money.
+- **The pass bar is yours to set.** For example `--bar 95` fails the command below 95% right, or if anything
+  at all is silently wrong. Run it after every change to the prompt or the model.
+- **Real use is recorded:** each time you add drafted work, the `draft_reviews` table keeps how many lines you
+  kept, removed, or resized. It never stores the message text.

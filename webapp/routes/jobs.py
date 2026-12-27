@@ -223,24 +223,43 @@ def draft_confirm(slug: str):
     if d.dropped:                       # the form came back changed: refuse rather than guess
         abort(400)
     take = sorted({int(n) for n in request.form.getlist("take") if n.isdigit() and int(n) < len(d.items)})
+    before = [i.inputs.get("unit_type") for i in d.items]
+    answered = {n for n in range(len(d.questions)) if request.form.get(f"answered_{n}") == "1"}
+    sized = {n for n in range(len(d.items)) if request.form.get(f"size_ok_{n}") == "1"}
     blocked = []
+    open_questions = len(d.questions) - len(answered)
+    if take and open_questions:         # the drafter was unsure: never add past its question
+        blocked.append(f"Answer {open_questions} open question{'' if open_questions == 1 else 's'} first.")
     for n in take:                      # sizes first: an unanswered size check stops the whole confirm
         try:
-            why = rd.apply_size(d.items[n], request.form.get(f"size_{n}"), request.form.get(f"size_ok_{n}") == "1")
+            why = rd.apply_size(d.items[n], request.form.get(f"size_{n}"), n in sized)
         except rd.DraftError:
             abort(400)
         if why:
             blocked.append(why)
+        elif before[n] != d.items[n].inputs.get("unit_type"):
+            sized.add(n)                # picking a size answers the check
     if blocked:
+        picks = [i.inputs.get("unit_type") for i in d.items]
+        d = rd.validate(raw, g.store.packs)           # show the checks again, with the answers kept
+        for item, pick in zip(d.items, picks):
+            if pick is not None:
+                item.inputs["unit_type"] = pick
         from webapp.models import JobPhoto
         photos = (g.db.query(JobPhoto).filter_by(job_id=view.row.id).order_by(JobPhoto.id.desc()).limit(60).all())
         return render_template("request_draft.html", j=view, enabled=_drafter() is not None, draft=d, usage=None,
                                error=" ".join(blocked), text="", photos=photos, max_photos=rd.MAX_PHOTOS,
-                               picked=set(), taken=set(take)), 400
+                               picked=set(), taken=set(take), answered=answered, size_answers=sized), 400
     for n in take:
         item = d.items[n]
         g.store.add_work_item(view, item.assembly_id, item.name, item.inputs)
         view = g.store.get(slug)
+    from webapp.models import DraftReview
+    seen = rd.review(d, before, take)
+    g.db.add(DraftReview(job_id=view.row.id, drafted=len(d.items), kept=len(take), removed=len(seen["removed"]),
+                         sizes_changed=len(seen["sizes_changed"]), questions=len(d.questions),
+                         detail_json=json.dumps(seen)))
+    g.db.commit()
     return redirect(url_for("jobs.estimate", slug=slug))
 
 
