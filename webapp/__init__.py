@@ -332,6 +332,12 @@ def create_app(config: dict | None = None) -> Flask:
         import re
         return re.sub(r"(?<![^\s])0(?=\d)", "", d.strftime(fmt)) if d else ""  # 07:05 PM -> 7:05 PM, Oct 05 -> Oct 5
 
+    @app.template_filter("day")
+    def _short_day(d, year=False):
+        """A plain date: "Oct 17", with the year when it is not this year (owner review 2026-10-20)."""
+        from webapp.db import short_day
+        return short_day(d, year=year)
+
     @app.context_processor
     def _globals() -> dict:
         return {

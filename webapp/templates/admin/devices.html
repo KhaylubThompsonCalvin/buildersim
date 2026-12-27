@@ -49,9 +49,9 @@
         <td>{{ c.label }}</td>
         <td class="src">{{ c.public_id }}</td>
         <td class="src">{{ c.scope }}</td>
-        <td class="src">{{ c.created_at.strftime('%Y-%m-%d') }}</td>
-        <td class="src">{{ c.expires_at.strftime('%Y-%m-%d') if c.expires_at else 'never' }}</td>
-        <td class="src">{{ c.last_used_at.strftime('%Y-%m-%d %H:%M') if c.last_used_at else 'never' }}</td>
+        <td class="src">{{ c.created_at | day }}</td>
+        <td class="src">{{ c.expires_at | day if c.expires_at else 'never' }}</td>
+        <td class="src">{{ c.last_used_at | local('%b %d, %Y, %I:%M %p') if c.last_used_at else 'never' }}</td>
         <td class="num">{{ c.use_count }}</td>
         <td>{% if c.revoked_at %}<span class="badge badge-unresolved"><span class="tick"></span>revoked</span>
             {% else %}<span class="badge badge-confirmed"><span class="tick"></span>active</span>{% endif %}</td>

@@ -53,6 +53,17 @@ def local_date(dt: datetime | None = None):
     return to_local(dt if dt is not None else utcnow()).date()
 
 
+def short_day(d, today=None, year: bool = False) -> str:
+    """'Oct 17' this year, 'Oct 17, 2025' otherwise (or always, with year=True). A datetime is a stored UTC
+    timestamp and becomes the business day first; a plain date is already a business date."""
+    if d is None or d == "":
+        return ""
+    if isinstance(d, datetime):
+        d = local_date(d)
+    text = f"{d:%b} {d.day}"
+    return f"{text}, {d.year}" if year or d.year != (today or local_date()).year else text
+
+
 def make_engine(database_path: str) -> Engine:
     engine = create_engine(
         f"sqlite:///{database_path}",

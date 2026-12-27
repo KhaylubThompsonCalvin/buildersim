@@ -96,7 +96,7 @@ def dashboard():
     sections = office_view.today_sections(g.db, g.store, url_for, today)
     return render_template(
         "dashboard.html", jobs=jobs, needs_attention=needs_attention,
-        open_gaps=open_gaps, recent=recent,
+        missing=office_view.missing_words(open_gaps), recent=recent,
         scheduled_today=scheduled_today, awaiting_reply=awaiting_reply,
         stale_prices=stale_prices, sections=sections,
         today_label=office_view.day_label(today),

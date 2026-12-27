@@ -74,10 +74,10 @@
         <span class="money">{% if h.cost %}${{ h.cost }}{% else %}no cost{% endif %}</span>
         {{ confidence_badge(h.confidence) }}
         <span class="spacer"></span>
-        <span class="src">{{ h.changed_at.strftime('%Y-%m-%d %H:%M') }}</span>
+        <span class="src">{{ h.changed_at | local('%b %d, %Y, %I:%M %p') }}</span>
       </div>
       <div class="src">{{ h.supplier or 'no supplier' }} ·
-        quoted {{ h.quoted_on.isoformat() if h.quoted_on else 'never' }}
+        quoted {{ h.quoted_on | day if h.quoted_on else 'never' }}
         {% if h.note %} · {{ h.note }}{% endif %}</div>
     </div>
     {% else %}

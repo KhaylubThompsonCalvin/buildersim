@@ -20,7 +20,7 @@
     <a class="cust-name" href="{{ url_for('admin.user_detail', public_id=u.public_id) }}">{{ u.email }}</a>
     <span class="{{ 'text-done' if u.status == 'active' else 'text-attention' if u.status == 'disabled' else 'muted' }}">{{ u.status }}</span>
   </div>
-  <div class="muted">{{ role_words.get(u.role, u.role) }} · verified {{ u.verified_at.strftime('%Y-%m-%d') if u.verified_at else 'not yet' }}</div>
+  <div class="muted">{{ role_words.get(u.role, u.role) }} · verified {{ u.verified_at | day if u.verified_at else 'not yet' }}</div>
   {% for job in jobs_by_owner.get(u.id, []) %}
   <a class="cust-job" href="{{ url_for('jobs.estimate', slug=job.public_id) }}"><span>{{ job.name }}</span><span class="muted">{{ {'draft': 'Draft', 'bid': 'Bid sent', 'won': 'Won', 'lost': 'Lost', 'complete': 'Complete'}.get(job.status, job.status) }}</span></a>
   {% else %}
@@ -49,7 +49,7 @@
   {% for u in office %}
   <a class="menu-row" href="{{ url_for('admin.user_detail', public_id=u.public_id) }}">
     <span><strong>{{ u.email }}</strong>
-      <span class="muted">{{ role_words.get(u.role, u.role) }} · {{ u.status }} · verified {{ u.verified_at.strftime('%Y-%m-%d') if u.verified_at else 'not yet' }}</span></span>
+      <span class="muted">{{ role_words.get(u.role, u.role) }} · {{ u.status }} · verified {{ u.verified_at | day if u.verified_at else 'not yet' }}</span></span>
     <span class="muted">Manage</span>
   </a>
   {% endfor %}

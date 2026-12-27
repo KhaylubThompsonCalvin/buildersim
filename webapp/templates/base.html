@@ -40,9 +40,12 @@
   {% endif %}
   <div class="shell-main">
     <header class="topbar">
-      {% if company_name %}<span class="company-name">{{ company_name }}</span>{% endif %}
+      {% if company_name %}
+      <span class="company-name">{{ company_name }}</span>
+      {% else %}
       <span class="wordmark">manors<span class="dot">.</span>ai</span>
       <span class="product-name" aria-label="Product">Manors Bid</span>
+      {% endif %}
       <span class="spacer"></span>
       {% if current_user %}
         <span class="muted topbar-email">{{ current_user.email }}</span>
@@ -56,6 +59,7 @@
     </header>
     <main class="content">
       {% block content %}{% endblock %}
+      {% if company_name %}<footer class="site-credit"><span class="product-name" aria-label="Product">Manors Bid</span> by manors.ai</footer>{% endif %}
     </main>
   </div>
 </div>

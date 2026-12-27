@@ -158,6 +158,18 @@ a.job-row:hover { color: var(--ink); text-decoration: none; background: rgba(42,
 .job-grid { align-items: start; }
 .job-grid .card h3 { font-size: 16px; }
 .job-gaps { margin-top: 4px; }
+/* phones: a line's source sits under the line, so nothing runs off the right edge */
+@media (max-width: 599px) {
+  .ledger-lines { min-width: 0; display: block; }
+  .ledger-lines thead, .ledger-lines tbody { display: block; }
+  .ledger-lines tr { display: grid; grid-template-columns: minmax(0, 1fr) 76px 96px; border-bottom: 1px solid var(--line-soft); }
+  .ledger-lines tbody tr:last-child { border-bottom: 0; }
+  .ledger-lines td { border-bottom: 0; padding: 8px 4px; }
+  .ledger-lines th { padding: 6px 4px; }
+  .ledger-lines th:nth-child(4) { display: none; }
+  .ledger-lines td:nth-child(4) { grid-column: 1 / -1; padding-top: 0; }
+  .ledger-lines .gap-slot { white-space: normal; }
+}
 .job-tools { display: flex; flex-direction: column; border-top: 1px solid var(--line); margin-bottom: 14px; }
 .job-tools a {
   min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -199,11 +211,12 @@ a.job-row:hover { color: var(--ink); text-decoration: none; background: rgba(42,
 .draft-note ul { margin: 6px 0 0; padding-left: 20px; }
 /* the add bar stays at the bottom of the screen while the draft is long */
 .draft-bar {
-  position: sticky; bottom: 56px; z-index: 10; margin: 12px -16px 0; padding: 12px 16px 14px;
+  position: sticky; bottom: calc(57px + env(safe-area-inset-bottom)); /* the tab bar's height */ z-index: 10; margin: 12px -16px 0; padding: 12px 16px 14px;
   background: var(--card); border-top: 1px solid var(--line);
   display: flex; flex-direction: column; gap: 8px;
 }
 .draft-bar-note { margin: 0; font-size: 14px; }
+@media (max-width: 899px) { .draft-bar .draft-bar-prices { display: none; } }  /* the page intro already says it */
 @media (min-width: 900px) { .draft-bar { bottom: 0; margin: 12px 0 0; border: 1px solid var(--line); border-radius: var(--radius); } }
 
 .walk-form [hidden] { display: none !important; }

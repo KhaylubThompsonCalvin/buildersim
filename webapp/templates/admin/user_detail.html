@@ -10,8 +10,8 @@
   <span class="badge badge-neutral">{{ {'end_user': 'Property manager', 'admin': 'Office (admin)'}.get(user.role, user.role) }}</span>
   <span class="badge badge-{{ 'confirmed' if user.status == 'active' else 'unresolved' if user.status == 'disabled' else 'medium' }}"><span class="tick"></span>{{ user.status }}</span>
 </div>
-<p class="muted">Created {{ user.created_at.strftime('%Y-%m-%d') }}
-  {% if user.verified_at %} · verified {{ user.verified_at.strftime('%Y-%m-%d') }}{% endif %}
+<p class="muted">Created {{ user.created_at | day }}
+  {% if user.verified_at %} · verified {{ user.verified_at | day }}{% endif %}
   {% if invitation_state %} · invitation {{ invitation_state }}{% endif %}</p>
 
 <div class="btn-row" style="margin: 12px 0 18px">
@@ -110,7 +110,7 @@
         </div>
         {% if m.subject %}<strong>{{ m.subject }}</strong>{% endif %}
         <p style="margin:4px 0 0; white-space:pre-wrap">{{ m.body }}</p>
-        <div class="src">{{ m.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+        <div class="src">{{ m.created_at | local('%b %d, %Y, %I:%M %p') }}</div>
       </div>
     {% else %}
       <p class="muted">No messages yet.</p>

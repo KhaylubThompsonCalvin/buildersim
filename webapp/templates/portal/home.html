@@ -63,7 +63,7 @@
     {% for m in messages %}
     {% set slug = slugs.get(m.job_id) if m.job_id else None %}
     <a class="menu-row" href="{{ url_for('portal.job', slug=slug) ~ '#messages' if slug else url_for('portal.messages') }}">
-      <span><strong>{{ m.subject or ('You' if m.from_customer else 'Contractor') }}</strong><span class="muted">{{ m.created_at.strftime('%b %d, %Y %I:%M %p') }}</span></span>
+      <span><strong>{{ m.subject or ('You' if m.from_customer else 'Contractor') }}</strong><span class="muted">{{ m.created_at | local('%b %d, %Y, %I:%M %p') }}</span></span>
     </a>
     {% endfor %}
   </div>

@@ -47,7 +47,7 @@
           {%- else %}{{ money(j.rollup.total) }}{% endif -%}
         </span>
       </span>
-      <span class="job-row-meta">{{ words.get(j.status, j.status) }}{% if j.client %} · {{ j.client }}{% endif %} · priced {{ j.priced_on.isoformat() }} · rev {{ j.revision_number }}{% if gaps %} · <span class="text-attention">{{ gaps }} gap{{ 's' if gaps != 1 }}</span>{% endif %}</span>
+      <span class="job-row-meta">{{ words.get(j.status, j.status) }}{% if j.client %} · {{ j.client }}{% endif %} · priced {{ j.priced_on | day }} · rev {{ j.revision_number }}{% if gaps %} · <span class="text-attention">{{ gaps }} gap{{ 's' if gaps != 1 }}</span>{% endif %}</span>
     </a>
     {% endfor %}
   </div>

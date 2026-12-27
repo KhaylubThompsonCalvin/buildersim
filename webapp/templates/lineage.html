@@ -6,7 +6,7 @@
 {% block content %}
 
 {{ back_band(url_for('jobs.estimate', slug=j.slug), j.name, 'Where did these numbers come from?') }}
-<p class="muted">{{ j.name }} · revision {{ j.revision_number }} · priced {{ j.priced_on.isoformat() }}.
+<p class="muted">{{ j.name }} · revision {{ j.revision_number }} · priced {{ j.priced_on | day }}.
   Every value on the estimate, its source, its date, and how it was computed.</p>
 {% if demo_notice and uses_samples(j) %}<div class="sample-note" role="note">SAMPLE DATA: "Golden" is a fictional sample supplier, and the BLS wage is read from a stored sample file, not looked up live. "Confirmed" here means the sample record is complete, not that a real supplier or agency verified it.</div>{% endif %}
 
@@ -21,7 +21,7 @@
           <td>{{ item.name }}<div class="src">{{ line.sku }}</div></td>
           <td class="num">{% if line.unit_cost.value is not none %}{{ line.unit_cost.value }}/{{ line.unit_cost.unit }}{% else %}<span class="gap-slot">none</span>{% endif %}</td>
           <td>{{ confidence_badge(line.unit_cost.confidence) }} {{ sample_tag(line.unit_cost.source, demo_notice) }}</td>
-          <td class="src">{{ line.unit_cost.as_of.isoformat() if line.unit_cost.as_of else ' - ' }}</td>
+          <td class="src">{{ line.unit_cost.as_of | day if line.unit_cost.as_of else ' - ' }}</td>
           <td><div class="src">{{ line.unit_cost.source }}</div><div class="muted" style="font-size:.8rem">{{ line.unit_cost.rule }}</div></td>
           {% if market %}<td class="src" title="{{ market.series_label }} ({{ market.series_id }}); context only, never applied to the price">{{ market_since.get((item.name, line.sku), ' - ') }}</td>{% endif %}
         </tr>
@@ -31,7 +31,7 @@
           <td>{{ item.name }}<div class="src">{{ line.trade }} · SOC {{ line.soc_code }}</div></td>
           <td class="num">{% if line.base_wage.value is not none %}{{ line.base_wage.value }}/{{ line.base_wage.unit }}{% else %}<span class="gap-slot">none</span>{% endif %}</td>
           <td>{{ confidence_badge(line.base_wage.confidence) }} {{ sample_tag(line.base_wage.source, demo_notice) }}</td>
-          <td class="src">{{ line.base_wage.as_of.isoformat() if line.base_wage.as_of else ' - ' }}</td>
+          <td class="src">{{ line.base_wage.as_of | day if line.base_wage.as_of else ' - ' }}</td>
           <td><div class="src">{{ line.base_wage.source }}</div><div class="muted" style="font-size:.8rem">{{ line.base_wage.rule }}</div></td>
           {% if market %}<td class="src"> - </td>{% endif %}
         </tr>
@@ -73,7 +73,7 @@
         <td>{{ m.method_label }}</td>
         <td><span class="badge badge-{{ m.confidence }}"><span class="tick"></span>{{ m.confidence }}</span></td>
         <td><span class="badge badge-{{ 'confirmed' if m.usable else 'unresolved' }}"><span class="tick"></span>{{ m.verification_status }}</span></td>
-        <td class="src">{{ m.captured_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td class="src">{{ m.captured_at | local('%b %d, %Y, %I:%M %p') }}</td>
       </tr>
       {% endfor %}
     </tbody>

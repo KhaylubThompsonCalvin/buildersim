@@ -12,11 +12,11 @@
     <div class="pt-kv">
       <span class="muted">Status</span>
       <span>Active{% if current_user.verified_at %}, email verified
-        {{ current_user.verified_at.strftime('%Y-%m-%d') }}{% endif %}</span>
+        {{ current_user.verified_at | day }}{% endif %}</span>
     </div>
     <div class="pt-kv">
       <span class="muted">Member since</span>
-      <span>{{ current_user.created_at.strftime('%Y-%m-%d') }}</span>
+      <span>{{ current_user.created_at | day }}</span>
     </div>
   </div>
 

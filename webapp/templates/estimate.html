@@ -5,7 +5,7 @@
 {% block title %}{{ j.name }}{% endblock %}
 {% block content %}
 
-{{ back_band(url_for('jobs.job_list'), 'Jobs', j.name, kicker='Price version ' ~ j.revision_number ~ ' of ' ~ (j.revisions | length) ~ ', priced ' ~ j.priced_on.isoformat()) }}
+{{ back_band(url_for('jobs.job_list'), 'Jobs', j.name, kicker='Price version ' ~ j.revision_number ~ ' of ' ~ (j.revisions | length) ~ ', priced ' ~ j.priced_on | day) }}
 
 <div class="job-head">
   <div class="job-head-facts">
@@ -169,7 +169,7 @@
       {% else %}
       <p class="muted" style="margin: 4px 0 10px">{{ scope_quantity(store, item) }}</p>
       <div class="table-scroll">
-      <table class="ledger">
+      <table class="ledger ledger-lines">
         <thead><tr><th>Line</th><th class="num">Qty</th><th class="num">Extended</th><th>Source</th></tr></thead>
         <tbody>
           {% for line in item.material_lines %}

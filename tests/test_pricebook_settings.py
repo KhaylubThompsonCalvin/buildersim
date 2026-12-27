@@ -117,9 +117,12 @@ def test_price_change_never_mutates_historical_revisions(app):
 # --- price book routes -------------------------------------------------------
 
 def test_admin_can_create_inspect_update_via_http(admin_client, app):
+    from datetime import timedelta
+    from webapp.db import local_date
+    older, newer = (local_date() - timedelta(days=n) for n in (30, 1))   # fresh on any calendar day
     response = admin_client.post("/price-book/new", data={
         "sku": "http-1", "item": "HTTP thing", "unit": "ea",
-        "cost": "3.50", "supplier": "WebCo", "quoted_on": "2026-08-01",
+        "cost": "3.50", "supplier": "WebCo", "quoted_on": older.isoformat(),
         "confidence": "confirmed", "_csrf": CSRF})
     assert response.status_code == 302
     page = admin_client.get("/price-book/HTTP-1")
@@ -127,7 +130,7 @@ def test_admin_can_create_inspect_update_via_http(admin_client, app):
     assert "included in pricing" in page.get_data(as_text=True)
     response = admin_client.post("/price-book/HTTP-1/update", data={
         "item": "HTTP thing", "unit": "ea", "cost": "3.75",
-        "supplier": "WebCo", "quoted_on": "2026-09-01",
+        "supplier": "WebCo", "quoted_on": newer.isoformat(),
         "confidence": "confirmed", "note": "bump", "_csrf": CSRF})
     assert response.status_code == 302
     html = admin_client.get("/price-book/HTTP-1").get_data(as_text=True)

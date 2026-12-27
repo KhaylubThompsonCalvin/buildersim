@@ -93,7 +93,7 @@
   <div class="draft-bar">
     {% if checks %}<p class="draft-bar-note text-attention">{{ checks }} size check{{ 's' if checks != 1 }} to answer before adding: pick the size and tick "The size is right".</p>{% endif %}
     <button class="btn btn-primary btn-block" type="submit">Add ticked work to the estimate</button>
-    <p class="muted draft-bar-note">Prices come from your rate card when the work is added.</p>
+    <p class="muted draft-bar-note draft-bar-prices">Prices come from your rate card when the work is added.</p>
   </div>
   {% endif %}
   {% if usage %}<p class="muted" style="margin:8px 0 0">Drafted by {{ usage.model }} ({{ usage.input_tokens }} tokens in, {{ usage.output_tokens }} out).</p>{% endif %}

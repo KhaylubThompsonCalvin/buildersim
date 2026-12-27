@@ -1,8 +1,8 @@
 """The contractor's company leads; Manors Bid stays the product credit (owner, 2026-10-15: "it should have his company
 somewhere but the url should stay manors.ai").
 
-REQ-CB1 With a business name saved in Settings, every page's header shows it first, and the tab title includes it.
-REQ-CB2 The product credit stays ("Manors Bid", by manors.ai), so the existing brand rules hold.
+REQ-CB1 With a business name saved in Settings, every page's header shows it alone (owner review 2026-10-20), and the tab title includes it.
+REQ-CB2 The product credit stays at the page foot ("Manors Bid", by manors.ai), so the existing brand rules hold.
 REQ-CB3 With the default name, pages look as before (no duplicate "Manors Bid").
 """
 from __future__ import annotations

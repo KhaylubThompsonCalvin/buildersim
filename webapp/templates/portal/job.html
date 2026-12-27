@@ -40,7 +40,7 @@
         {{ approval.approved_at | local('%b %d, %Y at %I:%M %p') }}, total {{ money(approval.total) }}.</span></span></div>
     {% elif approval %}
     <div class="pt-waiting">You approved an earlier version of this proposal on
-      {{ approval.approved_at.strftime('%b %d, %Y') }}. Your contractor has since changed it; review this version before approving.</div>
+      {{ approval.approved_at | local('%b %d, %Y') }}. Your contractor has since changed it; review this version before approving.</div>
     {% else %}
     <div class="pt-waiting">Waiting for your signature</div>
     {% endif %}
@@ -145,7 +145,7 @@
     {% if messages %}
     <div class="pt-thread">
       {% for m in messages %}
-      <div class="pt-msg {{ 'me' if m.from_customer else 'them' }}">{% if m.subject %}<span class="pt-msg-subject">{{ m.subject }}</span>{% endif %}{{ m.body }}<div class="pt-msg-meta">{{ 'You' if m.from_customer else 'Contractor' }} · {{ m.created_at.strftime('%b %d, %Y %I:%M %p') }}</div></div>
+      <div class="pt-msg {{ 'me' if m.from_customer else 'them' }}">{% if m.subject %}<span class="pt-msg-subject">{{ m.subject }}</span>{% endif %}{{ m.body }}<div class="pt-msg-meta">{{ 'You' if m.from_customer else 'Contractor' }} · {{ m.created_at | local('%b %d, %Y, %I:%M %p') }}</div></div>
       {% endfor %}
     </div>
     {% else %}

@@ -244,11 +244,18 @@ def test_expired_quote_fixture_blocked(app):
 # --- action dashboard --------------------------------------------------------
 
 def test_dashboard_signals_from_real_data_only(app, admin_client):
+    db = _db(app)                 # the seeded quotes carry a fixed date: make them fresh on any calendar day
+    from webapp.db import local_date
+    from webapp.models import PriceBookEntry
+    for entry in db.query(PriceBookEntry).all():
+        entry.quoted_on = local_date()
+    db.commit()
+    db.close()
     html = admin_client.get("/").get_data(as_text=True)
     # nothing scheduled, no messages, fresh prices: no fabricated counts
     assert "scheduled today" not in html
     assert "awaiting your reply" not in html
-    assert "staleness window" not in html
+    assert "old enough to check again" not in html
     db = _db(app)
     try:
         from webapp.models import Message, ScheduleBlock, Job, User
@@ -282,7 +289,7 @@ def test_dashboard_stale_price_signal(app, admin_client):
     finally:
         db.close()
     html = admin_client.get("/").get_data(as_text=True)
-    assert "staleness window" in html
+    assert "old enough to check again" in html
     assert "Review prices" in html
 
 

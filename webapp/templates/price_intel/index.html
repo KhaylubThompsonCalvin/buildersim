@@ -81,7 +81,7 @@
   {% set o = u.observation %}
   <div style="padding:6px 0; border-bottom:1px solid var(--line)">
     <strong>{{ o.item }}</strong> · {{ o.unit_price }}/{{ o.uom }} ·
-    <span class="src">{{ o.provider }} · {{ o.observed_at.strftime('%Y-%m-%d') }}</span>
+    <span class="src">{{ o.provider }} · {{ o.observed_at | day }}</span>
     {% for s in u.suggestions %}
     <div class="row" style="margin-top:4px">
       <span class="badge badge-{{ 'confirmed' if s.level == 'EXACT' else 'medium' if s.level == 'STRONG' else 'neutral' }}">{{ s.level }}</span>

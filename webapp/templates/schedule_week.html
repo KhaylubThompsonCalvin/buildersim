@@ -3,7 +3,7 @@
 {% block title %}Schedule{% endblock %}
 {% block content %}
 <div class="page-band page-band-row">
-  <h1>Week of {{ days[0].isoformat() }}</h1>
+  <h1>Week of {{ days[0] | day }}</h1>
   <a class="band-link" href="{{ url_for('schedule.crews') }}">Crews</a>
 </div>
 
