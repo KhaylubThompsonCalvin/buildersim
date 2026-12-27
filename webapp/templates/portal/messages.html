@@ -12,7 +12,7 @@
   {% if messages %}
   <div class="pt-thread">
     {% for m in messages %}
-    <div class="pt-msg {{ 'me' if m.from_customer else 'them' }}">{% if m.subject %}<span class="pt-msg-subject">{{ m.subject }}</span>{% endif %}{{ m.body }}<div class="pt-msg-meta">{{ 'You' if m.from_customer else 'Contractor' }}{% if m.job_id %} · about a job{% endif %} · {{ m.created_at.strftime('%b %d, %Y %I:%M %p') }}</div></div>
+    <div class="pt-msg {{ 'me' if m.from_customer else 'them' }}">{% if m.subject %}<span class="pt-msg-subject">{{ m.subject }}</span>{% endif %}{{ m.body }}<div class="pt-msg-meta">{{ 'You' if m.from_customer else 'Contractor' }}{% if m.job_id %} · about a job{% endif %} · {{ m.created_at | local('%b %d, %Y, %I:%M %p') }}</div></div>
     {% endfor %}
   </div>
   {% else %}

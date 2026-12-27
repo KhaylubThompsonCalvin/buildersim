@@ -58,15 +58,15 @@
     {% for b in blocks %}
     <div class="sched-block">
       <div class="row">
-        <strong>{{ b.work_date.isoformat() }}</strong>
+        <strong>{{ b.work_date | day }}</strong>
         <span class="src">{{ b.start_time or 'all day' }}{% if b.end_time %}-{{ b.end_time }}{% endif %}</span>
         <span class="badge badge-{{ 'confirmed' if b.status == 'completed' else 'unresolved' if b.status == 'cancelled' else 'medium' if b.status == 'started' else 'neutral' }}"><span class="tick"></span>{{ b.status }}</span>
         <span class="spacer"></span>
         {% for a in b.assignments %}<span class="badge badge-neutral">{{ a.crew_member.name }}</span>{% endfor %}
       </div>
       {% if b.notes %}<div class="muted" style="font-size:.82rem">{{ b.notes }}</div>{% endif %}
-      {% if b.actual_started_at %}<div class="src">actually started {{ b.actual_started_at.strftime('%Y-%m-%d %H:%M') }}
-        {% if b.actual_completed_at %} · completed {{ b.actual_completed_at.strftime('%Y-%m-%d %H:%M') }}{% endif %}</div>{% endif %}
+      {% if b.actual_started_at %}<div class="src">actually started {{ b.actual_started_at | local('%b %d, %Y, %I:%M %p') }}
+        {% if b.actual_completed_at %} · completed {{ b.actual_completed_at | local('%b %d, %Y, %I:%M %p') }}{% endif %}</div>{% endif %}
       <div class="btn-row" style="margin-top:6px">
         {% if b.status == 'planned' %}
         <form method="post" action="{{ url_for('schedule.block_status', public_id=b.public_id) }}">

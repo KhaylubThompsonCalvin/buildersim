@@ -10,7 +10,7 @@ from flask import (
 )
 from sqlalchemy import func
 
-from webapp.db import utcnow
+from webapp.db import utcnow, local_date
 from webapp.models import MaterialPriceObservation, PriceBookEntry
 from webapp.security import admin_required
 from webapp.services import price_intel
@@ -75,7 +75,7 @@ def detail(sku: str):
                 raise InvalidOperation
         except InvalidOperation:
             quantity, quantity_error = None, "Quantity must be a positive number."
-    today = utcnow().date()
+    today = local_date(utcnow())
     comparison = price_intel.compare(entry, observations, today=today,
                                      quantity=quantity)
     status = pricebook.entry_status(entry, today=today, windows=_windows())

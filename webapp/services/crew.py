@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from webapp.db import utcnow
+from webapp.db import utcnow, local_date
 from webapp.models import (
     CrewLink, CrewMember, Job, JobIssue, ScheduleAssignment, ScheduleBlock,
     StepCheck, TimeEntry,
@@ -85,7 +85,7 @@ def active_links(db, member: CrewMember) -> list[CrewLink]:
 
 
 def my_blocks(db, member: CrewMember) -> list[ScheduleBlock]:
-    today = utcnow().date()
+    today = local_date(utcnow())
     return (db.query(ScheduleBlock)
             .join(ScheduleAssignment, ScheduleAssignment.block_id == ScheduleBlock.id)
             .filter(ScheduleAssignment.crew_member_id == member.id,

@@ -149,7 +149,7 @@ def test_schedule_flow_via_http(admin_client, app, crew):
     assert response.status_code == 302
     page = admin_client.get("/jobs/kitchen-smith/schedule")
     html = page.get_data(as_text=True)
-    assert "2026-09-20" in html and "Ana Frame" in html \
+    assert "Sep 20" in html and "Ana Frame" in html \
         and "frame north wall" in html
     # week view shows it
     week = admin_client.get("/schedule?week=2026-09-20").get_data(as_text=True)

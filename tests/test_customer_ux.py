@@ -27,6 +27,9 @@ def _customer(app, turnover):  # noqa: F811
 
 
 def _day(d):
+    from datetime import datetime
+    from webapp.db import local_date
+    d = local_date(d) if isinstance(d, datetime) else d      # stored UTC: shown as the business day
     return f"{d:%b} {d.day}, {d.year}"
 
 

@@ -17,7 +17,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from engine.models.price import PriceContext, PriceRef
-from webapp.db import utcnow
+from webapp.db import utcnow, local_date
 
 #: The trades the assembly packs use (data/assemblies/*/*.yaml), by SOC code.
 TRADES: tuple[tuple[str, str], ...] = (
@@ -52,7 +52,7 @@ def save_rates(db, form) -> dict[str, dict]:
     unchanged wage keeps the date it was entered."""
     from webapp.services.settings import _put_group
     current = get_rates(db)
-    today = utcnow().date().isoformat()
+    today = local_date(utcnow()).isoformat()
     value: dict[str, dict] = {}
     for soc, name in TRADES:
         raw = (form.get(f"wage_{soc}") or "").strip().lstrip("$")

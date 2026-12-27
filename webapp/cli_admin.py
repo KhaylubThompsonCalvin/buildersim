@@ -8,6 +8,7 @@
     flask --app webapp db-upgrade
     flask --app webapp ai-status
     flask --app webapp ai-check
+    flask --app webapp ai-eval
 
 Passwords are prompted without echo and never printed, logged, or stored in
 anything but an Argon2id hash.
@@ -188,6 +189,39 @@ def register_cli(app: Flask) -> None:
         click.echo(f"  model: {current_app.config.get('ANTHROPIC_MODEL') or 'claude-haiku-5-5'}")
         if not on:
             click.echo("  To turn it on: docs/owner/ai-drafting.md (key in .env locally, in the Render dashboard online).")
+
+    @app.cli.command("ai-eval")
+    @click.option("--yes", is_flag=True, help="Send without asking (one paid request per message).")
+    @click.option("--limit", type=click.IntRange(min=1), help="Only the first N messages.")
+    @click.option("--bar", type=click.FloatRange(0, 100), help="Fail unless this percent are right and none are silently wrong.")
+    def ai_eval(yes: bool, limit: int | None, bar: float | None) -> None:
+        """Score the drafter on the fictional manager messages in data/draft_eval (paid; saves nothing)."""
+        from webapp.services import draft_eval as ev
+        from webapp.services import request_draft as rd
+        drafter = rd.drafter_for(current_app)
+        if drafter is None:
+            raise click.ClickException("AI drafting is off: no API key is set. See docs/owner/ai-drafting.md.")
+        cases = ev.load_cases()[:limit]
+        if not yes:
+            click.confirm(f"This sends {len(cases)} paid requests to Anthropic. Continue?", abort=True)
+        packs = current_app.extensions["packs"]
+        catalog, tally, tokens = rd.catalog(packs), {"right": 0, "asked": 0, "silent": 0}, [0, 0]
+        for case in cases:
+            try:
+                raw, usage = drafter.draft(case["text"], catalog)
+            except rd.DraftError as exc:
+                raise click.ClickException(f"Stopped at {case['id']}: {exc}")
+            result = ev.score(case, rd.validate(raw, packs))
+            tally[result.verdict] += 1
+            tokens = [tokens[0] + (usage.get("input_tokens") or 0), tokens[1] + (usage.get("output_tokens") or 0)]
+            if result.verdict != "right":
+                click.echo(f"  {result.verdict.upper()} {case['id']}: {'; '.join(result.notes)}")
+        click.echo(f"right: {tally['right']} of {len(cases)}")
+        click.echo(f"wrong or unsure, but the app would stop and ask: {tally['asked']}")
+        click.echo(f"silently wrong: {tally['silent']}")
+        click.echo(f"tokens: {tokens[0]} in, {tokens[1]} out")
+        if bar is not None and (tally["silent"] or 100 * tally["right"] / len(cases) < bar):
+            raise click.ClickException(f"Below the bar ({bar:g}% right and none silently wrong).")
 
     @app.cli.command("ai-check")
     @click.option("--yes", is_flag=True, help="Send without asking (one paid request).")

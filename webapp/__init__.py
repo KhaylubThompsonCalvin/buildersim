@@ -324,6 +324,20 @@ def create_app(config: dict | None = None) -> Flask:
         name = (get_group(db, "business").get("name") or "").strip()
         return name if name and name != SEED_DEFAULTS["business"]["name"] else None
 
+    @app.template_filter("local")
+    def _local_time(dt, fmt="%b %d, %I:%M %p"):
+        """A stored UTC timestamp shown in the business time zone (2026-10-20)."""
+        from webapp.db import to_local
+        d = to_local(dt)
+        import re
+        return re.sub(r"(?<![^\s])0(?=\d)", "", d.strftime(fmt)) if d else ""  # 07:05 PM -> 7:05 PM, Oct 05 -> Oct 5
+
+    @app.template_filter("day")
+    def _short_day(d, year=False):
+        """A plain date: "Oct 17", with the year when it is not this year (owner review 2026-10-20)."""
+        from webapp.db import short_day
+        return short_day(d, year=year)
+
     @app.context_processor
     def _globals() -> dict:
         return {

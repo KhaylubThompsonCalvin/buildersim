@@ -29,7 +29,7 @@
   </div>
   <div class="row" style="margin-top:8px">
     <span class="badge badge-neutral">{{ row.sessions }} session{{ 's' if row.sessions != 1 }}</span>
-    {% if row.last %}<span class="src">last: {{ row.last.started_at.strftime('%Y-%m-%d %H:%M') }} · {{ row.last.status }} · {{ row.last.accepted_count }} accepted</span>{% endif %}
+    {% if row.last %}<span class="src">last: {{ row.last.started_at | local('%b %d, %Y, %I:%M %p') }} · {{ row.last.status }} · {{ row.last.accepted_count }} accepted</span>{% endif %}
     {% if row.last_error %}<span class="badge badge-unresolved"><span class="tick"></span>last error</span>
       <span class="src">{{ row.last_error.error }}</span>{% endif %}
   </div>

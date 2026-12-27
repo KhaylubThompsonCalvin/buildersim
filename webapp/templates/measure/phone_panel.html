@@ -11,7 +11,7 @@
         <strong>Scan with the phone's camera</strong>
         <p class="muted" style="margin: 4px 0 6px">Or send this link:</p>
         <input type="text" readonly value="{{ new_link.url }}" onclick="this.select()" class="phone-url">
-        <p class="muted" style="font-size:.8rem; margin: 6px 0 0">Shown once. Works for 8 hours (until {{ new_link.expires }} UTC), for this job only.</p>
+        <p class="muted" style="font-size:.8rem; margin: 6px 0 0">Shown once. Works for 8 hours (until {{ new_link.expires }}), for this job only.</p>
         {% if new_link.local_only %}
           <p class="phone-warn">This server only answers on this computer, so a real phone cannot open the link yet. Opening the server to your Wi-Fi is your decision.</p>
         {% endif %}
@@ -30,7 +30,7 @@
     <ul class="phone-links">
     {% for link in phone_links %}
       <li>
-        <span>Link {{ link.public_id[:6] }} · works until {{ link.expires_at.strftime('%b %d, %I:%M %p') }} UTC · used {{ link.use_count }} time{{ '' if link.use_count == 1 else 's' }}</span>
+        <span>Link {{ link.public_id[:6] }} · works until {{ link.expires_at | local }} · used {{ link.use_count }} time{{ '' if link.use_count == 1 else 's' }}</span>
         <form method="post" action="{{ url_for('measure.phone_link_revoke', slug=j.slug, link_id=link.public_id) }}">
           <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
           <button class="btn" type="submit">Turn off</button>
@@ -47,7 +47,7 @@
       <figure>
         <a href="{{ url_for('measure.photo', slug=j.slug, photo_id=p.public_id) }}" target="_blank" rel="noopener">
           <img src="{{ url_for('measure.photo', slug=j.slug, photo_id=p.public_id) }}" alt="{{ p.caption or 'Site photo' }}" loading="lazy"></a>
-        <figcaption>{{ p.caption or 'No caption' }} · {{ p.created_at.strftime('%b %d %I:%M %p') }} UTC</figcaption>
+        <figcaption>{{ p.caption or 'No caption' }} · {{ p.created_at | local }}</figcaption>
       </figure>
     {% endfor %}
     </div>

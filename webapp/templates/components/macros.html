@@ -47,7 +47,7 @@
 {% macro provenance(ref) -%}
   <div class="row" style="gap:6px">
     {{ confidence_badge(ref.confidence) }}
-    <span class="src">{{ ref.source }}{% if ref.as_of %} · {{ ref.as_of.isoformat() }}{% endif %}</span>
+    <span class="src">{{ ref.source }}{% if ref.as_of %} · {{ ref.as_of | day }}{% endif %}</span>
   </div>
 {%- endmacro %}
 
@@ -78,7 +78,7 @@
         {% endif %}
         {{ gap_badge(j.report.gaps | selectattr('kind', 'in', ['unresolved', 'seed', 'setting']) | list | length) }}
         <span class="spacer"></span>
-        <span class="muted">priced {{ j.priced_on.isoformat() }} · rev {{ j.revision_number }}</span>
+        <span class="muted">priced {{ j.priced_on | day }} · rev {{ j.revision_number }}</span>
       </div>
     </div>
   </a>
@@ -97,7 +97,7 @@
       </div>
     </div>
     <div class="row" style="margin-top:8px">
-      <span class="src">{{ m.method_label }} · {{ m.source }} · {{ m.captured_at.strftime('%Y-%m-%d %H:%M') }}</span>
+      <span class="src">{{ m.method_label }} · {{ m.source }} · {{ m.captured_at | local('%b %d, %Y, %I:%M %p') }}</span>
     </div>
     {% if m.needs_attention %}
       <p class="muted" style="color:var(--gap); font-weight:600; margin:8px 0 0">

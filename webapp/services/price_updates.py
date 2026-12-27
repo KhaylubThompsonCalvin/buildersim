@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from engine.models.price import PriceContext, PriceRef
-from webapp.db import utcnow
+from webapp.db import utcnow, local_date
 
 
 @dataclass(frozen=True)
@@ -42,7 +42,7 @@ def changes(store, view) -> list[Change]:
     sealed = view.job
     spec = store.spec_for(view.row)
     chain = store.chain()
-    ctx = PriceContext(site_zip=sealed.site_zip, metro=None, as_of=utcnow().date(),
+    ctx = PriceContext(site_zip=sealed.site_zip, metro=None, as_of=local_date(utcnow()),
                        staleness_windows=spec["settings"]["staleness_windows"])
     found: list[Change] = []
     for item in sealed.work_items:

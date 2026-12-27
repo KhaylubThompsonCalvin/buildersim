@@ -59,7 +59,7 @@
             <td><span class="badge badge-neutral">{{ a.kind }}</span></td>
             <td class="num">{{ a.value }} {{ a.unit }}</td>
             <td class="src">{{ a.soc_code or a.sku or '' }}</td>
-            <td class="src">{{ a.recorded_on.isoformat() }}</td>
+            <td class="src">{{ a.recorded_on | day }}</td>
             <td class="muted">{{ a.note or '' }}</td>
           </tr>
           {% else %}

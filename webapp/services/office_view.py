@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
+from webapp.db import short_day, to_local
+
 #: "Unit 204 - Apartment painting" names unit 204 (the same rule as services.proof).
 _UNIT_IN_NAME = re.compile(r"^\s*unit\s+([A-Za-z0-9][A-Za-z0-9-]*)\s*(?:[-:]\s*)?(.*)$", re.IGNORECASE)
 
@@ -23,6 +25,11 @@ def _natural(text: str):
 def day_label(d: date) -> str:
     """'Tue, Oct 20' (no zero padding, works on every platform)."""
     return f"{d:%a}, {d:%b} {d.day}"
+
+
+def missing_words(gaps: int) -> str:
+    """The open gaps in a turnover crew's words ('2 prices or rates missing'); blank when nothing is open."""
+    return f"{gaps} price{'' if gaps == 1 else 's'} or rate{'' if gaps == 1 else 's'} missing" if gaps else ""
 
 
 @dataclass
@@ -105,7 +112,7 @@ def today_sections(db, store, url_for, today: date) -> dict[str, list[Row]]:
         if v is None:
             continue
         who = crew_names.get(issue.crew_member_id) or "The crew"
-        meta = f"{who} · {issue.created_at:%b} {issue.created_at.day}"
+        meta = f"{who} · {short_day(issue.created_at, today)}"
         if issue.photo_id:
             meta += " · photo attached"
         note = issue.note if len(issue.note) <= 80 else issue.note[:77].rstrip() + "..."
@@ -120,7 +127,7 @@ def today_sections(db, store, url_for, today: date) -> dict[str, list[Row]]:
         elif v.rollup.cost_only:
             meta = "Cost only, not a price yet"
         elif gaps:
-            meta = f"{gaps} number{'' if gaps == 1 else 's'} still need{'s' if gaps == 1 else ''} a source"
+            meta = missing_words(gaps)
         else:
             meta = f"Draft, {len(v.row.work_items)} work item{'' if len(v.row.work_items) == 1 else 's'}"
         to_quote.append(Row(title=v.name, href=url_for("jobs.estimate", slug=v.slug), meta=meta,
@@ -136,7 +143,7 @@ def today_sections(db, store, url_for, today: date) -> dict[str, list[Row]]:
             continue
         names = ", ".join(a.crew_member.name for a in b.assignments) or "No crew assigned"
         if b.status == "started" and b.actual_started_at:
-            meta, status = f"{names} · started {b.actual_started_at:%H:%M} UTC", "In progress"
+            meta, status = f"{names} · started {to_local(b.actual_started_at):%I:%M %p}".replace("started 0", "started "), "In progress"
         elif b.start_time:
             meta, status = f"{names} · {b.start_time} to {b.end_time}", "Today"
         else:

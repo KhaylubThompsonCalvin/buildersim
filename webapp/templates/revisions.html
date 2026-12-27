@@ -25,7 +25,7 @@
       {% if rev.number == j.revisions | length %}<span class="badge badge-status-bid">current</span>{% endif %}
     </div>
     <p class="muted" style="margin: 2px 0 10px">
-      Priced {{ rev.priced_on.isoformat() }} · {{ rev.book_label }}</p>
+      Priced {{ rev.priced_on | day }} · {{ rev.book_label }}</p>
     <div class="rollup">
       {% if rev.rollup.cost_only %}
         <div class="cost-only">COST ONLY - not a price</div>

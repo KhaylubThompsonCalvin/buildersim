@@ -76,9 +76,9 @@
       {% if item.size_check %}<p class="draft-check"><strong>Check:</strong> {{ item.size_check }}</p>{% endif %}
       <label for="size_{{ n }}">Unit {{ item.unit }} size</label>
       <select id="size_{{ n }}" name="size_{{ n }}">
-        {% for s in item.sizes %}<option value="{{ s }}" {% if s == item.inputs.unit_type %}selected{% endif %}>{{ s }}</option>{% endfor %}
+        {% for s in item.sizes %}<option value="{{ s }}"{% if s == item.inputs.unit_type %} selected{% endif %}>{{ s }}</option>{% endfor %}
       </select>
-      {% if item.size_check %}<label class="draft-size-ok"><input type="checkbox" name="size_ok_{{ n }}" value="1"> The size is right</label>{% endif %}
+      {% if item.size_check %}<label class="draft-size-ok"><input type="checkbox" name="size_ok_{{ n }}" value="1"{% if n in (size_answers or []) %} checked{% endif %}> The size is right</label>{% endif %}
     </div>
     {% endif %}
     </div>
@@ -88,12 +88,15 @@
   <p class="muted">Nothing in the request matched your rate card.</p>
   {% endfor %}
   {% if draft.dropped %}<div class="draft-note"><strong>Left out</strong><ul>{% for d in draft.dropped %}<li>{{ d }}</li>{% endfor %}</ul></div>{% endif %}
-  {% if draft.questions %}<div class="draft-note callout-gap"><strong>Ask the property manager</strong><ul>{% for q in draft.questions %}<li>{{ q }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if draft.questions %}<div class="draft-note callout-gap"><strong>Ask the property manager</strong>
+    <p class="draft-check">Nothing is added until each one is answered. If an answer changes the work, add it to the message and draft again.</p>
+    {% for q in draft.questions %}<label class="draft-size-ok"><input type="checkbox" name="answered_{{ loop.index0 }}" value="1"{% if loop.index0 in (answered or []) %} checked{% endif %}> <span>{{ q }} <span class="muted">Answered, and the work above is right</span></span></label>{% endfor %}</div>{% endif %}
   {% if draft.items %}
   <div class="draft-bar">
     {% if checks %}<p class="draft-bar-note text-attention">{{ checks }} size check{{ 's' if checks != 1 }} to answer before adding: pick the size and tick "The size is right".</p>{% endif %}
+    {% if draft.questions %}<p class="draft-bar-note text-attention">{{ draft.questions | length }} question{{ 's' if draft.questions | length != 1 }} to answer before adding.</p>{% endif %}
     <button class="btn btn-primary btn-block" type="submit">Add ticked work to the estimate</button>
-    <p class="muted draft-bar-note">Prices come from your rate card when the work is added.</p>
+    <p class="muted draft-bar-note draft-bar-prices">Prices come from your rate card when the work is added.</p>
   </div>
   {% endif %}
   {% if usage %}<p class="muted" style="margin:8px 0 0">Drafted by {{ usage.model }} ({{ usage.input_tokens }} tokens in, {{ usage.output_tokens }} out).</p>{% endif %}

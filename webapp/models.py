@@ -378,6 +378,22 @@ class MeasureCheck(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
 
 
+class DraftReview(Base):
+    """What the contractor did with one AI draft (accuracy rule, 2026-10-18): counts, pack ids and size changes
+    only, never the request text. Append-only evidence of how often drafts need fixing."""
+    __tablename__ = "draft_reviews"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"))
+    drafted: Mapped[int] = mapped_column(nullable=False)
+    kept: Mapped[int] = mapped_column(nullable=False)
+    removed: Mapped[int] = mapped_column(nullable=False)
+    sizes_changed: Mapped[int] = mapped_column(nullable=False)
+    questions: Mapped[int] = mapped_column(nullable=False)
+    detail_json: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+
+
 # --- work items (working scope) ---------------------------------------------
 
 class WorkItemRow(Base):

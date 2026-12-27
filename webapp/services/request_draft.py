@@ -170,7 +170,8 @@ class Draft:
              "counts": {k: v for k, v in i.inputs.items() if not isinstance(v, str)},
              "evidence": i.evidence,
              **({"beds": i.beds} if i.beds is not None else {}),
-             **({"baths": i.baths} if i.baths is not None else {})} for i in self.items]})
+             **({"baths": i.baths} if i.baths is not None else {})} for i in self.items],
+            "questions": self.questions})
 
 
 def _item(raw: dict, packs) -> DraftItem:
@@ -266,6 +267,16 @@ def apply_size(item: DraftItem, size: str | None, confirmed: bool) -> str | None
     if item.size_check and not confirmed:
         return f"Answer the size check for unit {item.unit} first."
     return None
+
+
+def review(drafted: Draft, before: list[str | None], take: list[int]) -> dict:
+    """What the contractor kept, removed, and changed on confirm: the accuracy evidence (no request text)."""
+    items = drafted.items
+    changed = [{"pack": items[n].assembly_id, "from": before[n], "to": items[n].inputs.get("unit_type")}
+               for n in take if before[n] != items[n].inputs.get("unit_type")]
+    return {"kept": [items[n].assembly_id for n in take],
+            "removed": [i.assembly_id for n, i in enumerate(items) if n not in take],
+            "sizes_changed": changed}
 
 
 def validate(raw: dict, packs, allowed_units: set[str] | None = None) -> Draft:

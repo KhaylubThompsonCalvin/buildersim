@@ -48,7 +48,7 @@
         <td>{{ e.item }}{% if not e.active %} <span class="badge badge-unresolved"><span class="tick"></span>inactive</span>{% endif %}</td>
         <td class="num">{% if e.cost %}<span class="money">${{ e.cost }}</span>/{{ e.unit }}{% else %}<span class="gap-slot">no cost</span>{% endif %}</td>
         <td>{{ e.supplier or '' }}</td>
-        <td class="src">{{ e.quoted_on.isoformat() if e.quoted_on else '' }}</td>
+        <td class="src">{{ e.quoted_on | day if e.quoted_on else '' }}</td>
         <td>
           {{ confidence_badge(e.confidence) }} {{ sample_tag('book:' ~ (e.supplier or ''), demo_notice) }}
           {% if status.stale %}<span class="badge badge-stale"><span class="tick"></span>stale</span>{% endif %}

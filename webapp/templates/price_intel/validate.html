@@ -28,11 +28,11 @@
         <td><strong>{{ h.info.label }}</strong></td>
         <td>{{ h.info.status }}</td>
         <td>{{ h.observation_count }}</td>
-        <td class="src">{{ h.oldest.strftime('%Y-%m-%d') if h.oldest else 'none' }}
-          / {{ h.newest.strftime('%Y-%m-%d') if h.newest else 'none' }}</td>
-        <td class="src">{% if h.last_success %}{{ h.last_success.created_at.strftime('%Y-%m-%d %H:%M') }}
+        <td class="src">{{ h.oldest | day if h.oldest else 'none' }}
+          / {{ h.newest | day if h.newest else 'none' }}</td>
+        <td class="src">{% if h.last_success %}{{ h.last_success.created_at | local('%b %d, %Y, %I:%M %p') }}
           · {{ h.last_success.category }}{% else %}none{% endif %}</td>
-        <td class="src">{% if h.last_failure %}{{ h.last_failure.created_at.strftime('%Y-%m-%d %H:%M') }}
+        <td class="src">{% if h.last_failure %}{{ h.last_failure.created_at | local('%b %d, %Y, %I:%M %p') }}
           · {{ h.last_failure.category }}{% else %}none{% endif %}</td>
       </tr>
       {% endfor %}

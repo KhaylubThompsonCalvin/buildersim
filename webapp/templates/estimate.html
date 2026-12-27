@@ -5,7 +5,7 @@
 {% block title %}{{ j.name }}{% endblock %}
 {% block content %}
 
-{{ back_band(url_for('jobs.job_list'), 'Jobs', j.name, kicker='Price version ' ~ j.revision_number ~ ' of ' ~ (j.revisions | length) ~ ', priced ' ~ j.priced_on.isoformat()) }}
+{{ back_band(url_for('jobs.job_list'), 'Jobs', j.name, kicker='Price version ' ~ j.revision_number ~ ' of ' ~ (j.revisions | length) ~ ', priced ' ~ j.priced_on | day) }}
 
 <div class="job-head">
   <div class="job-head-facts">
@@ -111,7 +111,7 @@
   {% for i in crew.issues %}
     <div class="crew-issue">
       {% if i.photo %}<a href="{{ url_for('measure.photo', slug=j.slug, photo_id=i.photo.public_id) }}" target="_blank" rel="noopener"><img class="crew-thumb" src="{{ url_for('measure.photo', slug=j.slug, photo_id=i.photo.public_id) }}" alt="Photo of the problem"></a>{% endif %}
-      <span style="flex:1"><strong>Problem:</strong> {{ i.note }} <span class="src">{{ i.created_at.strftime('%b %d %I:%M %p') }} UTC</span></span>
+      <span style="flex:1"><strong>Problem:</strong> {{ i.note }} <span class="src">{{ i.created_at | local('%b %d, %I:%M %p') }}</span></span>
       <form method="post" action="{{ url_for('crew.resolve_issue', slug=j.slug, issue_id=i.public_id) }}">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <button class="btn" type="submit">Resolved</button>
@@ -169,7 +169,7 @@
       {% else %}
       <p class="muted" style="margin: 4px 0 10px">{{ scope_quantity(store, item) }}</p>
       <div class="table-scroll">
-      <table class="ledger">
+      <table class="ledger ledger-lines">
         <thead><tr><th>Line</th><th class="num">Qty</th><th class="num">Extended</th><th>Source</th></tr></thead>
         <tbody>
           {% for line in item.material_lines %}

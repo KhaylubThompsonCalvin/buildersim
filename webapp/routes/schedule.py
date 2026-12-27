@@ -7,7 +7,7 @@ from flask import (
     Blueprint, abort, g, redirect, render_template, request, url_for,
 )
 
-from webapp.db import utcnow
+from webapp.db import utcnow, local_date
 from webapp.models import CrewMember, Job, ScheduleBlock
 from webapp.security import admin_required
 from webapp.services import scheduling
@@ -59,9 +59,9 @@ def week_view():
     anchor_raw = request.args.get("week", "")
     try:
         anchor = datetime.strptime(anchor_raw, "%Y-%m-%d").date() \
-            if anchor_raw else utcnow().date()
+            if anchor_raw else local_date(utcnow())
     except ValueError:
-        anchor = utcnow().date()
+        anchor = local_date(utcnow())
     days = scheduling.week_of(anchor)
     by_day = scheduling.blocks_for_week(g.db, days)
     jobs_by_id = {j.id: j for j in g.db.query(Job).all()}
