@@ -1,17 +1,17 @@
-# Current state (2026-12-26)
+# Current state (2026-12-27, paused by the owner)
 
 Manors Bid (code name `buildersim`): apartment turnovers for small crews, from request to paid invoice.
 
 | What | State |
 |---|---|
-| Live site | https://manors.ai, healthy on 2026-12-26; last known deploy is `a602b65` (2026-10-20) |
+| Live site | https://manors.ai, healthy on 2026-12-27; deployed `94a755a` (2026-12-27) |
 | Deploys | Render, branch `feat/brother-pilot`, by hand. **Pushing or merging to that branch is a production step: owner only** |
-| `master` | `a602b65`, same as the last known deploy |
-| Work in review | `fix/live-review` |
-| Tests | 883 pass (2 network tests are excluded by default) |
-| Database | `fix/live-review` adds one migration, `c6e8a1b3d5f7` (table `draft_reviews`); it runs at deploy |
+| `master` | `94a755a`, same as the live site |
+| Waiting for the next update | `fix/app-domain`: the app answers on app.manors.ai (a 400 error until deployed) |
+| Tests | 884 pass (2 network tests are excluded by default) |
+| Database | live and current at migration `c6e8a1b3d5f7` (table `draft_reviews`) |
 
-## On `fix/live-review`, not yet live
+## Shipped 2026-12-27 (PR #3)
 - Business dates and times are Pacific (`BUILDERSIM_TIMEZONE`), including signature dates on invoices.
 - The header names the company only; the product credit is at the page foot. Phone pages no longer scroll sideways.
 - Dates read "Oct 17"; Today says "prices or rates missing"; job lines fit a phone.
