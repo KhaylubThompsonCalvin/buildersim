@@ -34,7 +34,7 @@ services:
       - key: BUILDERSIM_SECRET_KEY
         generateValue: true
       - key: BUILDERSIM_TRUSTED_HOSTS     # public addresses, not secrets; the old one keeps sent links working
-        value: manors-bid.onrender.com,manors.ai,www.manors.ai
+        value: manors-bid.onrender.com,manors.ai,www.manors.ai,app.manors.ai
       - key: BUILDERSIM_BASE_URL          # origin used in emailed links (manors.ai since 2026-10-15)
         value: https://manors.ai
       - key: BUILDERSIM_EMAIL_PROVIDER

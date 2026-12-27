@@ -5,6 +5,7 @@ REQ-RD1 Behind a known number of proxies (BUILDERSIM_PROXY_HOPS, Render: 1), lin
 REQ-RD2 Without that setting the forwarded headers are ignored, so they cannot be spoofed.
 REQ-RD3 The Render blueprint runs one always-on web service with a persistent disk holding the database,
         its backups, and job photos; secrets are never written in it (the public addresses are).
+REQ-RD4 The app answers on every address the blueprint lists and refuses any other.
 """
 from __future__ import annotations
 
@@ -56,8 +57,22 @@ def test_render_blueprint_is_one_service_with_a_disk_and_no_secrets():
     assert env["BUILDERSIM_PROXY_HOPS"]["value"] == "1"
     assert env["BUILDERSIM_SECRET_KEY"].get("generateValue") is True
     # Public addresses, not secrets: kept in the blueprint so a sync sets them (manors.ai, owner's choice 2026-10-15).
-    assert env["BUILDERSIM_TRUSTED_HOSTS"]["value"] == "manors-bid.onrender.com,manors.ai,www.manors.ai"
+    assert env["BUILDERSIM_TRUSTED_HOSTS"]["value"] == (
+        "manors-bid.onrender.com,manors.ai,www.manors.ai,app.manors.ai")
     assert env["BUILDERSIM_BASE_URL"]["value"] == "https://manors.ai"
     for secret in ("BUILDERSIM_SMTP_PASSWORD", "BUILDERSIM_SMTP_USERNAME", "BUILDERSIM_ANTHROPIC_API_KEY",
                    "BUILDERSIM_BACKUP_TOKEN"):
         assert env[secret].get("sync") is False and "value" not in env[secret], secret
+
+
+def test_every_blueprint_address_is_answered_and_others_refused(monkeypatch, db_path):
+    (svc,) = yaml.safe_load((REPO / "render.yaml").read_text(encoding="utf-8"))["services"]
+    hosts = next(e["value"] for e in svc["envVars"] if e["key"] == "BUILDERSIM_TRUSTED_HOSTS")
+    monkeypatch.setenv("BUILDERSIM_TRUSTED_HOSTS", hosts)
+    app = create_app({"DATABASE": str(db_path), "SKIP_MIGRATIONS": True, "SEED_DEMO": False,
+                      "SECRET_KEY": "t", "TESTING": True})
+    client = app.test_client()
+    for host in hosts.split(","):
+        assert client.get("/healthz", base_url=f"https://{host}").status_code != 400, host
+    assert client.get("/healthz", base_url="https://other.manors.ai").status_code == 400
+    app.extensions["db_engine"].dispose()
